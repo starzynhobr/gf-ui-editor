@@ -123,7 +123,8 @@ export function errorMessage(error: CatalogError): string {
       return t('Nenhuma submissão aberta para revisão.')
     default:
       if (code.startsWith('package_')) {
-        return t('O pacote não passou na verificação de segurança ({code}).', { code: code.slice(8) })
+        const info = error.detail ? `${code.slice(8)} — ${error.detail}` : code.slice(8)
+        return t('O pacote não passou na verificação de segurança ({code}).', { code: info })
       }
       return t('O catálogo respondeu com um erro ({code}).', { code })
   }

@@ -630,7 +630,12 @@ function CatalogDialog() {
           )}
         </nav>
         <div className="flex-1" />
-        <button className={`btn ${tab === 'submit' ? 'btn-primary' : ''}`} onClick={() => showTab('submit')} data-testid="catalog-tab-submit">
+        <button
+          className={tab === 'submit' ? 'gf-catalog-tab is-active flex items-center gap-1.5' : 'btn'}
+          aria-pressed={tab === 'submit'}
+          onClick={() => showTab('submit')}
+          data-testid="catalog-tab-submit"
+        >
           <Icon name="send" size={14} />
           {t('Enviar UI')}
         </button>
