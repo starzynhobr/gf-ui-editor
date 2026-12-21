@@ -178,10 +178,11 @@ Feito na `feat/catalog-ui` (01/12/2026), com testes para cada item do checklist 
 | Cliente | `catalog_client.py`, `credentials.py` | `urllib`; HTTPS (ou `127.0.0.1`/`localhost`); `X-Install-Id` + `User-Agent`; 302 do download seguido à mão sem os nossos cabeçalhos; token no Credential Manager (ctypes, sem `keyring`), só memória se o cofre falhar. |
 | Envio | `catalog_submit.py` | capa 1280×768 gerada no canvas e regravada (WebP/JPEG ≤ 1 MB), capturas reduzidas e regravadas (sem EXIF), pacote revalidado antes de subir, PUT direto nos links. |
 | Ponte | `web_api/catalog.py` | erros como `{"error": código}`; imagens só de `<base>/v1/files/`; links externos só `https://` no navegador do sistema. |
-| Telas | `web/src/catalog/` | ícone na barra lateral (abaixo de Textos), flutuante com Explorar (B), detalhe (C), Instalados e Enviar UI. Texto do servidor sempre texto puro. |
-| Servidor falso | `harness/catalog_fake.py` | o contrato inteiro com dados de exemplo; usado pelos testes e por `GF_UI_CATALOG_URL`. |
+| Telas | `web/src/catalog/` | ícone na barra lateral (abaixo de Textos), flutuante com Explorar (B), detalhe (C), Instalados, Enviar UI e **Moderação** (só `role === "moderator"`, fila, denúncias, revisão com galeria de DDS sincronizada/diff de áreas fora dos UVs usados, ícones, XMLs, textos, aprovar com selos/recusar/banir e barra rápida no detalhe). Texto do servidor sempre texto puro. |
+| Revisão (moderação) | `catalog_mod.py` | extrai o pacote em pasta temporária isolada, compara cada DDS com a cópia oficial (`.official-ui` / `UI/`), cruza pixels alterados com os UVs (`NorUV`, botões, `ThumbUV`, `SOffset-0`) dos XMLs do pacote + oficiais e gera `new`, `official` e `diff` (vermelho em área não usada). |
+| Servidor falso | `harness/catalog_fake.py` | o contrato inteiro (incluindo `/v1/mod/*`, `?preview=1` e `type`/`language`/`family` em `/v1/me/packages`) com dados de exemplo; usado pelos testes e por `GF_UI_CATALOG_URL`. |
 
-Fica para depois: modo moderador e galeria de revisão dos DDS; "Já igual ao jogo"; aviso "N textos do kit mudaram no jogo"; curtidas aparecem só no detalhe (sem filtro por revisão na lista).
+Fica para depois: "Já igual ao jogo"; aviso "N textos do kit mudaram no jogo"; filtro por revisão na listagem.
 
 Testar com o servidor falso:
 

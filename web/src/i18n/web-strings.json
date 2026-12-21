@@ -2443,5 +2443,220 @@
     "en_US": "This text kit isn't installed in this game.",
     "es_ES": "Este kit de textos no está instalado en este juego.",
     "fr_FR": "Ce kit de textes n'est pas installé dans ce jeu."
+  },
+  "Remover do catálogo?": {
+    "en_US": "Remove from catalog?",
+    "es_ES": "¿Quitar del catálogo?",
+    "fr_FR": "Retirer du catalogue ?"
+  },
+  "\"{name}\" e seus arquivos serão apagados do servidor. Quem já instalou mantém a cópia local.": {
+    "en_US": "\"{name}\" and its files will be deleted from the server. Anyone who already installed it keeps their local copy.",
+    "es_ES": "\"{name}\" y sus archivos se borrarán del servidor. Quien ya lo instaló mantiene su copia local.",
+    "fr_FR": "\"{name}\" et ses fichiers seront supprimés du serveur. Ceux qui l'ont déjà installé gardent leur copie locale."
+  },
+  "Moderação": {
+    "en_US": "Moderation",
+    "es_ES": "Moderación",
+    "fr_FR": "Modération"
+  },
+  "Reexibir": {
+    "en_US": "Restore",
+    "es_ES": "Mostrar de nuevo",
+    "fr_FR": "Réafficher"
+  },
+  "Remover do catálogo": {
+    "en_US": "Remove from catalog",
+    "es_ES": "Quitar del catálogo",
+    "fr_FR": "Retirer du catalogue"
+  },
+  "Outro": {
+    "en_US": "Other",
+    "es_ES": "Otro",
+    "fr_FR": "Autre"
+  },
+  "Esta ação é exclusiva para moderadores.": {
+    "en_US": "This action is for moderators only.",
+    "es_ES": "Esta acción es exclusiva para moderadores.",
+    "fr_FR": "Cette action est réservée aux modérateurs."
+  },
+  "Escreva um motivo com pelo menos 3 caracteres.": {
+    "en_US": "Write a reason with at least 3 characters.",
+    "es_ES": "Escribe un motivo con al menos 3 caracteres.",
+    "fr_FR": "Écrivez un motif d'au moins 3 caractères."
+  },
+  "Nenhuma submissão aberta para revisão.": {
+    "en_US": "No submission is open for review.",
+    "es_ES": "No hay ninguna entrega abierta para revisión.",
+    "fr_FR": "Aucune soumission ouverte pour révision."
+  },
+  "Similar a {id}": {
+    "en_US": "Similar to {id}",
+    "es_ES": "Similar a {id}",
+    "fr_FR": "Similaire à {id}"
+  },
+  "Sem imagem disponível": {
+    "en_US": "No image available",
+    "es_ES": "Sin imagen disponible",
+    "fr_FR": "Aucune image disponible"
+  },
+  "Diferenças": {
+    "en_US": "Diff",
+    "es_ES": "Diferencias",
+    "fr_FR": "Différences"
+  },
+  "Recusar envio": {
+    "en_US": "Reject submission",
+    "es_ES": "Rechazar envío",
+    "fr_FR": "Refuser l'envoi"
+  },
+  "Motivo da recusa (visível para o autor)": {
+    "en_US": "Rejection reason (visible to the author)",
+    "es_ES": "Motivo del rechazo (visible para el autor)",
+    "fr_FR": "Motif du refus (visible par l'auteur)"
+  },
+  "Banir autor?": {
+    "en_US": "Ban author?",
+    "es_ES": "¿Bloquear autor?",
+    "fr_FR": "Bannir l'auteur ?"
+  },
+  "A conta de {name} será bloqueada de enviar, curtir e denunciar no catálogo.": {
+    "en_US": "{name}'s account will be blocked from submitting, liking, and reporting in the catalog.",
+    "es_ES": "La cuenta de {name} será bloqueada para enviar, dar me gusta y denunciar en el catálogo.",
+    "fr_FR": "Le compte de {name} ne pourra plus envoyer, aimer ni signaler dans le catalogue."
+  },
+  "Banir autor": {
+    "en_US": "Ban author",
+    "es_ES": "Bloquear autor",
+    "fr_FR": "Bannir l'auteur"
+  },
+  "Autor bloqueado.": {
+    "en_US": "Author banned.",
+    "es_ES": "Autor bloqueado.",
+    "fr_FR": "Auteur banni."
+  },
+  "Voltar à fila": {
+    "en_US": "Back to queue",
+    "es_ES": "Volver a la cola",
+    "fr_FR": "Retour à la file"
+  },
+  "Mídia": {
+    "en_US": "Media",
+    "es_ES": "Multimedia",
+    "fr_FR": "Médias"
+  },
+  "Capa gerada": {
+    "en_US": "Generated cover",
+    "es_ES": "Portada generada",
+    "fr_FR": "Couverture générée"
+  },
+  "Área n/u": {
+    "en_US": "Unused area",
+    "es_ES": "Área n/u",
+    "fr_FR": "Zone inut."
+  },
+  "Conteúdo": {
+    "en_US": "Contents",
+    "es_ES": "Contenido",
+    "fr_FR": "Contenu"
+  },
+  "Ícones": {
+    "en_US": "Icons",
+    "es_ES": "Iconos",
+    "fr_FR": "Icônes"
+  },
+  "{count} novos": {
+    "en_US": "{count} new",
+    "es_ES": "{count} nuevos",
+    "fr_FR": "{count} nouveaux"
+  },
+  "{count} em área não usada": {
+    "en_US": "{count} in unused area",
+    "es_ES": "{count} en área no usada",
+    "fr_FR": "{count} en zone inutilisée"
+  },
+  "Próximo": {
+    "en_US": "Next",
+    "es_ES": "Siguiente",
+    "fr_FR": "Suivant"
+  },
+  "Lado a lado": {
+    "en_US": "Side by side",
+    "es_ES": "Lado a lado",
+    "fr_FR": "Côte à côte"
+  },
+  "Textura nova": {
+    "en_US": "New texture",
+    "es_ES": "Textura nueva",
+    "fr_FR": "Nouvelle texture"
+  },
+  "{count} pixels alterados": {
+    "en_US": "{count} changed pixels",
+    "es_ES": "{count} píxeles modificados",
+    "fr_FR": "{count} pixels modifiés"
+  },
+  "UVs desconhecidos para este atlas": {
+    "en_US": "Unknown UVs for this atlas",
+    "es_ES": "UVs desconocidas para este atlas",
+    "fr_FR": "UV inconnus pour cet atlas"
+  },
+  "Vermelho: alteração fora dos UVs usados": {
+    "en_US": "Red: change outside used UVs",
+    "es_ES": "Rojo: cambio fuera de las UVs usadas",
+    "fr_FR": "Rouge : modification hors des UV utilisés"
+  },
+  "Filtrar textos por arquivo, ID ou conteúdo": {
+    "en_US": "Filter texts by file, ID, or content",
+    "es_ES": "Filtrar textos por archivo, ID o contenido",
+    "fr_FR": "Filtrer les textes par fichier, ID ou contenu"
+  },
+  "Nenhum arquivo para visualizar.": {
+    "en_US": "No files to preview.",
+    "es_ES": "Ningún archivo para visualizar.",
+    "fr_FR": "Aucun fichier à afficher."
+  },
+  "Selos": {
+    "en_US": "Badges",
+    "es_ES": "Sellos",
+    "fr_FR": "Badges"
+  },
+  "Recusar…": {
+    "en_US": "Reject…",
+    "es_ES": "Rechazar…",
+    "fr_FR": "Refuser…"
+  },
+  "Aprovar": {
+    "en_US": "Approve",
+    "es_ES": "Aprobar",
+    "fr_FR": "Approuver"
+  },
+  "Fila de aprovação": {
+    "en_US": "Approval queue",
+    "es_ES": "Cola de aprobación",
+    "fr_FR": "File d'approbation"
+  },
+  "Denúncias": {
+    "en_US": "Reports",
+    "es_ES": "Denuncias",
+    "fr_FR": "Signalements"
+  },
+  "Nenhum envio aguardando revisão.": {
+    "en_US": "No submissions waiting for review.",
+    "es_ES": "Ningún envío esperando revisión.",
+    "fr_FR": "Aucun envoi en attente de révision."
+  },
+  "Revisar": {
+    "en_US": "Review",
+    "es_ES": "Revisar",
+    "fr_FR": "Réviser"
+  },
+  "Nenhuma denúncia aberta.": {
+    "en_US": "No open reports.",
+    "es_ES": "Ninguna denuncia abierta.",
+    "fr_FR": "Aucun signalement ouvert."
+  },
+  "Denunciado por {user}": {
+    "en_US": "Reported by {user}",
+    "es_ES": "Denunciado por {user}",
+    "fr_FR": "Signalé par {user}"
   }
 }

@@ -100,6 +100,8 @@ class FakeCatalog:
         self.submissions: dict[str, dict] = {}
         self.uploads: dict[str, dict] = {}
         self.removed: set[str] = set()
+        self.hidden: set[str] = set()
+        self.banned: set[str] = set()
         self.requests: list[tuple[str, str, dict]] = []  # (método, caminho, cabeçalhos)
         self.user = {"id": "usr_fake", "name": "Pessoa de Teste", "avatar_url": None, "role": "user"}
         self._samples()
@@ -299,7 +301,8 @@ class _Handler(BaseHTTPRequestHandler):
             if parts[:1] != ["v1"]:
                 return self._error(404, "not_found")
             parts = parts[1:]
-            if not self.headers.get("X-Install-Id") and parts[:2] != ["auth", "discord"] and parts[:1] != ["files"]:
+            is_signed_mod_pkg = method == "GET" and len(parts) == 4 and parts[0] == "mod" and parts[1] == "submissions" and parts[3] == "package"
+            if not self.headers.get("X-Install-Id") and parts[:2] != ["auth", "discord"] and parts[:1] != ["files"] and not is_signed_mod_pkg:
                 return self._error(400, "install_id_required")
             handler = {
                 ("GET", "health"): self._health,
@@ -313,6 +316,8 @@ class _Handler(BaseHTTPRequestHandler):
             }.get((method, parts[0] if parts else ""))
             if parts and parts[0] == "packages" and len(parts) >= 2:
                 handler = self._package
+            elif parts and parts[0] == "mod":
+                handler = self._mod
             if handler is None:
                 return self._error(404, "not_found")
             handler(method, parts, query)
@@ -324,7 +329,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _packages(self, method: str, parts: list[str], query: dict) -> None:
         fake = self.server.fake
-        items = [package for package in fake.packages.values() if package["id"] not in fake.removed]
+        items = [package for package in fake.packages.values() if package["id"] not in fake.removed and package["id"] not in fake.hidden]
         if query.get("type"):
             items = [package for package in items if package["type"] == query["type"]]
         lang = query.get("lang")
@@ -371,12 +376,13 @@ class _Handler(BaseHTTPRequestHandler):
         if method == "GET" and not action:
             return self._json(200, fake.detail(package, self._user()))
         if method == "GET" and action == "download":
-            with fake.lock:
-                seen = fake.downloads.setdefault(package["id"], set())
-                if install_id not in seen:
-                    seen.add(install_id)
-                    package["stats"]["downloads"] += 1
-                    package["stats"]["downloads_30d"] += 1
+            if query.get("preview") != "1":
+                with fake.lock:
+                    seen = fake.downloads.setdefault(package["id"], set())
+                    if install_id not in seen:
+                        seen.add(install_id)
+                        package["stats"]["downloads"] += 1
+                        package["stats"]["downloads_30d"] += 1
             return self._send(302, b"", "text/plain", {"Location": f"/blob/{package['_key']}"})
         user = self._user()
         if user is None:
@@ -456,12 +462,15 @@ class _Handler(BaseHTTPRequestHandler):
         if len(parts) > 1 and parts[1] == "packages":
             mine = [
                 {"submission_id": sid, "status": item["status"], "name": item["manifest"]["name"],
-                 "version": item["manifest"]["version"], "reason": item.get("reason")}
+                 "version": item["manifest"]["version"], "type": item["manifest"].get("type"),
+                 "language": item["manifest"].get("language"), "reason": item.get("reason")}
                 for sid, item in self.server.fake.submissions.items() if item["user"] == user["id"]
             ]
-            # Pacotes publicados desta conta (como o Worker: id, status da versão e do pacote).
+            # Pacotes publicados desta conta (como o Worker: id, tipo, idioma, família e status).
             mine += [
                 {"id": package["id"], "submission_id": None, "status": "approved", "package_status": "active",
+                 "type": package.get("type"), "language": package.get("language"),
+                 "family": package.get("family") or package["id"],
                  "name": package["name"], "version": package["version"], "reason": None}
                 for package in self.server.fake.packages.values()
                 if package["author"]["id"] == user["id"] and package["id"] not in self.server.fake.removed
@@ -549,6 +558,146 @@ class _Handler(BaseHTTPRequestHandler):
             return self._error(413, "too_large")
         fake.blobs[slot["key"]] = (data, self.headers.get("Content-Type", "application/octet-stream"))
         self._send(200, b"", "text/plain")
+
+    def _mod(self, method: str, parts: list[str], query: dict) -> None:
+        fake = self.server.fake
+        if method == "GET" and len(parts) == 4 and parts[1] == "submissions" and parts[3] == "package":
+            submission = fake.submissions.get(parts[2])
+            if submission is None:
+                return self._error(404, "not_found")
+            blob = fake.blobs.get(submission["keys"]["package"])
+            if blob is None:
+                return self._error(404, "not_found")
+            return self._send(200, blob[0], "application/zip", {"X-Content-SHA256": hashlib.sha256(blob[0]).hexdigest()})
+        user = self._user()
+        if user is None:
+            return self._error(401, "unauthorized")
+        if user.get("role") != "moderator":
+            return self._error(403, "forbidden", "Só moderadores.")
+        if method == "GET" and parts == ["mod", "queue"]:
+            items = [
+                {
+                    "id": sid,
+                    "package_id": sub.get("package_id") or f"pkg_{sid[4:]}",
+                    "version": sub["manifest"]["version"],
+                    "name": sub["manifest"]["name"],
+                    "summary": sub["manifest"].get("summary", ""),
+                    "flags": sub.get("flags", []),
+                    "created_at": sub.get("created_at", "2026-12-01T05:00:00Z"),
+                    "type": sub["manifest"].get("type", "ui"),
+                    "language": sub["manifest"].get("language"),
+                    "package_status": "pending",
+                    "author_id": sub["user"],
+                    "author_name": sub.get("author_name", "Autor"),
+                }
+                for sid, sub in fake.submissions.items() if sub["status"] == "queued"
+            ]
+            return self._json(200, {"items": items})
+        if method == "GET" and len(parts) == 3 and parts[1] == "submissions":
+            sid = parts[2]
+            sub = fake.submissions.get(sid)
+            if sub is None:
+                return self._error(404, "not_found")
+            blob = fake.blobs.get(sub["keys"]["package"])
+            data = blob[0] if blob else b""
+            cover_key = sub["keys"].get("cover")
+            shot_keys = [sub["keys"][k] for k in sorted(sub["keys"]) if k.startswith("shot")]
+            return self._json(200, {
+                "id": sid,
+                "package_id": sub.get("package_id") or f"pkg_{sid[4:]}",
+                "version": sub["manifest"]["version"],
+                "status": sub["status"],
+                "name": sub["manifest"]["name"],
+                "summary": sub["manifest"].get("summary", ""),
+                "description": sub["manifest"].get("description", ""),
+                "type": sub["manifest"].get("type", "ui"),
+                "language": sub["manifest"].get("language"),
+                "package_status": "pending",
+                "current_version_id": None,
+                "author": {"id": sub["user"], "name": sub.get("author_name", "Autor"), "discord_id": "123456789012345678"},
+                "manifest": sub["manifest"],
+                "flags": sub.get("flags", []),
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "size": len(data),
+                "links": {
+                    "package": f"{fake.base}/v1/mod/submissions/{sid}/package?e=9999999999&t=fake",
+                    "cover": f"{fake.base}/v1/files/{cover_key}" if cover_key else None,
+                    "screenshots": [f"{fake.base}/v1/files/{k}" for k in shot_keys],
+                },
+            })
+        if method == "POST" and len(parts) == 4 and parts[1] == "submissions" and parts[3] == "approve":
+            sub = fake.submissions.get(parts[2])
+            if sub is None:
+                return self._error(404, "not_found")
+            if sub["status"] != "queued":
+                return self._error(409, "not_queued")
+            body = json.loads(self._body() or b"{}")
+            badges = [b for b in (body.get("badges") or []) if b in ("official", "approved", "tested")]
+            if "approved" not in badges and "official" not in badges:
+                badges.append("approved")
+            sub["status"] = "approved"
+            sub["badges"] = badges
+            blob = fake.blobs.get(sub["keys"]["package"])
+            if blob:
+                fake.add_zip(
+                    blob[0],
+                    package_id=sub.get("package_id") or f"pkg_{parts[2][4:]}",
+                    badges=badges,
+                    author={"id": sub["user"], "name": sub.get("author_name", "Autor"), "avatar_url": None},
+                )
+            return self._json(200, {"ok": True})
+        if method == "POST" and len(parts) == 4 and parts[1] == "submissions" and parts[3] == "reject":
+            sub = fake.submissions.get(parts[2])
+            if sub is None:
+                return self._error(404, "not_found")
+            if sub["status"] != "queued":
+                return self._error(409, "not_queued")
+            body = json.loads(self._body() or b"{}")
+            reason = str(body.get("reason") or "").strip()
+            if len(reason) < 3:
+                return self._error(400, "invalid", "Motivo obrigatório.")
+            sub["status"] = "rejected"
+            sub["reason"] = reason
+            return self._json(200, {"ok": True})
+        if method == "POST" and len(parts) == 4 and parts[1] == "packages" and parts[3] in ("hide", "unhide", "remove"):
+            pkg_id, action = parts[2], parts[3]
+            if pkg_id not in fake.packages:
+                return self._error(404, "not_found")
+            if action == "hide":
+                fake.hidden.add(pkg_id)
+            elif action == "unhide":
+                fake.hidden.discard(pkg_id)
+                for rep in fake.reports:
+                    if rep.get("package") == pkg_id:
+                        rep["status"] = "closed"
+            elif action == "remove":
+                fake.removed.add(pkg_id)
+                fake.hidden.discard(pkg_id)
+                for rep in fake.reports:
+                    if rep.get("package") == pkg_id:
+                        rep["status"] = "closed"
+            return self._json(200, {"ok": True})
+        if method == "GET" and parts == ["mod", "reports"]:
+            items = [
+                {
+                    "id": rep.get("id", f"rep_{idx}"),
+                    "package_id": rep["package"],
+                    "category": rep.get("category", "other"),
+                    "text": rep.get("text", ""),
+                    "created_at": rep.get("created_at", "2026-12-01T06:00:00Z"),
+                    "reporter": rep.get("reporter", "Pessoa"),
+                    "package_status": "removed" if rep["package"] in fake.removed else ("hidden" if rep["package"] in fake.hidden else "active"),
+                    "package_name": (fake.packages.get(rep["package"]) or {}).get("name", rep["package"]),
+                }
+                for idx, rep in enumerate(fake.reports) if rep.get("status", "open") == "open"
+            ]
+            return self._json(200, {"items": items})
+        if method == "POST" and len(parts) == 4 and parts[1] == "users" and parts[3] == "ban":
+            if parts[2] == user["id"]:
+                return self._error(400, "invalid", "Não dá para bloquear a si mesmo.")
+            fake.banned.add(parts[2])
+            return self._json(200, {"ok": True})
+        self._error(404, "not_found")
 
 
 class _Server(ThreadingHTTPServer):

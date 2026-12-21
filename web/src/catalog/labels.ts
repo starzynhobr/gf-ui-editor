@@ -42,6 +42,13 @@ export function statusLabel(status: string): string {
   return t('Na fila')
 }
 
+export function reportCategoryLabel(category: string): string {
+  if (category === 'inappropriate') return t('Impróprio')
+  if (category === 'mine') return t('É meu')
+  if (category === 'scam') return t('Golpe')
+  return t('Outro')
+}
+
 function detail(error: CatalogError, key: string): string {
   const value = error.details?.[key]
   return typeof value === 'string' ? value : ''
@@ -108,6 +115,12 @@ export function errorMessage(error: CatalogError): string {
       return t('No máximo 4 capturas.')
     case 'no_project':
       return t('Abra um projeto para enviar.')
+    case 'forbidden':
+      return t('Esta ação é exclusiva para moderadores.')
+    case 'reason_too_short':
+      return t('Escreva um motivo com pelo menos 3 caracteres.')
+    case 'no_review':
+      return t('Nenhuma submissão aberta para revisão.')
     default:
       if (code.startsWith('package_')) {
         return t('O pacote não passou na verificação de segurança ({code}).', { code: code.slice(8) })

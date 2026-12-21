@@ -16,6 +16,7 @@ import InstalledTab from './InstalledTab'
 import { IconChanges } from './IconGrid'
 import { ImageZoom, ZoomButton, type ZoomState } from './ImageZoom'
 import SubmitTab from './SubmitTab'
+import ModerationTab from './ModerationTab'
 import './catalog.css'
 
 const SORTS: Sort[] = ['recent', 'trending', 'downloads', 'likes']
@@ -371,6 +372,7 @@ function Detail({ id }: { id: string }) {
               )}
               {state?.logged_in && <ReportButton id={item.id} />}
             </div>
+            {state?.user?.role === 'moderator' && <ModeratorPackageBar id={item.id} name={item.name} />}
             {!state?.has_game && <div className="hint-warning">{t('Escolha a pasta do jogo antes de instalar.')}</div>}
             <FileList title={t('Janelas (XML)')} names={item.files.xml} />
             <FileList title={t('Texturas')} names={item.files.dds} />
@@ -488,6 +490,43 @@ function ReportButton({ id }: { id: string }) {
   )
 }
 
+function ModeratorPackageBar({ id, name }: { id: string; name: string }) {
+  const t = useT()
+  const [busy, setBusy] = useState(false)
+  const act = async (action: 'hide' | 'unhide' | 'remove') => {
+    const { confirm, message } = await import('../ui/dialogs')
+    if (action === 'remove') {
+      const ok = await confirm(
+        t('Remover do catálogo?'),
+        t('"{name}" e seus arquivos serão apagados do servidor. Quem já instalou mantém a cópia local.', { name }),
+        { yes: t('Remover'), no: t('Cancelar') },
+      )
+      if (!ok) return
+    }
+    setBusy(true)
+    try {
+      const res = await catalogApi.modPackageStatus(id, action)
+      if (isError(res)) {
+        await message('error', t('Moderação'), errorMessage(res))
+        return
+      }
+      if (action === 'remove' || action === 'hide') showDetail(null)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="gf-mod-detail-bar" data-testid="catalog-mod-bar">
+      <span className="gf-catalog-field-label">{t('Moderação')}</span>
+      <div className="gf-mod-detail-actions">
+        <button className="btn btn-ghost" disabled={busy} onClick={() => void act('hide')}>{t('Ocultar')}</button>
+        <button className="btn btn-ghost" disabled={busy} onClick={() => void act('unhide')}>{t('Reexibir')}</button>
+        <button className="btn btn-ghost" disabled={busy} onClick={() => void act('remove')}>{t('Remover do catálogo')}</button>
+      </div>
+    </div>
+  )
+}
+
 function FileList({ title, names }: { title: string; names: string[] }) {
   if (!names.length) return null
   return (
@@ -512,12 +551,40 @@ function CatalogDialog() {
   const t = useT()
   const tab = useCatalog((state) => state.tab)
   const detail = useCatalog((state) => state.detail)
+  const catalogState = useCatalog((state) => state.state)
+  const isModerator = catalogState?.user?.role === 'moderator'
+  const [modPending, setModPending] = useState(0)
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    void catalogApi.state().then((state) => useCatalog.setState({ state }))
+    void catalogApi.state().then(async (nextState) => {
+      useCatalog.setState({ state: nextState })
+      if (nextState.logged_in && !nextState.user) {
+        const me = await catalogApi.me()
+        if (!isError(me)) {
+          useCatalog.setState((prev) => (prev.state ? { state: { ...prev.state, user: me.user } } : prev))
+        }
+      }
+    })
     box.current?.focus()
   }, [])
+
+  useEffect(() => {
+    if (!isModerator) {
+      setModPending(0)
+      return
+    }
+    let active = true
+    void Promise.all([catalogApi.modQueue(), catalogApi.modReports()]).then(([qRes, rRes]) => {
+      if (!active) return
+      const qCount = isError(qRes) ? 0 : qRes.items.length
+      const rCount = isError(rRes) ? 0 : rRes.items.length
+      setModPending(qCount + rCount)
+    })
+    return () => {
+      active = false
+    }
+  }, [isModerator])
 
   useEffect(() => {
     // Esc: volta do detalhe, senão fecha. Diálogos da casca (z-50) abertos por cima pegam o Esc antes.
@@ -555,6 +622,12 @@ function CatalogDialog() {
         <nav className="gf-catalog-tabs">
           <Tab active={tab === 'explore'} onClick={() => showTab('explore')} testid="catalog-tab-explore">{t('Explorar')}</Tab>
           <Tab active={tab === 'installed'} onClick={() => showTab('installed')} testid="catalog-tab-installed">{t('Instalados')}</Tab>
+          {isModerator && (
+            <Tab active={tab === 'moderation'} onClick={() => showTab('moderation')} testid="catalog-tab-moderation">
+              {t('Moderação')}
+              {modPending > 0 && <span className="chip gf-mod-count">{modPending}</span>}
+            </Tab>
+          )}
         </nav>
         <div className="flex-1" />
         <button className={`btn ${tab === 'submit' ? 'btn-primary' : ''}`} onClick={() => showTab('submit')} data-testid="catalog-tab-submit">
@@ -569,6 +642,9 @@ function CatalogDialog() {
         {tab === 'explore' && (detail ? <Detail key={detail} id={detail} /> : <Explore />)}
         {tab === 'installed' && <InstalledTab />}
         {tab === 'submit' && <SubmitTab />}
+        {tab === 'moderation' && isModerator && (
+          <ModerationTab onCountsChange={({ queue, reports }) => setModPending(queue + reports)} />
+        )}
       </div>
     </div>
     </div>

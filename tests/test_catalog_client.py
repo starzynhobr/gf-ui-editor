@@ -253,3 +253,45 @@ def test_windows_credential_vault_roundtrip():
         store.clear()
     assert store.get() is None
     store.clear()  # apagar de novo não falha
+
+
+def test_moderator_client_flow_and_url_validation(tmp_path, client, fake):
+    fake.user = {"id": "usr_mod", "name": "Mod", "avatar_url": None, "role": "moderator"}
+    client.login(lambda url: None, sleep=lambda _s: None)
+
+    # Seed a queued submission in the fake server.
+    from harness.catalog_fake import build_package, make_dds
+
+    zip_bytes = build_package(
+        {"name": "Mod Pkg", "type": "partial", "version": "1.0.0"},
+        {"ui/FakeSample.dds": make_dds()},
+    )
+    fake.blobs["sub/sub_mod1/package.zip"] = (zip_bytes, "application/zip")
+    fake.submissions["sub_mod1"] = {
+        "user": "usr_author",
+        "author_name": "Author",
+        "manifest": {"name": "Mod Pkg", "type": "partial", "version": "1.0.0"},
+        "keys": {"package": "sub/sub_mod1/package.zip"},
+        "status": "queued",
+    }
+
+    queue = client.mod_queue()["items"]
+    assert any(item["id"] == "sub_mod1" for item in queue)
+
+    detail = client.mod_submission("sub_mod1")
+    with pytest.raises(cc.CatalogError) as err:
+        client.mod_download("https://evil.example/v1/mod/submissions/sub_mod1/package", tmp_path / "x.zip")
+    assert err.value.code == "bad_download_url"
+
+    dest = client.mod_download(detail["links"]["package"], tmp_path / "pkg.zip")
+    assert dest.read_bytes() == zip_bytes
+
+    assert client.mod_approve("sub_mod1", ["official", "tested", "invalid_badge"])["ok"] is True
+    assert fake.submissions["sub_mod1"]["badges"] == ["official", "tested"]
+
+    assert client.mod_package_status("pkg_mod1", "hide")["ok"] is True
+    assert "pkg_mod1" in fake.hidden
+    assert client.mod_package_status("pkg_mod1", "unhide")["ok"] is True
+    assert "pkg_mod1" not in fake.hidden
+    assert client.mod_ban("usr_author")["ok"] is True
+    assert "usr_author" in fake.banned

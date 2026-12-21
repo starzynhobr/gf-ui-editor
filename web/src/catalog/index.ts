@@ -5,7 +5,7 @@ import { create } from 'zustand'
 import { t } from '../i18n'
 import { catalogApi, type CatalogState, type Screenshot, type SubmitForm, type SubmitInfo, type VariantParent } from './catalogApi'
 
-export type CatalogTab = 'explore' | 'installed' | 'submit'
+export type CatalogTab = 'explore' | 'installed' | 'submit' | 'moderation'
 
 interface Catalog {
   open: boolean
@@ -75,7 +75,9 @@ export function openCatalog(tab: CatalogTab = useCatalog.getState().tab): void {
 }
 
 export function closeCatalog(): void {
+  const isMod = useCatalog.getState().state?.user?.role === 'moderator'
   useCatalog.setState({ open: false })
+  if (isMod) void catalogApi.modClose?.()
 }
 
 /** Fechar pelo X, "Fechar", Esc ou o botão da barra: com envio preenchido, pergunta antes. */

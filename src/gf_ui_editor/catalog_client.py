@@ -35,6 +35,8 @@ MAX_PACKAGE = 50 * 1024 * 1024  # limite do contrato
 DEV_HOSTS = ("127.0.0.1", "localhost")
 SORTS = ("recent", "trending", "downloads", "likes")
 REPORT_CATEGORIES = ("inappropriate", "mine", "scam", "other")
+MOD_PACKAGE_ACTIONS = ("hide", "unhide", "remove")
+MOD_BADGES = ("official", "approved", "tested")
 
 
 class CatalogError(Exception):
@@ -328,6 +330,64 @@ class CatalogClient:
     def complete(self, submission_id: str) -> dict:
         return self.request("POST", f"/v1/submissions/{_segment(submission_id)}/complete", auth=True)
 
+    # ---- moderação -----------------------------------------------------------------
+    def mod_queue(self) -> dict:
+        payload = self.request("GET", "/v1/mod/queue", auth=True)
+        if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
+            raise CatalogError("bad_response", "mod_queue")
+        return payload
+
+    def mod_submission(self, version_id: str) -> dict:
+        payload = self.request("GET", f"/v1/mod/submissions/{_segment(version_id)}", auth=True)
+        if not isinstance(payload, dict) or not isinstance(payload.get("links"), dict):
+            raise CatalogError("bad_response", "mod_submission")
+        return payload
+
+    def mod_download(self, signed_url: str, destination: Path, *, max_size: int = MAX_PACKAGE) -> Path:
+        """Baixa o pacote em revisão pelo link assinado do Worker (sem token nem X-Install-Id)."""
+        if not isinstance(signed_url, str):
+            raise CatalogError("bad_download_url", "")
+        parsed = urllib.parse.urlsplit(signed_url)
+        if (
+            (parsed.scheme, parsed.netloc.lower()) != self._origin
+            or not parsed.path.startswith("/v1/mod/submissions/")
+            or ".." in parsed.path
+        ):
+            raise CatalogError("bad_download_url", signed_url[:200])
+        response = self._send("GET", signed_url, {"User-Agent": USER_AGENT})
+        if response.status >= 400:
+            payload = self._json(response)
+            error = payload.get("error") if isinstance(payload, dict) else None
+            code = error.get("code") if isinstance(error, dict) and isinstance(error.get("code"), str) else f"http_{response.status}"
+            message = error.get("message") if isinstance(error, dict) and isinstance(error.get("message"), str) else ""
+            raise CatalogError(code, message, response.status)
+        if len(response.body) > max_size:
+            raise CatalogError("too_large", "Pacote maior que o limite.")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(response.body)
+        return destination
+
+    def mod_approve(self, version_id: str, badges: list[str]) -> dict:
+        clean = [badge for badge in badges if isinstance(badge, str) and badge in MOD_BADGES]
+        return self.request("POST", f"/v1/mod/submissions/{_segment(version_id)}/approve", body={"badges": clean}, auth=True)
+
+    def mod_reject(self, version_id: str, reason: str) -> dict:
+        return self.request("POST", f"/v1/mod/submissions/{_segment(version_id)}/reject", body={"reason": str(reason or "").strip()[:1000]}, auth=True)
+
+    def mod_package_status(self, package_id: str, action: str) -> dict:
+        if action not in MOD_PACKAGE_ACTIONS:
+            raise ValueError(f"Ação inválida: {action}")
+        return self.request("POST", f"/v1/mod/packages/{_segment(package_id)}/{action}", auth=True)
+
+    def mod_reports(self) -> dict:
+        payload = self.request("GET", "/v1/mod/reports", auth=True)
+        if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
+            raise CatalogError("bad_response", "mod_reports")
+        return payload
+
+    def mod_ban(self, user_id: str) -> dict:
+        return self.request("POST", f"/v1/mod/users/{_segment(user_id)}/ban", auth=True)
+
 
 def _segment(value: str) -> str:
     """Um pedaço da rota: o id vem do servidor e não pode virar outro caminho."""
@@ -337,6 +397,6 @@ def _segment(value: str) -> str:
 
 
 __all__ = [
-    "CatalogClient", "CatalogError", "DEFAULT_BASE", "ENV_BASE", "REPORT_CATEGORIES", "Response", "SORTS",
-    "USER_AGENT", "base_url", "check_base", "ensure_install_id",
+    "CatalogClient", "CatalogError", "DEFAULT_BASE", "ENV_BASE", "MOD_BADGES", "MOD_PACKAGE_ACTIONS",
+    "REPORT_CATEGORIES", "Response", "SORTS", "USER_AGENT", "base_url", "check_base", "ensure_install_id",
 ]

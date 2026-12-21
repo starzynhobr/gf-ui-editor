@@ -275,6 +275,9 @@ def test_hidden_catalog_makes_no_requests(env):
         api.catalog_login, api.catalog_me, api.catalog_logout, lambda: api.catalog_like("pkg_sample_ui", True),
         lambda: api.catalog_report("pkg_sample_ui", "other", ""), api.catalog_my_packages,
         lambda: api.catalog_variant_parents("texts"), lambda: api.catalog_submit({}, "", []),
+        api.catalog_mod_queue, api.catalog_mod_reports, lambda: api.catalog_mod_open("sub_1"),
+        lambda: api.catalog_mod_approve("sub_1", ["approved"]), lambda: api.catalog_mod_reject("sub_1", "motivo"),
+        lambda: api.catalog_mod_package_status("pkg_1", "hide"), lambda: api.catalog_mod_ban("usr_1"),
     ):
         assert call() == {"error": "catalog_disabled"}
     with pytest.raises(Exception):
@@ -318,3 +321,37 @@ def test_text_kit_installs_in_the_game_without_a_project(env):
     assert row["root"] == "texts:pkg_sample_texts" and row["project"] is None and row["pending"] == 0
     assert api.catalog_remove_texts("pkg_sample_texts")["ok"]
     assert api.catalog_installed()["items"] == []
+
+
+def test_moderator_bridge_open_review_and_reject(env):
+    from harness.catalog_fake import build_package, make_dds
+
+    api, fake, _game = env
+    fake.user = {"id": "usr_mod", "name": "Mod", "avatar_url": None, "role": "moderator"}
+    token = "tok_mod"
+    fake.sessions[token] = fake.user
+    api._catalog().tokens.set(token)
+
+    zip_bytes = build_package(
+        {"name": "Review UI", "type": "partial", "version": "1.0.0"},
+        {"ui/FakeSample.dds": make_dds()},
+    )
+    fake.blobs["sub/sub_rev1/package.zip"] = (zip_bytes, "application/zip")
+    fake.submissions["sub_rev1"] = {
+        "user": "usr_author",
+        "author_name": "Author",
+        "manifest": {"name": "Review UI", "type": "partial", "version": "1.0.0"},
+        "keys": {"package": "sub/sub_rev1/package.zip"},
+        "status": "queued",
+    }
+
+    opened = api.catalog_mod_open("sub_rev1")
+    assert opened["id"] == "sub_rev1"
+    assert opened["review"]["counts"]["dds_total"] == 1
+    rendered = api.catalog_mod_dds("FakeSample.dds")
+    assert rendered["new"].startswith("data:image/png;base64,")
+
+    assert api.catalog_mod_reject("sub_rev1", "ok") == {"error": "reason_too_short"}
+    assert api.catalog_mod_reject("sub_rev1", "Área não usada") == {"ok": True}
+    assert fake.submissions["sub_rev1"]["status"] == "rejected"
+    assert api.catalog_mod_dds("FakeSample.dds")["error"] == "no_review"

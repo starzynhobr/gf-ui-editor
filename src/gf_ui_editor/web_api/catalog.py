@@ -31,6 +31,7 @@ from .. import (
     catalog_client as cc,
     catalog_icons as ck,
     catalog_install as ci,
+    catalog_mod as cm,
     catalog_package as cp,
     catalog_submit as cs,
     catalog_texts as ct,
@@ -547,7 +548,7 @@ class CatalogApi:
     @_requires_catalog
     def catalog_variant_parents(self, package_type: str) -> dict:
         """Pacotes aprovados meus do mesmo tipo, para mandar uma variante de idioma (`variant_of`).
-        `/v1/me/packages` não traz tipo nem idioma: lê o detalhe de cada um (até 20)."""
+        Usa `type`/`language`/`family` de `/v1/me/packages` para evitar chamadas extras."""
         try:
             mine = self._catalog().my_packages()
         except _KNOWN as exc:
@@ -557,6 +558,9 @@ class CatalogApi:
             if not isinstance(item, dict) or not isinstance(item.get("id"), str):
                 continue
             if item.get("package_status") not in (None, "active") or item.get("status") == "removed":
+                continue
+            item_type = item.get("type")
+            if isinstance(item_type, str) and item_type != package_type:
                 continue
             if item["id"] not in ids:
                 ids.append(item["id"])
@@ -725,6 +729,181 @@ class CatalogApi:
             if prepared is not None:
                 shutil.rmtree(prepared.folder, ignore_errors=True)
         shots.clear()
+        return {"ok": True, **result}
+
+    # ---- moderação ---------------------------------------------------------------------
+    def _clear_mod_review(self) -> None:
+        session = getattr(self, "_mod_review", None)
+        if session is not None:
+            session.cleanup()
+            self._mod_review = None
+
+    @_requires_catalog
+    def catalog_mod_queue(self) -> dict:
+        try:
+            return self._catalog().mod_queue()
+        except _KNOWN as exc:
+            return _error(exc)
+
+    @_requires_catalog
+    def catalog_mod_reports(self) -> dict:
+        try:
+            return self._catalog().mod_reports()
+        except _KNOWN as exc:
+            return _error(exc)
+
+    @_requires_catalog
+    def catalog_mod_open(self, version_id: str) -> dict:
+        """Baixa o pacote em revisão para pasta temporária isolada e monta a análise de DDS/UVs."""
+        client = self._catalog()
+        try:
+            detail = client.mod_submission(str(version_id))
+        except _KNOWN as exc:
+            return _error(exc)
+        links = detail.get("links") if isinstance(detail.get("links"), dict) else {}
+        package_url = links.get("package")
+        if not isinstance(package_url, str) or not package_url:
+            return {"error": "bad_response"}
+        tmp_dir = Path(tempfile.mkdtemp(prefix="stz-mod-zip-"))
+        zip_path = tmp_dir / "package.zip"
+        try:
+            client.mod_download(package_url, zip_path)
+            session = cm.prepare_review(
+                str(detail.get("id") or version_id),
+                zip_path,
+                expected_sha256=detail.get("sha256") if isinstance(detail.get("sha256"), str) else None,
+                game_dir=self._game_dir(),
+                projects_root=self._projects_root(),
+            )
+        except _KNOWN as exc:
+            return _error(exc)
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+        self._clear_mod_review()
+        self._mod_review = session
+
+        dds_list = [item.to_dict() for item in session.sorted_dds()]
+        cover = links.get("cover") if client.is_catalog_file(links.get("cover")) else None
+        shots = [
+            url for url in (links.get("screenshots") or [])
+            if client.is_catalog_file(url)
+        ]
+        skills = skill_icons.skill_names(self._game_dir())
+        icon_skills = {
+            name: label
+            for name in session.icon_files
+            if (label := skill_icons.skill_name(skills, name))
+        }
+        return {
+            "id": detail.get("id"),
+            "package_id": detail.get("package_id"),
+            "version": detail.get("version"),
+            "status": detail.get("status"),
+            "name": detail.get("name"),
+            "summary": detail.get("summary") or "",
+            "description": detail.get("description") or "",
+            "type": detail.get("type"),
+            "language": detail.get("language"),
+            "package_status": detail.get("package_status"),
+            "current_version_id": detail.get("current_version_id"),
+            "author": detail.get("author") or {},
+            "flags": detail.get("flags") or [],
+            "sha256": detail.get("sha256"),
+            "size": detail.get("size") or 0,
+            "links": {"cover": cover, "screenshots": shots},
+            "review": {
+                "dds": dds_list,
+                "xml": session.xml_files,
+                "icons": session.icon_files,
+                "icon_skills": icon_skills,
+                "texts": session.text_rows,
+                "counts": {
+                    "dds_total": len(dds_list),
+                    "dds_new": sum(1 for item in dds_list if item["is_new"]),
+                    "dds_unused": sum(1 for item in dds_list if item["has_unused_changes"]),
+                    "xml": len(session.xml_files),
+                    "icons": len(session.icon_files),
+                    "texts": len(session.text_rows),
+                },
+            },
+        }
+
+    def catalog_mod_close(self) -> dict:
+        self._clear_mod_review()
+        return {"ok": True}
+
+    def catalog_mod_dds(self, name: str) -> dict:
+        session: cm.ReviewSession | None = getattr(self, "_mod_review", None)
+        if session is None:
+            return {"error": "no_review"}
+        try:
+            return cm.render_dds_review(session, str(name))
+        except ValueError as exc:
+            return {"error": "not_found", "detail": str(exc)}
+
+    def catalog_mod_icon_images(self, names: list[str]) -> list[dict]:
+        session: cm.ReviewSession | None = getattr(self, "_mod_review", None)
+        if session is None:
+            return []
+        game = self._game_dir()
+        root = self._projects_root()
+        after_folder = session.folder / "ui" / cp.ICON_FOLDER
+        skills = skill_icons.skill_names(game)
+        result = []
+        for name in [str(item) for item in names if isinstance(item, str)][:ICON_IMAGES_MAX]:
+            if not name or "/" in name or "\\" in name or name in (".", "..") or not name.lower().endswith(".dds"):
+                continue
+            after = after_folder / name
+            result.append({
+                "name": name,
+                "skill": skill_icons.skill_name(skills, name),
+                "before": skill_icons.icon_data_url(skill_icons.official_icon(game, name, root)),
+                "after": skill_icons.icon_data_url(after) if after.is_file() else None,
+            })
+        return result
+
+    @_requires_catalog
+    def catalog_mod_approve(self, version_id: str, badges: list[str]) -> dict:
+        try:
+            result = self._catalog().mod_approve(str(version_id), [str(b) for b in (badges or [])])
+        except _KNOWN as exc:
+            return _error(exc)
+        session: cm.ReviewSession | None = getattr(self, "_mod_review", None)
+        if session is not None and session.version_id == str(version_id):
+            self._clear_mod_review()
+        return {"ok": True, **result}
+
+    @_requires_catalog
+    def catalog_mod_reject(self, version_id: str, reason: str) -> dict:
+        clean = str(reason or "").strip()
+        if len(clean) < 3:
+            return {"error": "reason_too_short"}
+        try:
+            result = self._catalog().mod_reject(str(version_id), clean)
+        except _KNOWN as exc:
+            return _error(exc)
+        session: cm.ReviewSession | None = getattr(self, "_mod_review", None)
+        if session is not None and session.version_id == str(version_id):
+            self._clear_mod_review()
+        return {"ok": True, **result}
+
+    @_requires_catalog
+    def catalog_mod_package_status(self, package_id: str, action: str) -> dict:
+        try:
+            result = self._catalog().mod_package_status(str(package_id), str(action))
+        except ValueError as exc:
+            return {"error": "bad_action", "detail": str(exc)}
+        except _KNOWN as exc:
+            return _error(exc)
+        return {"ok": True, **result}
+
+    @_requires_catalog
+    def catalog_mod_ban(self, user_id: str) -> dict:
+        try:
+            result = self._catalog().mod_ban(str(user_id))
+        except _KNOWN as exc:
+            return _error(exc)
         return {"ok": True, **result}
 
 

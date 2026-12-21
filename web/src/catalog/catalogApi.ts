@@ -244,6 +244,85 @@ export interface MySubmission {
   reason?: string | null
 }
 
+export interface ModQueueItem {
+  id: string
+  package_id: string
+  version: string
+  name: string
+  summary: string
+  flags: string[]
+  created_at: string
+  type: PackageType
+  language: string | null
+  package_status: string
+  author_id: string
+  author_name: string
+}
+
+export interface ModReportItem {
+  id: string
+  package_id: string
+  category: 'inappropriate' | 'mine' | 'scam' | 'other' | string
+  text: string
+  created_at: string
+  reporter: string
+  package_status: string
+  package_name: string | null
+}
+
+export interface ModDdsSummary {
+  name: string
+  is_new: boolean
+  width: number
+  height: number
+  official_width: number | null
+  official_height: number | null
+  changed_pixels: number
+  unused_changed_pixels: number
+  uv_known: boolean
+  has_unused_changes: boolean
+}
+
+export interface ModDdsImages extends ModDdsSummary {
+  new: string | null
+  official: string | null
+  diff: string | null
+}
+
+export interface ModReviewTextRow {
+  file: string
+  id: string
+  before: string
+  after: string
+}
+
+export interface ModReviewOpen {
+  id: string
+  package_id: string
+  version: string
+  status: string
+  name: string
+  summary: string
+  description: string
+  type: PackageType
+  language: string | null
+  package_status: string
+  current_version_id: string | null
+  author: { id?: string; name?: string; discord_id?: string }
+  flags: string[]
+  sha256: string
+  size: number
+  links: { cover: string | null; screenshots: string[] }
+  review: {
+    dds: ModDdsSummary[]
+    xml: string[]
+    icons: string[]
+    icon_skills: Record<string, string>
+    texts: ModReviewTextRow[]
+    counts: { dds_total: number; dds_new: number; dds_unused: number; xml: number; icons: number; texts: number }
+  }
+}
+
 export const catalogApi = {
   state: () => call<CatalogState>('catalog_state'),
   visibility: () => call<CatalogVisibility>('catalog_visibility'),
@@ -279,6 +358,17 @@ export const catalogApi = {
   removeScreenshot: (token: string) => call<void>('catalog_remove_screenshot', token),
   submit: (form: SubmitForm, cover: string, screenshots: string[]) =>
     call<Result<{ ok: true; submission_id: string; status: string }>>('catalog_submit', form, cover, screenshots),
+  modQueue: () => call<Result<{ items: ModQueueItem[] }>>('catalog_mod_queue'),
+  modReports: () => call<Result<{ items: ModReportItem[] }>>('catalog_mod_reports'),
+  modOpen: (versionId: string) => call<Result<ModReviewOpen>>('catalog_mod_open', versionId),
+  modClose: () => call<{ ok: true }>('catalog_mod_close'),
+  modDds: (name: string) => call<Result<ModDdsImages>>('catalog_mod_dds', name),
+  modIconImages: (names: string[]) => call<IconPair[]>('catalog_mod_icon_images', names),
+  modApprove: (versionId: string, badges: Badge[]) => call<Result<{ ok: true }>>('catalog_mod_approve', versionId, badges),
+  modReject: (versionId: string, reason: string) => call<Result<{ ok: true }>>('catalog_mod_reject', versionId, reason),
+  modPackageStatus: (packageId: string, action: 'hide' | 'unhide' | 'remove') =>
+    call<Result<{ ok: true }>>('catalog_mod_package_status', packageId, action),
+  modBan: (userId: string) => call<Result<{ ok: true }>>('catalog_mod_ban', userId),
 }
 
 /** Imagem do catálogo só se vier da base dele (/v1/files/); qualquer outra vira null. */
