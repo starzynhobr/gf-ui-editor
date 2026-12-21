@@ -121,12 +121,14 @@ function Account({ user }: { user: CatalogUser | null }) {
   )
 }
 
-function MySubmissions({ refresh }: { refresh: number }) {
+function bumpPatch(version: string): string {
+  const match = /^(\d+)\.(\d+)\.(\d+)/.exec((version || '').trim())
+  if (!match) return '1.0.1'
+  return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`
+}
+
+function MySubmissions({ items }: { items: MySubmission[] | null }) {
   const t = useT()
-  const [items, setItems] = useState<MySubmission[] | null>(null)
-  useEffect(() => {
-    void catalogApi.myPackages().then((result) => setItems(isError(result) ? [] : result.items))
-  }, [refresh])
   if (!items?.length) return null
   return (
     <section className="gf-catalog-mine">
@@ -159,17 +161,20 @@ function initialDraft(info: SubmitInfo) {
   const icons = info.icons ?? []
   const kind: PackageType =
     info.xml.length || info.dds.length ? (info.texts ? 'partial' : 'ui') : info.texts || !icons.length ? 'texts' : 'icons'
+  const pub = info.published && info.published.package_id && (!info.published.type || info.published.type === kind)
+    ? info.published
+    : null
   const form: SubmitForm = {
-    name: info.origin?.name ?? info.name,
+    name: pub?.name ?? info.origin?.name ?? info.name,
     type: kind,
-    version: '1.0.0',
+    version: pub ? bumpPatch(pub.version) : '1.0.0',
     summary: '',
     description: '',
     language: info.texts ? info.game_language : null,
     based_on: null,
     allows_derivatives: true,
     terms: false,
-    package_id: null,
+    package_id: pub?.package_id ?? null,
   }
   return {
     info,
@@ -391,9 +396,24 @@ export default function SubmitTab() {
   const [infoError, setInfoError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [refresh, setRefresh] = useState(0)
+  const [myItems, setMyItems] = useState<MySubmission[] | null>(null)
   const kind = form?.type ?? null
   const activeRoot = selectedRoot ?? openProjectRoot
   const targetRoot = activeRoot && activeRoot !== openProjectRoot ? activeRoot : undefined
+
+  useEffect(() => {
+    if (!state?.logged_in) {
+      setMyItems(null)
+      return
+    }
+    let active = true
+    void catalogApi.myPackages().then((result) => {
+      if (active) setMyItems(isError(result) ? [] : result.items)
+    })
+    return () => {
+      active = false
+    }
+  }, [state?.logged_in, refresh])
 
   // Carrega a lista de projetos da pasta de projetos para permitir enviar sem abrir o projeto.
   useEffect(() => {
@@ -517,7 +537,7 @@ export default function SubmitTab() {
       <div className="gf-catalog-submit">
         {header}
         <div className="gf-catalog-empty">{t('Abra o projeto da UI que você quer enviar.')}</div>
-        <MySubmissions refresh={refresh} />
+        <MySubmissions items={myItems} />
       </div>
     )
   }
@@ -613,6 +633,38 @@ export default function SubmitTab() {
     )
   }
 
+  const updateCandidates = (() => {
+    const seen = new Set<string>()
+    const list: Array<{ id: string; name: string; version: string }> = []
+    const add = (id: string | null | undefined, name: string | null | undefined, version: string | null | undefined) => {
+      if (!id || seen.has(id)) return
+      seen.add(id)
+      list.push({ id, name: name || id, version: version || '1.0.0' })
+    }
+    for (const item of myItems ?? []) {
+      if (!item.id || item.status !== 'approved' || item.package_status === 'removed') continue
+      if (item.type && item.type !== form.type) continue
+      add(item.id, item.name, item.version)
+    }
+    if (info.published?.package_id && (!info.published.type || info.published.type === form.type)) {
+      add(info.published.package_id, info.published.name, info.published.version)
+    }
+    if (info.origin?.package_id) {
+      add(info.origin.package_id, info.origin.name, info.origin.version)
+    }
+    return list
+  })()
+  const chosenUpdate = updateCandidates.find((item) => item.id === form.package_id) ?? null
+  const chooseUpdate = (id: string) => {
+    if (!id) {
+      editDraft({ form: { ...form, package_id: null } })
+      return
+    }
+    const target = updateCandidates.find((item) => item.id === id)
+    const nextVersion = target && form.version === target.version ? bumpPatch(target.version) : form.version
+    editDraft({ form: { ...form, package_id: id, variant_of: null, version: nextVersion } })
+  }
+
   return (
     <div className="gf-catalog-submit" data-testid="catalog-submit">
       {header}
@@ -662,13 +714,26 @@ export default function SubmitTab() {
             <Field label={t('Baseada em (ID do pacote, opcional)')}>
               <input className="field" value={form.based_on ?? ''} placeholder="pkg_…" onChange={(event) => set('based_on', event.currentTarget.value.trim() || null)} />
             </Field>
-            {info.origin?.package_id && (
-              <Field label={t('Nova versão de um pacote seu')}>
-                <label className="gf-catalog-check">
-                  <input type="checkbox" checked={form.package_id === info.origin.package_id}
-                    onChange={(event) => set('package_id', event.currentTarget.checked ? info.origin!.package_id : null)} />
-                  {info.origin.name}
-                </label>
+            {updateCandidates.length > 0 && (
+              <Field
+                label={t('Nova versão de um pacote seu')}
+                hint={chosenUpdate
+                  ? t('A versão atual ({version}) continua no ar até a nova ser aprovada; quem já instalou vê o aviso de atualização.', { version: chosenUpdate.version })
+                  : undefined}
+              >
+                <Select
+                  value={form.package_id ?? ''}
+                  onChange={chooseUpdate}
+                  testId="catalog-update-of"
+                  label={t('Nova versão de um pacote seu')}
+                  options={[
+                    { value: '', label: t('Não: é um pacote novo') },
+                    ...updateCandidates.map((item) => ({
+                      value: item.id,
+                      label: `${item.name} (v${item.version})`,
+                    })),
+                  ]}
+                />
               </Field>
             )}
           </div>
@@ -786,7 +851,7 @@ export default function SubmitTab() {
           {t('Enviar para revisão')}
         </button>
       </div>
-      <MySubmissions refresh={refresh} />
+      <MySubmissions items={myItems} />
     </div>
   )
 }

@@ -203,6 +203,8 @@ export interface SubmitInfo {
   cover_default: string[]
   game_language: string | null
   origin: { package_id: string | null; version: string | null; name: string | null } | null
+  /** Pacote já publicado a partir deste projeto (para sugerir "nova versão"). */
+  published?: { package_id: string; name: string; version: string; type?: PackageType } | null
   cover_size: [number, number]
   /** Ícones de skill do projeto (ui/skillicon) que diferem do oficial. */
   icons?: string[]
@@ -255,6 +257,10 @@ export interface MySubmission {
   name: string
   version: string
   status: 'uploading' | 'queued' | 'approved' | 'rejected' | 'removed'
+  package_status?: string
+  type?: PackageType | null
+  language?: string | null
+  family?: string
   reason?: string | null
 }
 

@@ -176,4 +176,8 @@ def submit(
         client.upload(slot, shot.data, shot.content_type)
     result = client.complete(created["submission_id"])
     report("done", total, total)
-    return {"submission_id": created["submission_id"], "status": result.get("status", "queued")}
+    return {
+        "submission_id": created["submission_id"],
+        "package_id": created.get("package_id") or package_id,
+        "status": result.get("status", "queued"),
+    }

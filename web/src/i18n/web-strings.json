@@ -2728,5 +2728,10 @@
     "en_US": "Updated on {date}",
     "es_ES": "Actualizado el {date}",
     "fr_FR": "Mis à jour le {date}"
+  },
+  "A versão atual ({version}) continua no ar até a nova ser aprovada; quem já instalou vê o aviso de atualização.": {
+    "en_US": "The current version ({version}) stays live until the new one is approved; users who installed it will see an update notice.",
+    "es_ES": "La versión actual ({version}) sigue publicada hasta que se apruebe la nueva; quienes la instalaron verán un aviso de actualización.",
+    "fr_FR": "La version actuelle ({version}) reste en ligne jusqu'à l'approbation de la nouvelle ; ceux qui l'ont installée verront un avis de mise à jour."
   }
 }

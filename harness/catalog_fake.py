@@ -543,8 +543,9 @@ class _Handler(BaseHTTPRequestHandler):
                 slots["screenshots"].append(slot)
             else:
                 slots[name] = slot
-        fake.submissions[sid] = {"user": user["id"], "manifest": body, "keys": keys, "status": "uploading"}
-        self._json(200, {"submission_id": sid, "uploads": slots})
+        pkg_id = body.get("package_id") or f"pkg_{sid[4:]}"
+        fake.submissions[sid] = {"user": user["id"], "package_id": pkg_id, "manifest": body, "keys": keys, "status": "uploading"}
+        self._json(200, {"submission_id": sid, "package_id": pkg_id, "uploads": slots})
 
     def _upload(self, token: str) -> None:
         fake = self.server.fake

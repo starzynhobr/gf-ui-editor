@@ -456,3 +456,27 @@ def test_custom_cover_strips_exif_resizes_and_submits(env, tmp_path, monkeypatch
     assert res["ok"] is True
     assert seen["cover"] is stored
     assert picked["token"] not in api._catalog_covers()
+
+
+def test_submit_persists_published_link_without_polluting_installed(env, monkeypatch):
+    api, fake, game = env
+    api.create_project({"name": "MeuTema", "source": str(game / "UI"), "game_dir": str(game), "light": True})
+    root = api._project.root
+    (root / "ui" / "Win.xml").write_bytes(
+        b'<?xml version="1.0" encoding="big5"?>\r\n<Root_Node><BaseWndProperty WindowID="1" WindowLeft="0" WindowTop="0" WindowHeight="100" WindowWidth="60"/></Root_Node>\r\n'
+    )
+    token = "tok_pub"
+    fake.sessions[token] = fake.user
+    api._catalog().tokens.set(token)
+    monkeypatch.setattr("gf_ui_editor.catalog_submit.cover_from_png", lambda png: png)
+    monkeypatch.setattr(
+        "gf_ui_editor.catalog_submit.submit",
+        lambda *args, **kwargs: {"submission_id": "sub_pub1", "package_id": "pkg_pub1", "status": "queued"},
+    )
+    res = api.catalog_submit({"name": "MeuTema", "type": "ui", "version": "1.0.0", "terms": True}, _cover(), [])
+    assert res["ok"] is True and res["package_id"] == "pkg_pub1"
+
+    info = api.catalog_submit_info()
+    assert info["published"] == {"package_id": "pkg_pub1", "name": "MeuTema", "version": "1.0.0", "type": "ui"}
+    # Authored project must NOT show up as a downloaded/installed package.
+    assert api.catalog_installed()["items"] == []

@@ -134,4 +134,28 @@ describe('seletor de projeto no envio', () => {
       ),
     )
   })
+
+  it('permite publicar nova versão de um pacote aprovado e incrementa patch', async () => {
+    fake.myPackages.mockResolvedValue({
+      items: [
+        { id: 'pkg_frost', name: 'STZ Frost White', version: '1.0.0', status: 'approved', package_status: 'active', type: 'ui' },
+      ],
+    })
+    render(<SubmitTab />)
+    const trigger = await screen.findByTestId('catalog-update-of')
+    fireEvent.click(trigger)
+    fireEvent.click(await screen.findByRole('option', { name: 'STZ Frost White (v1.0.0)' }))
+
+    await waitFor(() => expect((screen.getByLabelText('Versão') as HTMLInputElement).value).toBe('1.0.1'))
+    fireEvent.click(screen.getByTestId('catalog-terms'))
+    fireEvent.click(screen.getByTestId('catalog-send'))
+
+    await waitFor(() =>
+      expect(fake.submit).toHaveBeenCalledWith(
+        expect.objectContaining({ package_id: 'pkg_frost', version: '1.0.1' }),
+        'data:image/png;base64,Q09WRVI=',
+        [],
+      ),
+    )
+  })
 })

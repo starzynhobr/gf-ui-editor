@@ -86,6 +86,7 @@ DISABLED = {"error": "catalog_disabled"}
 MANIFEST_WAIT_SECONDS = 10.0  # o mesmo de web_api/updates.py
 VARIANT_ID = re.compile(r"pkg_[a-z0-9]{6,20}")
 VARIANT_PARENTS_MAX = 20  # pacotes meus consultados para "Variante de outro pacote meu"
+PUBLISHED_KEY = "catalog_published"  # vínculo de envio (separado de "catalog", que é só de instalados)
 
 
 def _requires_catalog(method):
@@ -672,6 +673,7 @@ class CatalogApi:
             "cover_default": _cover_default(xml, suggestions, game),
             "game_language": text_data.current_language(game) if game is not None else None,
             "origin": {"package_id": origin.get("package_id"), "version": origin.get("version"), "name": origin.get("name")} if origin else None,
+            "published": _published_meta(project.root),
             "cover_size": COVER_SIZE,
         }
 
@@ -812,6 +814,13 @@ class CatalogApi:
         shots.clear()
         if cover_token is not None:
             self._catalog_covers().pop(cover_token, None)
+        if isinstance(result.get("package_id"), str) and result["package_id"]:
+            _save_published_meta(project.root, {
+                "package_id": result["package_id"],
+                "name": meta["name"],
+                "version": meta["version"],
+                "type": meta["type"],
+            })
         return {"ok": True, **result}
 
     # ---- moderação ---------------------------------------------------------------------
@@ -995,6 +1004,24 @@ def _user(data: Any) -> dict | None:
     if not isinstance(data, dict):
         return None
     return {key: data.get(key) for key in ("id", "name", "avatar_url", "role")}
+
+
+def _published_meta(project_root: Path) -> dict | None:
+    if not storage.is_project(project_root):
+        return None
+    value = storage.ProjectStore(project_root).settings().get(PUBLISHED_KEY)
+    if not isinstance(value, dict) or not isinstance(value.get("package_id"), str):
+        return None
+    return value
+
+
+def _save_published_meta(project_root: Path, data: dict) -> None:
+    if not storage.is_project(project_root):
+        return
+    store = storage.ProjectStore(project_root)
+    values = store.settings()
+    values[PUBLISHED_KEY] = data
+    store.save_settings_values(values)
 
 
 def _variant_id(value: object) -> str | None:
