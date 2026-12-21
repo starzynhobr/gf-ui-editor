@@ -1,7 +1,7 @@
 // Catálogo de UIs flutuante sobre o editor (como o visualizador de .dds): Explorar (tela B),
 // detalhe de um pacote (tela C), Instalados e Enviar UI. Tudo que vem do servidor é texto puro;
 // imagens só da base do catálogo; links externos só no navegador do sistema.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useT } from '../i18n'
 import { Icon } from '../ui/Icon'
@@ -20,6 +20,16 @@ import ModerationTab from './ModerationTab'
 import './catalog.css'
 
 const SORTS: Sort[] = ['recent', 'trending', 'downloads', 'likes']
+const TYPE_PILLS: Array<'' | PackageType> = ['', 'ui', 'partial', 'texts', 'icons']
+
+function formatDate(iso: string | undefined): string {
+  if (!iso) return ''
+  try {
+    return new Date(iso).toLocaleDateString()
+  } catch {
+    return ''
+  }
+}
 
 /** Imagem do catálogo; qualquer URL fora da base vira um quadro vazio. */
 export function CatalogImage({ url, alt, className = '' }: { url: string | null | undefined; alt: string; className?: string }) {
@@ -56,14 +66,13 @@ function Stat({ icon, value, title }: { icon: string; value: number; title: stri
 function Card({ item, gameLanguage }: { item: PackageSummary; gameLanguage: string | null }) {
   const t = useT()
   const installed = item.installed?.[0]
+  const dateLabel = formatDate(item.updated_at)
   return (
     <button className="gf-catalog-card" data-testid="catalog-card" onClick={() => showDetail(item.id)}>
       <CatalogImage url={item.cover_url} alt={item.name} className="gf-catalog-cover" />
       <div className="gf-catalog-card-body">
-        <div className="gf-catalog-card-title">
-          <span className="gf-catalog-name">{item.name}</span>
-          <Badges badges={item.badges} />
-        </div>
+        <span className="gf-catalog-name">{item.name}</span>
+        {item.badges.length > 0 && <Badges badges={item.badges} />}
         <div className="gf-catalog-meta">
           {item.author.name} ·{' '}
           <span className="gf-catalog-type" title={typeHelp(item.type)}>{typeLabel(item.type)}</span>
@@ -81,6 +90,7 @@ function Card({ item, gameLanguage }: { item: PackageSummary; gameLanguage: stri
           <Stat icon="sparkles" value={item.stats.likes} title={t('Curtidas')} />
           {installed && <span className="chip">{t('Instalado {version}', { version: installed.version ?? '' })}</span>}
           {languageBlocked(item, gameLanguage) && <span className="chip chip-warning">{t('Outro idioma')}</span>}
+          {dateLabel && <span className="gf-catalog-card-date">{dateLabel}</span>}
         </div>
       </div>
     </button>
@@ -98,13 +108,47 @@ function Explore() {
   const [query, setQuery] = useState('')
   const [type, setType] = useState<'' | PackageType>('')
   const [sort, setSort] = useState<Sort>('recent')
-  const [items, setItems] = useState<PackageSummary[] | null>(null)
+  // Quando a lista inteira cabe na primeira página (next === null), filtragem e ordenação
+  // acontecem em memória (0 ms, sem recarregar do servidor).
+  const [fullList, setFullList] = useState<PackageSummary[] | null>(null)
+  const [serverItems, setServerItems] = useState<PackageSummary[] | null>(null)
   const [next, setNext] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [remoteFallback, setRemoteFallback] = useState<PackageSummary[] | null>(null)
   const request = useRef(0)
 
-  const load = async (cursor: string | null) => {
+  const loadBase = async () => {
+    const id = ++request.current
+    setLoading(true)
+    try {
+      const result = await catalogApi.list({ lang, sort: 'recent', cursor: null })
+      if (id !== request.current) return
+      if (isError(result)) {
+        setError(errorMessage(result))
+        setFullList(null)
+        setServerItems([])
+        setNext(null)
+        return
+      }
+      setError(null)
+      if (result.next === null) {
+        setFullList(result.items)
+        setServerItems(null)
+        setNext(null)
+      } else {
+        setFullList(null)
+        setServerItems(result.items)
+        setNext(result.next)
+      }
+    } catch (reason) {
+      if (id === request.current) setError(String(reason))
+    } finally {
+      if (id === request.current) setLoading(false)
+    }
+  }
+
+  const loadServer = async (cursor: string | null) => {
     const id = ++request.current
     setLoading(true)
     try {
@@ -112,11 +156,11 @@ function Explore() {
       if (id !== request.current) return
       if (isError(result)) {
         setError(errorMessage(result))
-        if (!cursor) setItems([])
+        if (!cursor) setServerItems([])
         return
       }
       setError(null)
-      setItems((current) => (cursor && current ? [...current, ...result.items] : result.items))
+      setServerItems((current) => (cursor && current ? [...current, ...result.items] : result.items))
       setNext(result.next)
     } catch (reason) {
       if (id === request.current) setError(String(reason))
@@ -127,10 +171,69 @@ function Explore() {
 
   useEffect(() => {
     if (!ready) return // espera o idioma do jogo para a primeira busca
-    const timer = window.setTimeout(() => void load(null), query ? 300 : 0)
+    setRemoteFallback(null)
+    void loadBase()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang, ready])
+
+  const localItems = useMemo(() => {
+    if (fullList === null) return null
+    const needle = query.trim().toLowerCase()
+    const filtered = fullList.filter((item) => {
+      if (type && item.type !== type) return false
+      if (!needle) return true
+      return (
+        item.name.toLowerCase().includes(needle)
+        || item.author.name.toLowerCase().includes(needle)
+        || item.summary.toLowerCase().includes(needle)
+      )
+    })
+    return [...filtered].sort((a, b) => {
+      if (sort === 'downloads') return b.stats.downloads - a.stats.downloads
+      if (sort === 'likes') return b.stats.likes - a.stats.likes
+      if (sort === 'trending') return b.stats.downloads_30d - a.stats.downloads_30d
+      return (b.updated_at || '').localeCompare(a.updated_at || '')
+    })
+  }, [fullList, type, query, sort])
+
+  const typeCounts = useMemo(() => {
+    if (fullList === null) return null
+    const counts: Record<string, number> = { '': fullList.length, ui: 0, partial: 0, texts: 0, icons: 0 }
+    for (const item of fullList) counts[item.type] = (counts[item.type] ?? 0) + 1
+    return counts
+  }, [fullList])
+
+  // Se o catálogo couber na memória mas a busca não achar nada localmente (ex.: nome de XML como BasicChar),
+  // consulta o servidor depois de um pequeno debounce.
+  useEffect(() => {
+    if (!ready || fullList === null) return
+    const q = query.trim()
+    if (q.length < 2 || (localItems && localItems.length > 0)) {
+      setRemoteFallback(null)
+      return
+    }
+    const id = ++request.current
+    const timer = window.setTimeout(() => {
+      setLoading(true)
+      void catalogApi.list({ q, type: type || undefined, lang, sort, cursor: null }).then((result) => {
+        if (id !== request.current) return
+        setLoading(false)
+        if (!isError(result)) setRemoteFallback(result.items)
+      })
+    }, 300)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, type, sort, lang, ready])
+  }, [ready, fullList, localItems?.length, query, type, lang, sort])
+
+  // Catálogo grande (> 1 página): filtra e ordena no servidor.
+  useEffect(() => {
+    if (!ready || fullList !== null) return
+    const timer = window.setTimeout(() => void loadServer(null), query ? 300 : 0)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, type, sort])
+
+  const items = fullList !== null ? (remoteFallback ?? localItems) : serverItems
 
   return (
     <div className="gf-catalog-explore">
@@ -145,18 +248,6 @@ function Explore() {
             data-testid="catalog-search"
           />
         </label>
-        <Select
-          value={type}
-          title={type ? typeHelp(type) : undefined}
-          onChange={(value) => setType(value as '' | PackageType)}
-          options={[
-            { value: '', label: t('Todos os tipos') },
-            { value: 'ui', label: typeLabel('ui') },
-            { value: 'partial', label: typeLabel('partial') },
-            { value: 'texts', label: typeLabel('texts') },
-            { value: 'icons', label: typeLabel('icons') },
-          ]}
-        />
         <Select value={sort} onChange={(value) => setSort(value as Sort)} options={SORTS.map((value) => ({ value, label: sortLabel(value) }))} />
         {gameLanguage && (
           <label
@@ -175,19 +266,39 @@ function Explore() {
           </label>
         )}
       </div>
+      <div className="gf-catalog-type-pills" role="group" data-testid="catalog-type-pills">
+        {TYPE_PILLS.map((value) => {
+          const active = type === value
+          const count = typeCounts ? typeCounts[value] ?? 0 : null
+          return (
+            <button
+              key={value || 'all'}
+              type="button"
+              className={`gf-catalog-pill ${active ? 'is-active' : ''}`}
+              aria-pressed={active}
+              title={value ? typeHelp(value) : undefined}
+              onClick={() => setType(value)}
+              data-testid={`catalog-pill-${value || 'all'}`}
+            >
+              <span>{value ? typeLabel(value) : t('Todos')}</span>
+              {count !== null && <span className="gf-catalog-pill-count">{count}</span>}
+            </button>
+          )
+        })}
+      </div>
       {type && (
         <p className="gf-catalog-type-help" data-testid="catalog-type-help">
           <strong>{typeLabel(type)}:</strong> {typeHelp(type)}
         </p>
       )}
       {error && <div className="hint-warning gf-catalog-error" role="alert">{error}</div>}
-      {items && items.length === 0 && !error && <div className="gf-catalog-empty">{t('Nenhum pacote encontrado.')}</div>}
+      {items && items.length === 0 && !error && !loading && <div className="gf-catalog-empty">{t('Nenhum pacote encontrado.')}</div>}
       <div className="gf-catalog-grid" data-testid="catalog-grid">
         {items?.map((item) => <Card key={item.id} item={item} gameLanguage={gameLanguage} />)}
       </div>
       {(next || loading) && (
         <div className="gf-catalog-more">
-          <button className="btn" disabled={loading} onClick={() => void load(next)}>
+          <button className="btn" disabled={loading} onClick={() => void loadServer(next)}>
             {loading ? t('Carregando…') : t('Mostrar mais')}
           </button>
         </div>
@@ -298,6 +409,13 @@ function Detail({ id }: { id: string }) {
               <div className="gf-catalog-meta">
                 {t('por {author}', { author: item.author.name })} · {t('versão {version}', { version: item.version })}
               </div>
+              {(item.created_at || item.updated_at) && (
+                <div className="gf-catalog-meta" data-testid="catalog-detail-dates">
+                  {item.created_at && formatDate(item.created_at) !== formatDate(item.updated_at)
+                    ? `${t('Publicado em {date}', { date: formatDate(item.created_at) })} · ${t('Atualizado em {date}', { date: formatDate(item.updated_at) })}`
+                    : t('Atualizado em {date}', { date: formatDate(item.updated_at || item.created_at) })}
+                </div>
+              )}
               <Badges badges={item.badges} />
             </div>
             {item.variants && item.variants.length > 1 && (

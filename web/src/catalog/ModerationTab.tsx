@@ -12,7 +12,7 @@ import {
   type Badge, type IconPair, type ModDdsImages, type ModDdsSummary, type ModQueueItem, type ModReportItem, type ModReviewOpen,
 } from './catalogApi'
 import { showDetail, showTab, useCatalog } from './index'
-import { errorMessage, reportCategoryLabel, typeLabel } from './labels'
+import { badgeLabel, errorMessage, reportCategoryLabel, typeLabel } from './labels'
 import { languageName } from './actions'
 import { ImageZoom, ZoomButton, type ZoomState } from './ImageZoom'
 
@@ -571,7 +571,7 @@ function ReviewView({
                 onChange={() => toggleBadge(badge)}
                 data-testid={`mod-badge-${badge}`}
               />
-              {badge === 'official' ? t('Oficial') : badge === 'tested' ? t('Testado') : t('Aprovado')}
+              {badgeLabel(badge)}
             </label>
           ))}
         </div>

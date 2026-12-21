@@ -281,6 +281,31 @@ describe('catálogo', () => {
     expect(errorMessage({ error: 'package_xml_doctype' })).toContain('xml_doctype')
     expect(errorMessage({ error: 'offline' })).toContain('conexão')
   })
+
+  it('pills de tipo filtram na hora sem recarregar do servidor e mostram selo STZ Labs e data', async () => {
+    fake.list.mockResolvedValue({
+      items: [
+        summary({ id: 'pkg_ui', name: 'UI Frost', type: 'ui', badges: ['approved', 'official'], updated_at: '2026-12-21T12:00:00Z' }),
+        summary({ id: 'pkg_txt', name: 'Kit PT', type: 'texts', language: 'pt', updated_at: '2026-12-20T12:00:00Z' }),
+      ],
+      next: null,
+    })
+    openCatalog('explore')
+    render(<CatalogHost />)
+    await waitFor(() => expect(screen.getAllByTestId('catalog-card')).toHaveLength(2))
+    expect(fake.list).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('STZ Labs')).toBeTruthy()
+    expect(screen.queryByText('Oficial')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('catalog-pill-texts'))
+    expect(screen.getAllByTestId('catalog-card')).toHaveLength(1)
+    expect(screen.getByText('Kit PT')).toBeTruthy()
+    expect(fake.list).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByTestId('catalog-pill-all'))
+    expect(screen.getAllByTestId('catalog-card')).toHaveLength(2)
+    expect(fake.list).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('variantes por idioma', () => {

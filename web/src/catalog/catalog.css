@@ -50,10 +50,23 @@
 .gf-catalog-empty { display: flex; flex-direction: column; align-items: center; padding: 48px 16px; color: var(--color-muted); }
 .gf-catalog-error { margin-bottom: 12px; }
 
-.gf-catalog-filters { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+.gf-catalog-filters { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
 .gf-catalog-search { position: relative; flex: 1; display: flex; align-items: center; }
 .gf-catalog-search > svg { position: absolute; left: 10px; color: var(--color-muted); pointer-events: none; }
 .gf-catalog-search input { width: 100%; padding-left: 32px; }
+.gf-catalog-type-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.gf-catalog-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 550;
+  color: var(--color-muted); background: var(--color-chip); border: 1px solid var(--color-border);
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+.gf-catalog-pill:hover { color: var(--color-bright); border-color: var(--color-accent-border); }
+.gf-catalog-pill.is-active {
+  color: var(--color-accent-text); background: var(--color-accent-soft); border-color: var(--color-accent-border);
+}
+.gf-catalog-pill-count { font-size: 11px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.gf-catalog-card-date { margin-left: auto; font-size: 11.5px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 
 .gf-catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 .gf-catalog-card {

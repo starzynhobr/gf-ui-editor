@@ -2713,5 +2713,20 @@
     "en_US": "Downloading and analyzing package…",
     "es_ES": "Descargando y analizando paquete…",
     "fr_FR": "Téléchargement et analyse du paquet…"
+  },
+  "Todos": {
+    "en_US": "All",
+    "es_ES": "Todos",
+    "fr_FR": "Tous"
+  },
+  "Publicado em {date}": {
+    "en_US": "Published on {date}",
+    "es_ES": "Publicado el {date}",
+    "fr_FR": "Publié le {date}"
+  },
+  "Atualizado em {date}": {
+    "en_US": "Updated on {date}",
+    "es_ES": "Actualizado el {date}",
+    "fr_FR": "Mis à jour le {date}"
   }
 }

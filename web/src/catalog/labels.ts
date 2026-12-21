@@ -22,7 +22,7 @@ export function typeHelp(type: PackageType): string {
 }
 
 export function badgeLabel(badge: Badge): string {
-  if (badge === 'official') return t('Oficial')
+  if (badge === 'official') return 'STZ Labs'
   if (badge === 'tested') return t('Testado')
   return t('Aprovado')
 }

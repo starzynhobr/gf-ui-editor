@@ -54,6 +54,7 @@ export interface PackageSummary {
   cover_url: string | null
   changes: { xml: number; dds: number; texts: number; icons?: number }
   stats: { downloads: number; downloads_30d: number; likes: number }
+  created_at?: string
   updated_at: string
   installed?: InstalledRow[]
   /** Família de variantes por idioma (id do principal) e quantas variantes ativas ela tem. */
