@@ -480,3 +480,97 @@ def test_submit_persists_published_link_without_polluting_installed(env, monkeyp
     assert info["published"] == {"package_id": "pkg_pub1", "name": "MeuTema", "version": "1.0.0", "type": "ui"}
     # Authored project must NOT show up as a downloaded/installed package.
     assert api.catalog_installed()["items"] == []
+
+
+def test_mod_prepare_queue_caches_multiple_and_keeps_others_on_approve(env):
+    import threading
+    from gf_ui_editor import catalog_mod as cm
+    from catalog_fake import build_package
+
+    api, fake, game = env
+    api._catalog().tokens.set("tok_mod")
+    fake.sessions["tok_mod"] = {**fake.user, "role": "moderator"}
+
+    zip1 = build_package({"name": "Pkg1", "type": "partial", "version": "1.0.0"}, {"ui/Win1.xml": xml(1, "A.dds")})
+    zip2 = build_package({"name": "Pkg2", "type": "partial", "version": "1.0.0"}, {"ui/Win2.xml": xml(2, "B.dds")})
+    fake.blobs["mod/pkg1.zip"] = (zip1, "application/zip")
+    fake.blobs["mod/pkg2.zip"] = (zip2, "application/zip")
+
+    downloads: dict[str, int] = {"ver_1": 0, "ver_2": 0}
+    dl_lock = threading.Lock()
+    client = api._catalog()
+    orig_sub = client.mod_submission
+    orig_dl = client.mod_download
+    orig_approve = client.mod_approve
+
+    def fake_sub(vid):
+        if vid in ("ver_1", "ver_2"):
+            return {
+                "id": vid,
+                "package_id": f"pkg_{vid}",
+                "version": "1.0.0",
+                "status": "queued",
+                "name": vid,
+                "summary": "",
+                "description": "",
+                "type": "partial",
+                "language": None,
+                "package_status": "pending",
+                "current_version_id": None,
+                "author": {"name": "Autor", "discord_id": "1"},
+                "flags": [],
+                "sha256": None,
+                "size": len(zip1 if vid == "ver_1" else zip2),
+                "links": {"package": f"{fake.base}/v1/files/mod/pkg{'1' if vid == 'ver_1' else '2'}.zip", "cover": None, "screenshots": []},
+            }
+        return orig_sub(vid)
+
+    def fake_dl(url, dest):
+        vid = "ver_1" if "pkg1.zip" in url else "ver_2"
+        with dl_lock:
+            downloads[vid] += 1
+        data = zip1 if vid == "ver_1" else zip2
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        return dest
+
+    client.mod_submission = fake_sub
+    client.mod_download = fake_dl
+    client.mod_approve = lambda vid, badges: {"ok": True, "id": vid, "badges": badges}
+    api._catalog_client = client
+    api._catalog = lambda: client
+
+    try:
+        queued = api.catalog_mod_prepare_queue(["ver_1", "ver_2"])
+        assert queued["ok"] is True
+        # Wait for background workers to finish
+        for fut in list(api._mod_futures_map().values()):
+            fut.result(timeout=10)
+
+        statuses = api.catalog_mod_prepare_status()["statuses"]
+        assert statuses["ver_1"]["status"] == "ready"
+        assert statuses["ver_2"]["status"] == "ready"
+        assert downloads == {"ver_1": 1, "ver_2": 1}
+
+        # Opening ver_1 must serve from cache without re-downloading
+        opened1 = api.catalog_mod_open("ver_1")
+        assert opened1["id"] == "ver_1"
+        assert downloads == {"ver_1": 1, "ver_2": 1}
+
+        # Approving ver_1 clears ONLY ver_1, keeping ver_2 cached and ready
+        res = api.catalog_mod_approve("ver_1", ["approved"])
+        assert res["ok"] is True
+        statuses = api.catalog_mod_prepare_status()["statuses"]
+        assert "ver_1" not in statuses
+        assert statuses["ver_2"]["status"] == "ready"
+        assert api._get_mod_session("ver_2") is not None
+
+        # Close all cleans remaining sessions
+        api.catalog_mod_close()
+        assert api.catalog_mod_prepare_status()["statuses"] == {}
+        assert api._get_mod_session("ver_2") is None
+    finally:
+        api.catalog_mod_close()
+        client.mod_submission = orig_sub
+        client.mod_download = orig_dl
+        client.mod_approve = orig_approve

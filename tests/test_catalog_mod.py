@@ -153,3 +153,74 @@ def test_prepare_review_extracts_texts_and_rejects_bad_sha256(tmp_path: Path):
         assert session.text_rows == [{"file": "T_Item.ini", "id": "100", "before": "Espada", "after": "Espada Nova"}]
     finally:
         session.cleanup()
+
+
+def test_prepare_review_multithreaded_matches_and_reports_all_progress(tmp_path: Path):
+    base_img = Image.new("RGBA", (32, 32), (10, 20, 30, 255))
+    mod_img = base_img.copy()
+    mod_img.paste((200, 100, 50, 255), (0, 0, 16, 16))
+    official_files = {f"tex_{i}.dds": _rgba_dds(base_img) for i in range(6)}
+    game = _write_game(tmp_path, official_files)
+    pkg_files = {f"ui/tex_{i}.dds": _rgba_dds(mod_img if i % 2 == 0 else base_img) for i in range(6)}
+    zip_path = tmp_path / "mt.zip"
+    zip_path.write_bytes(build_package({"name": "MT", "type": "ui", "version": "1.0.0"}, pkg_files))
+
+    events: list[tuple[int, int]] = []
+    session = cm.prepare_review(
+        "ver_mt",
+        zip_path,
+        game_dir=game,
+        projects_root=tmp_path / "projects",
+        max_workers=4,
+        progress=lambda done, total: events.append((done, total)),
+    )
+    try:
+        assert [d.name for d in session.sorted_dds()] == [f"tex_{i}.dds" for i in range(6)]
+        assert session.dds["tex_0.dds"].changed_pixels == 256
+        assert session.dds["tex_1.dds"].changed_pixels == 0
+        assert events[0] == (0, 6)
+        assert sorted(done for done, total in events[1:]) == [1, 2, 3, 4, 5, 6]
+        assert all(total == 6 for _, total in events)
+    finally:
+        session.cleanup()
+
+
+def test_fast_load_rgba_matches_pillow_across_dds_formats(tmp_path: Path):
+    def write_uncompressed(path: Path, w: int, h: int, pf_flags: int, bits: int, masks: tuple[int, int, int, int], payload: bytes) -> None:
+        header = struct.pack(
+            "<4s7I44x2I4s5I5I",
+            b"DDS ", 124, 0x100F, h, w, w * (bits // 8), 0, 0,
+            32, pf_flags, b"\0\0\0\0", bits, masks[0], masks[1], masks[2], masks[3],
+            0x1000, 0, 0, 0, 0,
+        )
+        path.write_bytes(header + payload)
+
+    w, h = 8, 8
+    img = Image.new("RGBA", (w, h))
+    for y in range(h):
+        for x in range(w):
+            img.putpixel((x, y), ((x * 30) % 255, (y * 30) % 255, ((x + y) * 17) % 255, 200))
+
+    r, g, b, a = img.split()
+    cases = [
+        ("bgra.dds", 0x41, 32, (0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000), Image.merge("RGBA", (b, g, r, a)).tobytes()),
+        ("rgba.dds", 0x41, 32, (0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000), img.tobytes()),
+        ("bgrx.dds", 0x40, 32, (0x00FF0000, 0x0000FF00, 0x000000FF, 0x00000000), Image.merge("RGBA", (b, g, r, Image.new("L", (w, h), 0))).tobytes()),
+        ("bgr.dds", 0x40, 24, (0x00FF0000, 0x0000FF00, 0x000000FF, 0x00000000), Image.merge("RGB", (b, g, r)).tobytes()),
+    ]
+    for name, pf_flags, bits, masks, payload in cases:
+        p = tmp_path / name
+        write_uncompressed(p, w, h, pf_flags, bits, masks, payload)
+        fast = cm._load_rgba(p)
+        with Image.open(p) as pil_im:
+            ref = pil_im.convert("RGBA")
+        assert fast is not None
+        assert fast.tobytes() == ref.tobytes(), f"Mismatch for {name}"
+
+    dxt_path = tmp_path / "dxt5.dds"
+    img.save(dxt_path, format="DDS", pixel_format="DXT5")
+    fast_dxt = cm._load_rgba(dxt_path)
+    with Image.open(dxt_path) as pil_dxt:
+        ref_dxt = pil_dxt.convert("RGBA")
+    assert fast_dxt is not None
+    assert fast_dxt.tobytes() == ref_dxt.tobytes()

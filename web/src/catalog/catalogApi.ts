@@ -290,6 +290,14 @@ export interface ModReportItem {
   package_name: string | null
 }
 
+export interface ModPrepareStatus {
+  version_id: string
+  status: 'queued' | 'preparing' | 'ready' | 'error'
+  done: number
+  total: number
+  error: string | null
+}
+
 export interface ModDdsSummary {
   name: string
   is_new: boolean
@@ -388,10 +396,16 @@ export const catalogApi = {
       : call<Result<{ ok: true; submission_id: string; status: string }>>('catalog_submit', form, cover, screenshots),
   modQueue: () => call<Result<{ items: ModQueueItem[] }>>('catalog_mod_queue'),
   modReports: () => call<Result<{ items: ModReportItem[] }>>('catalog_mod_reports'),
+  modPrepareQueue: (versionIds: string[]) =>
+    call<Result<{ ok: true; statuses: Record<string, ModPrepareStatus> }>>('catalog_mod_prepare_queue', versionIds),
+  modPrepareStatus: () => call<{ statuses: Record<string, ModPrepareStatus> }>('catalog_mod_prepare_status'),
   modOpen: (versionId: string) => call<Result<ModReviewOpen>>('catalog_mod_open', versionId),
-  modClose: () => call<{ ok: true }>('catalog_mod_close'),
-  modDds: (name: string) => call<Result<ModDdsImages>>('catalog_mod_dds', name),
-  modIconImages: (names: string[]) => call<IconPair[]>('catalog_mod_icon_images', names),
+  modClose: (versionId?: string) =>
+    versionId ? call<{ ok: true }>('catalog_mod_close', versionId) : call<{ ok: true }>('catalog_mod_close'),
+  modDds: (name: string, versionId?: string) =>
+    versionId ? call<Result<ModDdsImages>>('catalog_mod_dds', name, versionId) : call<Result<ModDdsImages>>('catalog_mod_dds', name),
+  modIconImages: (names: string[], versionId?: string) =>
+    versionId ? call<IconPair[]>('catalog_mod_icon_images', names, versionId) : call<IconPair[]>('catalog_mod_icon_images', names),
   modApprove: (versionId: string, badges: Badge[]) => call<Result<{ ok: true }>>('catalog_mod_approve', versionId, badges),
   modReject: (versionId: string, reason: string) => call<Result<{ ok: true }>>('catalog_mod_reject', versionId, reason),
   modPackageStatus: (packageId: string, action: 'hide' | 'unhide' | 'remove') =>

@@ -4,12 +4,13 @@
 // aprovar com selos, recusar com motivo, gerenciar denúncias e banir autores.
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react'
 import { useT } from '../i18n'
+import { on } from '../bridge'
 import { withProgress } from '../actions'
 import { Icon } from '../ui/Icon'
 import { confirm, message, prompt } from '../ui/dialogs'
 import {
   catalogApi, catalogImage, isError,
-  type Badge, type IconPair, type ModDdsImages, type ModDdsSummary, type ModQueueItem, type ModReportItem, type ModReviewOpen,
+  type Badge, type IconPair, type ModDdsImages, type ModDdsSummary, type ModPrepareStatus, type ModQueueItem, type ModReportItem, type ModReviewOpen,
 } from './catalogApi'
 import { showDetail, showTab, useCatalog } from './index'
 import { badgeLabel, errorMessage, reportCategoryLabel, typeLabel } from './labels'
@@ -602,6 +603,7 @@ export default function ModerationTab({ onCountsChange }: { onCountsChange?: (co
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [review, setReview] = useState<{ data: ModReviewOpen; authorId: string | null } | null>(null)
+  const [prepareMap, setPrepareMap] = useState<Record<string, ModPrepareStatus>>({})
 
   const refresh = async () => {
     setLoading(true)
@@ -626,17 +628,45 @@ export default function ModerationTab({ onCountsChange }: { onCountsChange?: (co
 
   useEffect(() => {
     void refresh()
+    void catalogApi.modPrepareStatus?.().then((res) => {
+      if (res && res.statuses) {
+        setPrepareMap((prev) => ({ ...prev, ...res.statuses }))
+      }
+    })
+    const offProgress = on('mod_prepare_progress', (payload) => {
+      const status = payload as ModPrepareStatus | null
+      if (!status || typeof status.version_id !== 'string') return
+      setPrepareMap((prev) => ({ ...prev, [status.version_id]: status }))
+    })
     return () => {
-      void catalogApi.modClose()
+      offProgress()
+      void catalogApi.modClose?.()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const prepareAll = async () => {
+    const ids = queue.map((item) => item.id)
+    if (ids.length === 0) return
+    setError(null)
+    const res = await catalogApi.modPrepareQueue(ids)
+    if (isError(res)) {
+      setError(errorMessage(res))
+      return
+    }
+    if (res.statuses) {
+      setPrepareMap((prev) => ({ ...prev, ...res.statuses }))
+    }
+  }
 
   const openSubmission = async (item: ModQueueItem) => {
     setLoading(true)
     setError(null)
     try {
-      const res = await withProgress(t('Baixando e analisando pacote…'), () => catalogApi.modOpen(item.id))
+      const alreadyReady = prepareMap[item.id]?.status === 'ready'
+      const res = alreadyReady
+        ? await catalogApi.modOpen(item.id)
+        : await withProgress(t('Baixando e analisando pacote…'), () => catalogApi.modOpen(item.id))
       if (isError(res)) {
         setError(errorMessage(res))
         return
@@ -649,7 +679,6 @@ export default function ModerationTab({ onCountsChange }: { onCountsChange?: (co
 
   const closeReview = () => {
     setReview(null)
-    void catalogApi.modClose()
   }
 
   const packageAction = async (packageId: string, action: 'hide' | 'unhide' | 'remove', name: string | null) => {
@@ -676,12 +705,31 @@ export default function ModerationTab({ onCountsChange }: { onCountsChange?: (co
         authorId={review.authorId}
         onBack={closeReview}
         onResolved={() => {
-          closeReview()
+          const resolvedId = review.data.id
+          setReview(null)
+          setPrepareMap((prev) => {
+            if (!(resolvedId in prev)) return prev
+            const next = { ...prev }
+            delete next[resolvedId]
+            return next
+          })
           void refresh()
         }}
       />
     )
   }
+
+  const readyCount = queue.filter((item) => prepareMap[item.id]?.status === 'ready').length
+  const anyPreparing = queue.some((item) => {
+    const st = prepareMap[item.id]?.status
+    return st === 'queued' || st === 'preparing'
+  })
+  const allScheduledOrReady =
+    queue.length > 0 &&
+    queue.every((item) => {
+      const st = prepareMap[item.id]?.status
+      return st === 'queued' || st === 'preparing' || st === 'ready'
+    })
 
   return (
     <div className="gf-mod-root" data-testid="mod-tab">
@@ -703,6 +751,18 @@ export default function ModerationTab({ onCountsChange }: { onCountsChange?: (co
           {t('Denúncias')} ({reports.length})
         </button>
         <div className="flex-1" />
+        {subTab === 'queue' && queue.length > 0 && (
+          <button
+            className="btn"
+            disabled={loading || allScheduledOrReady}
+            onClick={() => void prepareAll()}
+            data-testid="mod-prepare-all"
+          >
+            {anyPreparing
+              ? t('Preparando… ({done}/{total})', { done: readyCount, total: queue.length })
+              : t('Preparar todas')}
+          </button>
+        )}
         <button className="btn btn-ghost" disabled={loading} onClick={() => void refresh()} data-testid="mod-refresh">
           {loading ? t('Carregando…') : t('Atualizar')}
         </button>
@@ -735,9 +795,29 @@ export default function ModerationTab({ onCountsChange }: { onCountsChange?: (co
                   </div>
                 )}
               </div>
-              <button className="btn btn-primary" disabled={loading} onClick={() => void openSubmission(item)} data-testid="mod-review-btn">
-                {t('Revisar')} →
-              </button>
+              <div className="gf-mod-row-actions">
+                {(() => {
+                  const prep = prepareMap[item.id]
+                  if (!prep) return null
+                  if (prep.status === 'queued') return <span className="chip">{t('Na fila…')}</span>
+                  if (prep.status === 'preparing') {
+                    return (
+                      <span className="chip">
+                        {prep.total > 0
+                          ? t('Preparando {done}/{total}', { done: prep.done, total: prep.total })
+                          : t('Preparando…')}
+                      </span>
+                    )
+                  }
+                  if (prep.status === 'ready') {
+                    return <span className="chip chip-ready" data-testid={`mod-ready-${item.id}`}>{t('Pronta')}</span>
+                  }
+                  return <span className="chip chip-warning" title={prep.error ?? undefined}>{t('Falhou')}</span>
+                })()}
+                <button className="btn btn-primary" disabled={loading} onClick={() => void openSubmission(item)} data-testid="mod-review-btn">
+                  {t('Revisar')} →
+                </button>
+              </div>
             </div>
           ))}
         </div>

@@ -18,6 +18,7 @@ sem fazer requisição nenhuma (`_requires_catalog` e `_catalog`).
 from __future__ import annotations
 
 import base64
+import concurrent.futures
 import functools
 from pathlib import Path
 import re
@@ -25,6 +26,7 @@ import secrets
 import shutil
 import tempfile
 import threading
+import time
 from typing import Any
 
 from .. import (
@@ -87,6 +89,7 @@ MANIFEST_WAIT_SECONDS = 10.0  # o mesmo de web_api/updates.py
 VARIANT_ID = re.compile(r"pkg_[a-z0-9]{6,20}")
 VARIANT_PARENTS_MAX = 20  # pacotes meus consultados para "Variante de outro pacote meu"
 PUBLISHED_KEY = "catalog_published"  # vínculo de envio (separado de "catalog", que é só de instalados)
+MAX_CACHED_MOD_REVIEWS = 12
 
 
 def _requires_catalog(method):
@@ -824,58 +827,92 @@ class CatalogApi:
         return {"ok": True, **result}
 
     # ---- moderação ---------------------------------------------------------------------
-    def _clear_mod_review(self) -> None:
-        session = getattr(self, "_mod_review", None)
-        if session is not None:
+    def _mod_lock(self) -> threading.Lock:
+        lock = getattr(self, "_mod_state_lock", None)
+        if lock is None:
+            lock = threading.Lock()
+            self._mod_state_lock = lock
+        return lock
+
+    def _mod_reviews_map(self) -> dict[str, dict]:
+        reviews = getattr(self, "_mod_reviews", None)
+        if reviews is None:
+            reviews = {}
+            self._mod_reviews = reviews
+        return reviews
+
+    def _mod_prepare_state(self) -> dict[str, dict]:
+        state = getattr(self, "_mod_prepare_statuses", None)
+        if state is None:
+            state = {}
+            self._mod_prepare_statuses = state
+        return state
+
+    def _mod_futures_map(self) -> dict[str, concurrent.futures.Future]:
+        futures = getattr(self, "_mod_futures", None)
+        if futures is None:
+            futures = {}
+            self._mod_futures = futures
+        return futures
+
+    def _mod_pool(self) -> concurrent.futures.ThreadPoolExecutor:
+        pool = getattr(self, "_mod_executor", None)
+        if pool is None:
+            pool = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="stz-mod-prep")
+            self._mod_executor = pool
+        return pool
+
+    def _mod_prepare_snapshot(self) -> dict[str, dict]:
+        with self._mod_lock():
+            return {vid: dict(info) for vid, info in self._mod_prepare_state().items()}
+
+    def _set_mod_status(
+        self,
+        vid: str,
+        status: str,
+        *,
+        done: int = 0,
+        total: int = 0,
+        error: str | None = None,
+        emit: bool = True,
+    ) -> dict:
+        entry = {"version_id": vid, "status": status, "done": done, "total": total, "error": error}
+        with self._mod_lock():
+            self._mod_prepare_state()[vid] = entry
+        if emit:
+            self._emit("mod_prepare_progress", dict(entry))
+        return entry
+
+    def _clear_mod_review(self, version_id: str | None = None) -> None:
+        sessions_to_clean: list[cm.ReviewSession] = []
+        with self._mod_lock():
+            reviews = self._mod_reviews_map()
+            statuses = self._mod_prepare_state()
+            futures = self._mod_futures_map()
+            if version_id is not None:
+                vid = str(version_id)
+                entry = reviews.pop(vid, None)
+                if entry is not None:
+                    sessions_to_clean.append(entry["session"])
+                statuses.pop(vid, None)
+                futures.pop(vid, None)
+                if getattr(self, "_mod_active_review", None) == vid:
+                    self._mod_active_review = None
+            else:
+                self._mod_gen = getattr(self, "_mod_gen", 0) + 1
+                for future in futures.values():
+                    future.cancel()
+                futures.clear()
+                for entry in reviews.values():
+                    sessions_to_clean.append(entry["session"])
+                reviews.clear()
+                statuses.clear()
+                self._mod_active_review = None
+        for session in sessions_to_clean:
             session.cleanup()
-            self._mod_review = None
 
-    @_requires_catalog
-    def catalog_mod_queue(self) -> dict:
-        try:
-            return self._catalog().mod_queue()
-        except _KNOWN as exc:
-            return _error(exc)
-
-    @_requires_catalog
-    def catalog_mod_reports(self) -> dict:
-        try:
-            return self._catalog().mod_reports()
-        except _KNOWN as exc:
-            return _error(exc)
-
-    @_requires_catalog
-    def catalog_mod_open(self, version_id: str) -> dict:
-        """Baixa o pacote em revisão para pasta temporária isolada e monta a análise de DDS/UVs."""
-        client = self._catalog()
-        try:
-            detail = client.mod_submission(str(version_id))
-        except _KNOWN as exc:
-            return _error(exc)
+    def _build_mod_payload(self, client: cc.CatalogClient, detail: dict, session: cm.ReviewSession) -> dict:
         links = detail.get("links") if isinstance(detail.get("links"), dict) else {}
-        package_url = links.get("package")
-        if not isinstance(package_url, str) or not package_url:
-            return {"error": "bad_response"}
-        tmp_dir = Path(tempfile.mkdtemp(prefix="stz-mod-zip-"))
-        zip_path = tmp_dir / "package.zip"
-        try:
-            client.mod_download(package_url, zip_path)
-            session = cm.prepare_review(
-                str(detail.get("id") or version_id),
-                zip_path,
-                expected_sha256=detail.get("sha256") if isinstance(detail.get("sha256"), str) else None,
-                game_dir=self._game_dir(),
-                projects_root=self._projects_root(),
-                progress=self._progress("catalog"),
-            )
-        except _KNOWN as exc:
-            return _error(exc)
-        finally:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
-
-        self._clear_mod_review()
-        self._mod_review = session
-
         dds_list = [item.to_dict() for item in session.sorted_dds()]
         cover = links.get("cover") if client.is_catalog_file(links.get("cover")) else None
         shots = [
@@ -922,12 +959,190 @@ class CatalogApi:
             },
         }
 
-    def catalog_mod_close(self) -> dict:
-        self._clear_mod_review()
+    def _prepare_mod_entry(
+        self,
+        version_id: str,
+        *,
+        gen: int,
+        emit_queue: bool,
+        modal_progress=None,
+    ) -> dict:
+        vid = str(version_id)
+        with self._mod_lock():
+            if getattr(self, "_mod_gen", 0) != gen:
+                return {"error": "cancelled"}
+        self._set_mod_status(vid, "preparing", done=0, total=0, error=None, emit=emit_queue)
+        client = self._catalog()
+        try:
+            detail = client.mod_submission(vid)
+        except _KNOWN as exc:
+            err = _error(exc)
+            self._set_mod_status(vid, "error", error=err.get("error"), emit=emit_queue)
+            return err
+        links = detail.get("links") if isinstance(detail.get("links"), dict) else {}
+        package_url = links.get("package")
+        if not isinstance(package_url, str) or not package_url:
+            err = {"error": "bad_response"}
+            self._set_mod_status(vid, "error", error="bad_response", emit=emit_queue)
+            return err
+
+        last_emit = [0.0]
+
+        def on_progress(done: int, total: int) -> None:
+            if modal_progress is not None:
+                modal_progress(done, total)
+            if emit_queue:
+                now = time.monotonic()
+                should_emit = done == 0 or done >= total or (now - last_emit[0]) >= 0.12
+                if should_emit:
+                    last_emit[0] = now
+                self._set_mod_status(vid, "preparing", done=done, total=total, error=None, emit=should_emit)
+
+        tmp_dir = Path(tempfile.mkdtemp(prefix="stz-mod-zip-"))
+        zip_path = tmp_dir / "package.zip"
+        try:
+            client.mod_download(package_url, zip_path)
+            session = cm.prepare_review(
+                str(detail.get("id") or vid),
+                zip_path,
+                expected_sha256=detail.get("sha256") if isinstance(detail.get("sha256"), str) else None,
+                game_dir=self._game_dir(),
+                projects_root=self._projects_root(),
+                progress=on_progress,
+            )
+        except _KNOWN as exc:
+            err = _error(exc)
+            self._set_mod_status(vid, "error", error=err.get("error"), emit=emit_queue)
+            return err
+        except Exception as exc:
+            self._set_mod_status(vid, "error", error=str(exc), emit=emit_queue)
+            raise
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+        payload = self._build_mod_payload(client, detail, session)
+        total_dds = payload["review"]["counts"]["dds_total"]
+        with self._mod_lock():
+            if getattr(self, "_mod_gen", 0) != gen:
+                session.cleanup()
+                return {"error": "cancelled"}
+            reviews = self._mod_reviews_map()
+            evicted = reviews.pop(vid, None)
+            reviews[vid] = {"session": session, "payload": payload}
+            # Preserve insertion order; evict oldest non-active entry only if cache exceeds limit.
+            active_vid = getattr(self, "_mod_active_review", None)
+            while len(reviews) > MAX_CACHED_MOD_REVIEWS:
+                victim = next((key for key in reviews if key != active_vid and key != vid), None)
+                if victim is None:
+                    break
+                old = reviews.pop(victim, None)
+                self._mod_prepare_state().pop(victim, None)
+                self._mod_futures_map().pop(victim, None)
+                if old is not None:
+                    old["session"].cleanup()
+        if evicted is not None:
+            evicted["session"].cleanup()
+        self._set_mod_status(vid, "ready", done=total_dds, total=total_dds, error=None, emit=emit_queue)
+        return payload
+
+    @_requires_catalog
+    def catalog_mod_queue(self) -> dict:
+        try:
+            return self._catalog().mod_queue()
+        except _KNOWN as exc:
+            return _error(exc)
+
+    @_requires_catalog
+    def catalog_mod_reports(self) -> dict:
+        try:
+            return self._catalog().mod_reports()
+        except _KNOWN as exc:
+            return _error(exc)
+
+    @_requires_catalog
+    def catalog_mod_prepare_queue(self, version_ids: list[str]) -> dict:
+        """Prepara várias revisões da fila em paralelo em segundo plano."""
+        ids: list[str] = []
+        seen: set[str] = set()
+        for raw in version_ids or []:
+            if isinstance(raw, str):
+                vid = raw.strip()
+                if vid and vid not in seen:
+                    seen.add(vid)
+                    ids.append(vid)
+                    if len(ids) >= MAX_CACHED_MOD_REVIEWS:
+                        break
+        to_emit: list[dict] = []
+        with self._mod_lock():
+            gen = getattr(self, "_mod_gen", 0)
+            reviews = self._mod_reviews_map()
+            futures = self._mod_futures_map()
+            statuses = self._mod_prepare_state()
+            pool = self._mod_pool()
+            for vid in ids:
+                if vid in reviews:
+                    continue
+                existing = futures.get(vid)
+                if existing is not None and not existing.done():
+                    continue
+                entry = {"version_id": vid, "status": "queued", "done": 0, "total": 0, "error": None}
+                statuses[vid] = entry
+                to_emit.append(dict(entry))
+                futures[vid] = pool.submit(self._prepare_mod_entry, vid, gen=gen, emit_queue=True)
+        for entry in to_emit:
+            self._emit("mod_prepare_progress", entry)
+        return {"ok": True, "statuses": self._mod_prepare_snapshot()}
+
+    def catalog_mod_prepare_status(self) -> dict:
+        return {"statuses": self._mod_prepare_snapshot()}
+
+    @_requires_catalog
+    def catalog_mod_open(self, version_id: str) -> dict:
+        """Abre a revisão (instantâneo se já preparada em cache; senão aguarda ou prepara agora)."""
+        vid = str(version_id)
+        future: concurrent.futures.Future | None = None
+        with self._mod_lock():
+            entry = self._mod_reviews_map().get(vid)
+            if entry is not None:
+                self._mod_active_review = vid
+                return entry["payload"]
+            cand = self._mod_futures_map().get(vid)
+            if cand is not None and not cand.done():
+                future = cand
+            gen = getattr(self, "_mod_gen", 0)
+        if future is not None:
+            result = future.result()
+            with self._mod_lock():
+                entry = self._mod_reviews_map().get(vid)
+                if entry is not None:
+                    self._mod_active_review = vid
+                    return entry["payload"]
+            return result if isinstance(result, dict) else {"error": "bad_response"}
+        result = self._prepare_mod_entry(
+            vid,
+            gen=gen,
+            emit_queue=True,
+            modal_progress=self._progress("catalog"),
+        )
+        if "error" not in result:
+            with self._mod_lock():
+                self._mod_active_review = vid
+        return result
+
+    def catalog_mod_close(self, version_id: str | None = None) -> dict:
+        self._clear_mod_review(str(version_id) if version_id else None)
         return {"ok": True}
 
-    def catalog_mod_dds(self, name: str) -> dict:
-        session: cm.ReviewSession | None = getattr(self, "_mod_review", None)
+    def _get_mod_session(self, version_id: str | None = None) -> cm.ReviewSession | None:
+        with self._mod_lock():
+            vid = str(version_id) if version_id else getattr(self, "_mod_active_review", None)
+            if not vid:
+                return None
+            entry = self._mod_reviews_map().get(vid)
+            return entry["session"] if entry is not None else None
+
+    def catalog_mod_dds(self, name: str, version_id: str | None = None) -> dict:
+        session = self._get_mod_session(version_id)
         if session is None:
             return {"error": "no_review"}
         try:
@@ -935,8 +1150,8 @@ class CatalogApi:
         except ValueError as exc:
             return {"error": "not_found", "detail": str(exc)}
 
-    def catalog_mod_icon_images(self, names: list[str]) -> list[dict]:
-        session: cm.ReviewSession | None = getattr(self, "_mod_review", None)
+    def catalog_mod_icon_images(self, names: list[str], version_id: str | None = None) -> list[dict]:
+        session = self._get_mod_session(version_id)
         if session is None:
             return []
         game = self._game_dir()
@@ -962,9 +1177,7 @@ class CatalogApi:
             result = self._catalog().mod_approve(str(version_id), [str(b) for b in (badges or [])])
         except _KNOWN as exc:
             return _error(exc)
-        session: cm.ReviewSession | None = getattr(self, "_mod_review", None)
-        if session is not None and session.version_id == str(version_id):
-            self._clear_mod_review()
+        self._clear_mod_review(str(version_id))
         return {"ok": True, **result}
 
     @_requires_catalog
@@ -976,9 +1189,7 @@ class CatalogApi:
             result = self._catalog().mod_reject(str(version_id), clean)
         except _KNOWN as exc:
             return _error(exc)
-        session: cm.ReviewSession | None = getattr(self, "_mod_review", None)
-        if session is not None and session.version_id == str(version_id):
-            self._clear_mod_review()
+        self._clear_mod_review(str(version_id))
         return {"ok": True, **result}
 
     @_requires_catalog

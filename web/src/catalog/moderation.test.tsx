@@ -13,6 +13,8 @@ const fake = vi.hoisted(() => ({
   me: vi.fn(),
   modQueue: vi.fn(),
   modReports: vi.fn(),
+  modPrepareQueue: vi.fn(),
+  modPrepareStatus: vi.fn(),
   modOpen: vi.fn(),
   modClose: vi.fn(),
   modDds: vi.fn(),
@@ -99,6 +101,11 @@ beforeEach(() => {
   fake.installed.mockResolvedValue({ items: [], offline: false })
   fake.modQueue.mockResolvedValue({ items: [queueItem] })
   fake.modReports.mockResolvedValue({ items: [reportItem] })
+  fake.modPrepareQueue.mockResolvedValue({
+    ok: true,
+    statuses: { ver_abc123: { version_id: 'ver_abc123', status: 'queued', done: 0, total: 0, error: null } },
+  })
+  fake.modPrepareStatus.mockResolvedValue({ statuses: {} })
   fake.modOpen.mockResolvedValue(reviewPayload)
   fake.modClose.mockResolvedValue({ ok: true })
   fake.modDds.mockImplementation(async (name: string) => ({
@@ -188,5 +195,32 @@ describe('modo moderador', () => {
     await screen.findByTestId('mod-report-item')
     fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
     await waitFor(() => expect(fake.modPackageStatus).toHaveBeenCalledWith('pkg_bad', 'remove'))
+  })
+
+  it('prepara todas as revisões em paralelo e atualiza chip para Pronta', async () => {
+    fake.state.mockResolvedValue({
+      base: 'https://catalog.stzlabs.com', files_base: 'https://catalog.stzlabs.com/v1/files/',
+      logged_in: true, user: { id: 'usr_mod', name: 'StarzynhoBR', avatar_url: null, role: 'moderator' },
+      game_language: 'pt', has_game: true,
+    })
+    useCatalog.setState({ open: true, tab: 'moderation', detail: null, state: null, visible: true })
+    render(<CatalogHost />)
+
+    const prepBtn = await screen.findByTestId('mod-prepare-all')
+    fireEvent.click(prepBtn)
+    await waitFor(() => expect(fake.modPrepareQueue).toHaveBeenCalledWith(['ver_abc123']))
+
+    window.__gf.emit('mod_prepare_progress', {
+      version_id: 'ver_abc123',
+      status: 'ready',
+      done: 2,
+      total: 2,
+      error: null,
+    })
+
+    await screen.findByTestId('mod-ready-ver_abc123')
+    fireEvent.click(screen.getByTestId('mod-review-btn'))
+    await screen.findByTestId('mod-review')
+    expect(fake.modOpen).toHaveBeenCalledWith('ver_abc123')
   })
 })

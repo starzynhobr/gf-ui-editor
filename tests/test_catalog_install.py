@@ -77,6 +77,17 @@ def test_missing_official_copy_is_reported(tmp_path, setup):
     assert result.missing_official == ["bank.xml"]
 
 
+def test_missing_official_supplied_by_package_is_not_reported(tmp_path, setup):
+    game, projects = setup
+    for blob in (projects / game_updates.CACHE_FOLDER).iterdir():
+        if blob.read_bytes() == OFFICIAL["Bank.xml"]:
+            blob.unlink()
+    contents = contents_for(tmp_path, {"ui/Bank.xml": xml(88)})
+    result = ci.install(contents, {"id": "pkg_y"}, game_dir=game, projects_root=projects, send_to_game=False)
+    assert result.missing_official == []
+    assert (result.project.ui_dir / "Bank.xml").is_file()
+
+
 def test_names_never_collide(tmp_path, setup):
     game, projects = setup
     first = ci.install(contents_for(tmp_path, {"ui/Window.xml": xml(1)}), {"id": "pkg_a"}, game_dir=game, projects_root=projects, send_to_game=False)

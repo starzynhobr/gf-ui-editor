@@ -11,13 +11,16 @@ from __future__ import annotations
 
 import base64
 from collections.abc import Callable
+import concurrent.futures
 from dataclasses import dataclass, field
 import io
 import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import tempfile
+import threading
 
 from PIL import Image, ImageChops, ImageDraw
 
@@ -36,6 +39,7 @@ _TOKEN_RE = re.compile(
 )
 _ATTR_RE = re.compile(r'''([A-Za-z_][\w.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')''')
 _UV_TAGS = ("NorUV", "FocusUV", "DownUV", "DisableUV", "ThumbUV")
+_uv_cache_lock = threading.Lock()
 _official_uv_cache: dict[tuple[str, int, int], dict[str, dict[str, list[tuple[int, int, int, int]]]]] = {}
 
 
@@ -219,24 +223,25 @@ def _official_xml_uv_map(
         cache_key = (os.path.normcase(os.path.abspath(game_dir)), st.st_mtime_ns, st.st_size)
     except OSError:
         return {}
-    cached = _official_uv_cache.get(cache_key)
-    if cached is not None:
-        return cached
-    by_xml: dict[str, dict[str, list[tuple[int, int, int, int]]]] = {}
-    for key in official:
-        if "/" in key or not key.endswith(".xml"):
-            continue
-        path = _official_file(game_dir, official, key, projects_root)
-        if path is None:
-            continue
-        try:
-            found = extract_xml_uvs(path.read_bytes())
-        except OSError:
-            continue
-        if found:
-            by_xml[key] = found
-    _official_uv_cache[cache_key] = by_xml
-    return by_xml
+    with _uv_cache_lock:
+        cached = _official_uv_cache.get(cache_key)
+        if cached is not None:
+            return cached
+        by_xml: dict[str, dict[str, list[tuple[int, int, int, int]]]] = {}
+        for key in official:
+            if "/" in key or not key.endswith(".xml"):
+                continue
+            path = _official_file(game_dir, official, key, projects_root)
+            if path is None:
+                continue
+            try:
+                found = extract_xml_uvs(path.read_bytes())
+            except OSError:
+                continue
+            if found:
+                by_xml[key] = found
+        _official_uv_cache[cache_key] = by_xml
+        return by_xml
 
 
 def _collect_used_uvs(
@@ -271,11 +276,36 @@ def _collect_used_uvs(
     return uvs
 
 
+_UNCOMPRESSED_DDS_MODES = {
+    (32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000): ("RGBA", "BGRA", 4),
+    (32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000): ("RGBA", "RGBA", 4),
+    (32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0x00000000): ("RGB", "BGRX", 4),
+    (32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0x00000000): ("RGB", "RGBX", 4),
+    (24, 0x00FF0000, 0x0000FF00, 0x000000FF, 0x00000000): ("RGB", "BGR", 3),
+    (24, 0x000000FF, 0x0000FF00, 0x00FF0000, 0x00000000): ("RGB", "RGB", 3),
+}
+
+
 def _load_rgba(path: Path | None) -> Image.Image | None:
     if path is None or not path.is_file():
         return None
     try:
-        with Image.open(path) as img:
+        raw = path.read_bytes()
+        if len(raw) >= 128 and raw[:4] == b"DDS ":
+            header_size, _flags, height, width = struct.unpack_from("<4I", raw, 4)
+            pf_size, pf_flags, _fourcc, bits, rm, gm, bm, am = struct.unpack_from("<II4s5I", raw, 76)
+            if header_size == 124 and pf_size == 32 and width > 0 and height > 0 and not (pf_flags & 0x4):
+                alpha_mask = am if (pf_flags & 0x1) else 0
+                spec = _UNCOMPRESSED_DDS_MODES.get((bits, rm, gm, bm, alpha_mask))
+                if spec is not None:
+                    mode, raw_mode, bpp = spec
+                    need = width * height * bpp
+                    if len(raw) >= 128 + need:
+                        img = Image.frombytes(
+                            mode, (width, height), memoryview(raw)[128:128 + need], "raw", raw_mode, 0, 1
+                        )
+                        return img if mode == "RGBA" else img.convert("RGBA")
+        with Image.open(io.BytesIO(raw)) as img:
             return img.convert("RGBA")
     except Exception:  # noqa: BLE001
         return None
@@ -363,6 +393,67 @@ def _data_url(img: Image.Image | None) -> str | None:
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
+def _analyze_dds(
+    name: str,
+    new_path: Path,
+    off_path: Path | None,
+    rects: list[tuple[int, int, int, int]],
+) -> tuple[str, Path | None, DdsSummary]:
+    new_img = _load_rgba(new_path)
+    off_img = _load_rgba(off_path)
+
+    if new_img is None:
+        summary = DdsSummary(
+            name=name,
+            is_new=off_path is None,
+            width=0,
+            height=0,
+            official_width=off_img.width if off_img else None,
+            official_height=off_img.height if off_img else None,
+            changed_pixels=0,
+            unused_changed_pixels=0,
+            uv_known=False,
+            has_unused_changes=False,
+        )
+        return name, off_path, summary
+
+    is_new = off_img is None
+    uv_known = bool(rects)
+
+    if is_new:
+        changed_pixels = new_img.width * new_img.height
+        unused_changed_pixels = 0
+        has_unused_changes = False
+    else:
+        size = (max(new_img.width, off_img.width), max(new_img.height, off_img.height))
+        a = _pad(off_img, size)
+        b = _pad(new_img, size)
+        diff = _diff_mask(a, b)
+        changed_pixels = _count_white(diff)
+        if uv_known:
+            used = _uv_mask(size, rects)
+            unused = ImageChops.subtract(diff, used)
+            unused_changed_pixels = _count_white(unused)
+            has_unused_changes = unused_changed_pixels >= UNUSED_MIN_PIXELS
+        else:
+            unused_changed_pixels = 0
+            has_unused_changes = False
+
+    summary = DdsSummary(
+        name=name,
+        is_new=is_new,
+        width=new_img.width,
+        height=new_img.height,
+        official_width=off_img.width if off_img else None,
+        official_height=off_img.height if off_img else None,
+        changed_pixels=changed_pixels,
+        unused_changed_pixels=unused_changed_pixels,
+        uv_known=uv_known,
+        has_unused_changes=has_unused_changes,
+    )
+    return name, off_path, summary
+
+
 def prepare_review(
     version_id: str,
     zip_path: Path,
@@ -371,6 +462,7 @@ def prepare_review(
     game_dir: Path | None = None,
     projects_root: Path | None = None,
     progress: Callable[[int, int], None] | None = None,
+    max_workers: int | None = None,
 ) -> ReviewSession:
     """Valida, extrai o pacote em pasta temporária isolada e analisa DDS/UVs/XMLs/textos."""
     folder = Path(tempfile.mkdtemp(prefix="stz-mod-review-"))
@@ -402,67 +494,29 @@ def prepare_review(
     if progress is not None:
         progress(0, total_dds)
 
-    for idx, name in enumerate(dds_files, 1):
-        new_path = folder / "ui" / name
-        off_path = _official_file(game_dir, official, name, projects_root)
-        session.official_dds[name] = off_path
-        new_img = _load_rgba(new_path)
-        off_img = _load_rgba(off_path)
-
-        if new_img is None:
-            session.dds[name] = DdsSummary(
-                name=name,
-                is_new=off_path is None,
-                width=0,
-                height=0,
-                official_width=off_img.width if off_img else None,
-                official_height=off_img.height if off_img else None,
-                changed_pixels=0,
-                unused_changed_pixels=0,
-                uv_known=False,
-                has_unused_changes=False,
-            )
+    tasks = [
+        (name, folder / "ui" / name, _official_file(game_dir, official, name, projects_root), used_uvs.get(name.lower()) or [])
+        for name in dds_files
+    ]
+    if total_dds <= 1:
+        for idx, (name, new_path, off_path, rects) in enumerate(tasks, 1):
+            dds_name, resolved_off, summary = _analyze_dds(name, new_path, off_path, rects)
+            session.official_dds[dds_name] = resolved_off
+            session.dds[dds_name] = summary
             if progress is not None:
                 progress(idx, total_dds)
-            continue
-
-        is_new = off_img is None
-        rects = used_uvs.get(name.lower()) or []
-        uv_known = bool(rects)
-
-        if is_new:
-            changed_pixels = new_img.width * new_img.height
-            unused_changed_pixels = 0
-            has_unused_changes = False
-        else:
-            size = (max(new_img.width, off_img.width), max(new_img.height, off_img.height))
-            a = _pad(off_img, size)
-            b = _pad(new_img, size)
-            diff = _diff_mask(a, b)
-            changed_pixels = _count_white(diff)
-            if uv_known:
-                used = _uv_mask(size, rects)
-                unused = ImageChops.subtract(diff, used)
-                unused_changed_pixels = _count_white(unused)
-                has_unused_changes = unused_changed_pixels >= UNUSED_MIN_PIXELS
-            else:
-                unused_changed_pixels = 0
-                has_unused_changes = False
-
-        session.dds[name] = DdsSummary(
-            name=name,
-            is_new=is_new,
-            width=new_img.width,
-            height=new_img.height,
-            official_width=off_img.width if off_img else None,
-            official_height=off_img.height if off_img else None,
-            changed_pixels=changed_pixels,
-            unused_changed_pixels=unused_changed_pixels,
-            uv_known=uv_known,
-            has_unused_changes=has_unused_changes,
-        )
-        if progress is not None:
-            progress(idx, total_dds)
+    else:
+        workers = max_workers or min(8, os.cpu_count() or 4)
+        done = 0
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers, thread_name_prefix="stz-mod-dds") as pool:
+            futures = [pool.submit(_analyze_dds, *task) for task in tasks]
+            for future in concurrent.futures.as_completed(futures):
+                dds_name, resolved_off, summary = future.result()
+                session.official_dds[dds_name] = resolved_off
+                session.dds[dds_name] = summary
+                done += 1
+                if progress is not None:
+                    progress(done, total_dds)
 
     return session
 

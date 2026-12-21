@@ -321,6 +321,8 @@
 .gf-mod-subtabs { display: flex; align-items: center; gap: 6px; }
 .gf-mod-row { justify-content: space-between; align-items: center; gap: 12px; }
 .gf-mod-row-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.gf-mod-row-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.chip-ready { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 14%, transparent); }
 .gf-mod-flag-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .gf-mod-report-actions { display: flex; gap: 6px; flex-wrap: wrap; flex: none; }
 

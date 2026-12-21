@@ -463,3 +463,79 @@ def test_new_projects_leave_the_game_map_folder_out(tmp_path: Path) -> None:
     # Com "incluir ícones", vem tudo, como antes.
     full = Project.create("Completa", game / "UI", game, projects_root=tmp_path / "projects", include_assets=True)
     assert (full.ui_dir / "map" / "S001m.dds").exists()
+
+
+def test_replace_file_retries_transient_permission_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import os
+    import time
+
+    from gf_ui_editor.project import _copy_if_different
+
+    source = tmp_path / "src.dds"
+    target = tmp_path / "dst.dds"
+    source.write_bytes(b"new")
+    target.write_bytes(b"old")
+
+    real_replace = os.replace
+    attempts = 0
+    sleeps: list[float] = []
+
+    def flaky_replace(src: Path, dst: Path) -> None:
+        nonlocal attempts
+        attempts += 1
+        if attempts < 3:
+            raise PermissionError(5, "Acesso negado", str(src), None, str(dst))
+        real_replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", flaky_replace)
+    monkeypatch.setattr(time, "sleep", sleeps.append)
+
+    assert _copy_if_different(source, target)
+    assert target.read_bytes() == b"new"
+    assert attempts == 3
+    assert len(sleeps) == 2
+
+
+def test_replace_file_cleans_staged_file_on_persistent_permission_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+    import time
+
+    from gf_ui_editor.project import replace_file
+
+    staged = tmp_path / ".dst.dds.gf-ui-editor.tmp"
+    target = tmp_path / "dst.dds"
+    staged.write_bytes(b"new")
+    target.write_bytes(b"old")
+
+    def always_denied(src: Path, dst: Path) -> None:
+        raise PermissionError(5, "Acesso negado", str(src), None, str(dst))
+
+    monkeypatch.setattr(os, "replace", always_denied)
+    monkeypatch.setattr(time, "sleep", lambda _: None)
+
+    with pytest.raises(PermissionError):
+        replace_file(staged, target, retries=3, delay=0.01)
+
+    assert not staged.exists()
+    assert target.read_bytes() == b"old"
+
+
+def test_copy_if_different_replaces_read_only_target(tmp_path: Path) -> None:
+    import os
+    import stat
+
+    from gf_ui_editor.project import _copy_if_different
+
+    source = tmp_path / "src.dds"
+    target = tmp_path / "dst.dds"
+    source.write_bytes(b"new")
+    target.write_bytes(b"old")
+    os.chmod(target, stat.S_IREAD)
+    try:
+        assert _copy_if_different(source, target)
+        assert target.read_bytes() == b"new"
+    finally:
+        if target.exists():
+            os.chmod(target, target.stat().st_mode | stat.S_IWRITE)

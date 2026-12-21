@@ -2733,5 +2733,40 @@
     "en_US": "The current version ({version}) stays live until the new one is approved; users who installed it will see an update notice.",
     "es_ES": "La versión actual ({version}) sigue publicada hasta que se apruebe la nueva; quienes la instalaron verán un aviso de actualización.",
     "fr_FR": "La version actuelle ({version}) reste en ligne jusqu'à l'approbation de la nouvelle ; ceux qui l'ont installée verront un avis de mise à jour."
+  },
+  "Preparando… ({done}/{total})": {
+    "en_US": "Preparing… ({done}/{total})",
+    "es_ES": "Preparando… ({done}/{total})",
+    "fr_FR": "Préparation… ({done}/{total})"
+  },
+  "Preparar todas": {
+    "en_US": "Prepare all",
+    "es_ES": "Preparar todas",
+    "fr_FR": "Tout préparer"
+  },
+  "Na fila…": {
+    "en_US": "Queued…",
+    "es_ES": "En cola…",
+    "fr_FR": "En file d'attente…"
+  },
+  "Preparando {done}/{total}": {
+    "en_US": "Preparing {done}/{total}",
+    "es_ES": "Preparando {done}/{total}",
+    "fr_FR": "Préparation {done}/{total}"
+  },
+  "Preparando…": {
+    "en_US": "Preparing…",
+    "es_ES": "Preparando…",
+    "fr_FR": "Préparation…"
+  },
+  "Pronta": {
+    "en_US": "Ready",
+    "es_ES": "Lista",
+    "fr_FR": "Prête"
+  },
+  "Falhou": {
+    "en_US": "Failed",
+    "es_ES": "Falló",
+    "fr_FR": "Échoué"
   }
 }

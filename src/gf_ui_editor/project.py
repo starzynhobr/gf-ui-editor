@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 import re
 import shutil
+import stat
 import tempfile
 import zipfile
 
@@ -752,13 +753,36 @@ def convert_to_light(project: Project, progress: Progress = None) -> Path | None
     return backup
 
 
+def replace_file(staged: Path, target: Path, *, retries: int = 6, delay: float = 0.05) -> None:
+    """Troca atômica resiliente a locks curtos no Windows (antivírus, indexador ou leitura do jogo)."""
+    for attempt in range(retries):
+        try:
+            os.replace(staged, target)
+            return
+        except PermissionError:
+            if attempt == 0:
+                for path in (target, staged):
+                    try:
+                        if path.exists():
+                            os.chmod(path, path.stat().st_mode | stat.S_IWRITE)
+                    except OSError:
+                        pass
+            if attempt + 1 >= retries:
+                try:
+                    staged.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                raise
+            time.sleep(delay * (2**attempt))
+
+
 def _copy_if_different(source: Path, target: Path) -> bool:
     if target.exists() and _same_content(source, target):
         return False
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(f".{target.name}.gf-ui-editor.tmp")
     shutil.copy2(source, temporary)
-    os.replace(temporary, target)
+    replace_file(temporary, target)
     return True
 
 

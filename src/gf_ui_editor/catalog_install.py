@@ -26,7 +26,7 @@ import shutil
 
 from . import gamedata, storage, text_data
 from .catalog_package import PackageContents, PackageError, folder_name
-from .project import GAME_ASSET_FOLDERS, MAP_FOLDER, Progress, Project, is_backup_file
+from .project import GAME_ASSET_FOLDERS, MAP_FOLDER, Progress, Project, is_backup_file, replace_file
 
 CATALOG_KEY = "catalog"  # configurações do project.db
 TEXTS_LANGUAGE_KEY = "texts_language"
@@ -181,7 +181,7 @@ def _apply_ui(project: Project, contents: PackageContents, previous: list[str]) 
         target.parent.mkdir(parents=True, exist_ok=True)
         staged = target.with_name(f".{target.name}.gf-ui-editor.tmp")
         shutil.copyfile(source, staged)
-        os.replace(staged, target)
+        replace_file(staged, target)
         applied.append(name)
     project.files(refresh=True)
     return applied
@@ -299,6 +299,8 @@ def install(
     project, missing = create_official_project(name, game_dir, projects_root, progress)
     try:
         applied = _apply_ui(project, contents, [])
+        applied_lower = {item.lower() for item in applied}
+        missing = [item for item in missing if item.lower() not in applied_lower]
         warnings = _apply_texts(project, contents, None)
         _settle(project, applied)
         storage.ProjectStore(project.root).save_settings_values(
