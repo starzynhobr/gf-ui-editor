@@ -207,14 +207,23 @@ class TextsPanel(QWidget):
         self._start_indexing()
         self.refresh_results()
 
+    def refresh_game_language(self) -> bool:
+        if not self.session.refresh_language():
+            return False
+        self._start_indexing()
+        self.refresh_results()
+        return True
+
     def refresh_results(self) -> None:
         self.results.clear()
         found = self.session.results(self.search_edit.text(), self.edited_only.isChecked())
+        other_count = self.session.other_language_count()
+        other_text = " " + self.tr("Edições guardadas em outros idiomas: {count}.").format(count=other_count) if other_count else ""
         if found.summary == "no_game":
             self.summary.setText(self.tr("Defina a pasta do jogo no projeto para ver os textos."))
             return
         if found.summary == "type_to_search":
-            self.summary.setText(self.tr("Digite para buscar em data/Translate."))
+            self.summary.setText(self.tr("Digite para buscar em data/Translate.") + other_text)
             return
         for row in found.rows:
             item = QTreeWidgetItem([_one_line(" | ".join(row.fields)), row.name, row.record_id])
@@ -252,7 +261,7 @@ class TextsPanel(QWidget):
             summary = self.tr("{total} resultado(s).").format(**found.values)
         if found.updates:
             summary += " " + self.tr("⚠ {count} mudou(aram) no jogo depois da edição: confira antes de enviar.").format(count=found.updates)
-        self.summary.setText(summary)
+        self.summary.setText(summary + other_text)
 
     def import_texts(self, folder: Path | None = None) -> None:
         """Importa T_*.ini já alterados como edições do projeto (ID por ID, sem trocar o arquivo)."""
@@ -295,7 +304,12 @@ class TextsPanel(QWidget):
         answer = QMessageBox.question(self, self.tr("Importar textos"), "\n\n".join([message, *notes]))
         if answer != QMessageBox.StandardButton.Yes:
             return
-        self.session.apply_import(plan)
+        try:
+            self.session.apply_import(plan)
+        except texts_session.LanguageChanged:
+            self.refresh_results()
+            QMessageBox.information(self, self.tr("Importar textos…"), self.tr("O idioma do jogo mudou. Faça a importação novamente."))
+            return
         self.search_edit.clear()
         self.refresh_results()
         self.edits_changed.emit()
@@ -314,7 +328,12 @@ class TextsPanel(QWidget):
         dialog.move(QCursor.pos() + QPoint(12, 12))
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return True
-        self.session.save_record(opened, None if dialog.restore_requested else dialog.values())
+        try:
+            self.session.save_record(opened, None if dialog.restore_requested else dialog.values())
+        except texts_session.LanguageChanged:
+            self.refresh_results()
+            QMessageBox.information(self, self.tr("Editar texto"), self.tr("O idioma do jogo mudou. Abra o texto novamente."))
+            return True
         self.refresh_results()
         self.edits_changed.emit()
         return True

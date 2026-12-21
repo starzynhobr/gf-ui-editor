@@ -177,7 +177,7 @@ def save_version(
     while target.exists():
         target = folder / f"{stem}-{number}.zip"
         number += 1
-    edits = text_data.load_edits(project.root)
+    store = storage.ProjectStore(project.root)
     manifest = {
         "format": FORMAT,
         "app_version": __version__,
@@ -188,9 +188,12 @@ def save_version(
         "shipped": [relative.as_posix() for relative in shipped],
         "root_modes": project.root_modes,
         "reference_layers": project.reference_layers,
-        "text_edits": {
-            name: {record_id: {"fields": edit.fields, "original": edit.original} for record_id, edit in records.items()}
-            for name, records in edits.items()
+        "text_edits_by_language": {
+            language: {
+                name: {record_id: {"fields": fields, "original": original} for record_id, (fields, original) in records.items()}
+                for name, records in store.text_edits(language).items()
+            }
+            for language in store.text_edit_counts()
         },
     }
     archived = set(shipped)
@@ -475,9 +478,20 @@ def restore_version(project: Project, version: Path) -> RestoreResult:
     project.save_manifest()
     if project.light and not result.unresolved:
         project.compact_base()
-    text_data.save_edits(project.root, {
-        name: {record_id: text_data.TextEdit(list(edit.get("fields", [])), list(edit.get("original", []))) for record_id, edit in records.items()}
-        for name, records in (manifest.get("text_edits") or {}).items()
+    groups = manifest.get("text_edits_by_language")
+    if groups is None:
+        legacy = manifest.get("text_edits") or {}
+        language = text_data.legacy_edits_language(
+            project.root, project.game_dir,
+            [value for records in legacy.values() for edit in records.values() for value in edit.get("fields", [])],
+        )
+        groups = {language: legacy}
+    storage.ProjectStore(project.root).replace_text_edits_by_language({
+        language: {
+            name: {record_id: (list(edit.get("fields", [])), list(edit.get("original", []))) for record_id, edit in records.items()}
+            for name, records in groups.get(language, {}).items()
+        }
+        for language in text_data.TEXT_LANGUAGES
     })
     project.files(refresh=True)
     return result

@@ -38,6 +38,8 @@ class TextsApi:
             session.set_context(game_dir, root)
             self._texts_plan = None
             session.start_indexing(self._texts_index_done)
+        elif session.refresh_language():
+            session.start_indexing(self._texts_index_done)
         return session
 
     def _texts_index_done(self, game_dir: Path) -> None:
@@ -61,6 +63,7 @@ class TextsApi:
                 "available": session.game_dir is not None,
                 "can_import": session.can_import,
                 "index_ready": session.game_dir is not None and session.index_ready,
+                "other_language_count": session.other_language_count(),
             }
 
     def _lock_texts(self) -> threading.RLock:
@@ -70,7 +73,9 @@ class TextsApi:
     def texts_search(self, query: str, edited_only: bool) -> dict:
         """Resultados com estado (edited/updated/changed), total, resumo (chave + números)."""
         with self._lock_texts():
-            found = self._texts().results(query, bool(edited_only))
+            session = self._texts()
+            found = session.results(query, bool(edited_only))
+            other_language_count = session.other_language_count()
         return {
             "rows": [
                 {
@@ -87,6 +92,7 @@ class TextsApi:
             "summary": found.summary,
             "values": found.values,
             "updates": found.updates,
+            "other_language_count": other_language_count,
             "limit": texts_session.RESULT_LIMIT,
         }
 
@@ -105,31 +111,42 @@ class TextsApi:
             "can_restore": opened.can_restore,
             "encoding": opened.text_file.encoding,
             "newline": opened.newline,
+            "language": opened.language,
         }
 
-    def texts_save(self, name: str, record_id: str, values: list[str]) -> dict:
+    def texts_save(self, name: str, record_id: str, values: list[str], language: str | None = None) -> dict:
         """Grava a edição. {"error": "pipe"|"encoding", "encoding"} se o texto não pode ir para o jogo."""
         with self._lock_texts():
             session = self._texts()
             opened = session.open_record(name, str(record_id))
             if opened is None:
                 raise ValueError(f"{name} · ID {record_id} não existe no jogo.")
+            if language is not None and opened.language != language:
+                return {"error": "language"}
             values = [str(value).replace("\r\n", "\n").replace("\n", opened.newline) for value in values]
             problem = texts_session.validate(values, opened.text_file.encoding)
             if problem is not None:
                 return {"error": problem, "encoding": opened.text_file.encoding}
-            session.save_record(opened, values)
+            try:
+                session.save_record(opened, values)
+            except texts_session.LanguageChanged:
+                return {"error": "language"}
         self._texts_changed([name])
         return {"saved": True}
 
-    def texts_restore(self, name: str, record_id: str) -> dict:
+    def texts_restore(self, name: str, record_id: str, language: str | None = None) -> dict:
         """Volta ao texto original (a edição fica, para o próximo envio regravar o original)."""
         with self._lock_texts():
             session = self._texts()
             opened = session.open_record(name, str(record_id))
             if opened is None:
                 raise ValueError(f"{name} · ID {record_id} não existe no jogo.")
-            session.save_record(opened, None)
+            if language is not None and opened.language != language:
+                return {"error": "language"}
+            try:
+                session.save_record(opened, None)
+            except texts_session.LanguageChanged:
+                return {"error": "language"}
         self._texts_changed([name])
         return {"saved": True}
 
@@ -170,13 +187,16 @@ class TextsApi:
             "folder": str(text_data.import_source_folder(Path(folder))),
         }
 
-    def texts_apply_import(self) -> int:
+    def texts_apply_import(self) -> int | dict:
         """Aplica o último plano (depois da confirmação). Devolve quantos textos entraram."""
         with self._lock_texts():
             plan = self._texts_plan
             if plan is None or not plan.count:
                 return 0
-            self._texts().apply_import(plan)
             self._texts_plan = None
+            try:
+                self._texts().apply_import(plan)
+            except texts_session.LanguageChanged:
+                return {"error": "language"}
         self._texts_changed(list(plan.edits))
         return plan.count

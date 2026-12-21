@@ -17,4 +17,5 @@ Comece aqui. Revisão: **24/11/2026**.
 - **Como o jogo funciona:** [launcher aplicando UIs e a referência do oficial](launcher.md)
 - **Lançar versão:** [passo a passo de release](release.md) (build, GitHub, Discord, beta)
 - **Planos detalhados:** [canal beta](beta.md) · [migração da interface para web (em estudo)](migracao-web.md) · [etapa 0: serviços sem Qt](etapa0-servicos.md)
+- **Agentes de código:** [controle do editor por MCP](mcp.md) (desenho, pipe e segurança, ferramentas, pendências)
 - **Docs do repositório:** [README](../README.md) · [internacionalização](../docs/internacionalizacao.md) · [revisão de UI](../docs/ui-review.md) · [contribuir](../CONTRIBUTING.md)

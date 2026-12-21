@@ -19,7 +19,8 @@ import { checkForUpdates } from './updates'
 import { offerRestart, type UiMode } from './interfaceSwitch'
 import { setFlag, useFlag } from '../shell/uiState'
 import { HOVER_TIP_FLAG } from '../shell/canvasHover'
-import { settingsApi, type SettingName, type SettingsState, type SettingsValues } from './settingsApi'
+import { refreshCatalogVisibility } from '../catalog'
+import { settingsApi, type AgentControlState, type SettingName, type SettingsState, type SettingsValues } from './settingsApi'
 import './settings.css'
 
 export type SettingsSection = 'general' | 'editor' | 'screen' | 'publish' | 'updates'
@@ -184,6 +185,71 @@ function FontPicker({ value, onChange }: { value: FontName; onChange: (value: Fo
   )
 }
 
+// Controle por agentes de código (MCP): liga o canal local do editor e copia a configuração
+// para colar no Claude Code, no Codex ou num arquivo JSON de MCP.
+async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    // Sem a API da área de transferência (página por file://): o jeito antigo ainda funciona.
+    const area = document.createElement('textarea')
+    area.value = text
+    area.style.position = 'fixed'
+    area.style.opacity = '0'
+    document.body.appendChild(area)
+    area.select()
+    document.execCommand('copy')
+    area.remove()
+  }
+}
+
+function AgentControlGroup() {
+  const [agent, setAgent] = useState<AgentControlState | null>(null)
+
+  useEffect(() => {
+    void settingsApi.agentState().then(setAgent).catch(() => undefined)
+  }, [])
+
+  async function toggle(enabled: boolean): Promise<void> {
+    try {
+      setAgent(await settingsApi.agentSet(enabled))
+    } catch (error) {
+      await message('warning', t('Configurações'), errorText(error))
+    }
+  }
+
+  async function copy(kind: 'claude' | 'codex' | 'json'): Promise<void> {
+    if (!agent) return
+    await copyText(agent.config[kind])
+    showStatus(t('Configuração do MCP copiada.'), 4)
+  }
+
+  if (!agent) return null
+  const status = agent.error
+    ? t('Não foi possível ligar: {error}', { error: agent.error })
+    : agent.running
+      ? t('Ligado: agentes podem ler e editar os textos do projeto aberto. O envio para o jogo continua sendo pelo F5.')
+      : t('Deixa o Claude Code, o Codex e outros agentes (MCP) lerem e editarem os textos do projeto aberto. Só neste computador.')
+  return (
+    <Group title={t('Agentes de código (MCP)')}>
+      <Row title={t('Controle por agentes de código')} text={status} testId="settings-agent-control">
+        <Toggle name="agent_control" checked={agent.enabled} onChange={(value) => void toggle(value)} />
+      </Row>
+      <Row title={t('Copiar configuração do MCP')} text={t('Cole no agente para ele iniciar o servidor MCP do editor.')} testId="settings-agent-config">
+        <button className="btn" onClick={() => void copy('claude')} title={agent.config.claude} data-testid="settings-agent-copy-claude">
+          Claude Code
+        </button>
+        <button className="btn" onClick={() => void copy('codex')} title={agent.config.codex} data-testid="settings-agent-copy-codex">
+          Codex
+        </button>
+        <button className="btn" onClick={() => void copy('json')} title={agent.config.json} data-testid="settings-agent-copy-json">
+          JSON
+        </button>
+      </Row>
+    </Group>
+  )
+}
+
 // ---- a tela -----------------------------------------------------------------------------------
 
 function SettingsPanel() {
@@ -244,6 +310,7 @@ function SettingsPanel() {
         await offerRestart(value as UiMode)
       }
       if (name === 'publish_on_save' || name === 'publish_confirmed') await refreshShell()
+      if (name === 'catalog_preview') await refreshCatalogVisibility()
       if (name === 'beta_updates' && value === true) void checkForUpdates(true) // como a clássica ao entrar no canal
     } catch (error) {
       setState(await settingsApi.state().catch(() => null))
@@ -398,6 +465,7 @@ function SettingsPanel() {
       ),
     editor: () =>
       values && (
+        <>
         <Group title={t('Editor')}>
           <Row
             title={t('Navegação do canvas')}
@@ -427,6 +495,8 @@ function SettingsPanel() {
             <Toggle name="offer_project_on_open" checked={values.offer_project_on_open} onChange={(value) => void change('offer_project_on_open', value)} />
           </Row>
         </Group>
+        <AgentControlGroup />
+        </>
       ),
     screen: () =>
       values && state && (
@@ -524,6 +594,16 @@ function SettingsPanel() {
               text={t('Também oferece versões em teste, antes de virarem estáveis. Desmarque para voltar a receber só as estáveis.')}
             >
               <Toggle name="beta_updates" checked={values.beta_updates} onChange={(value) => void change('beta_updates', value)} />
+            </Row>
+          </Group>
+          {/* Funções que já vêm na versão mas ficam escondidas até o lançamento (manifesto remoto). */}
+          <Group title={t('Recursos em teste')}>
+            <Row
+              title={t('Catálogo de UIs (prévia)')}
+              testId="settings-catalog-preview"
+              text={t('Mostra o catálogo de UIs na barra da esquerda antes do lançamento. Ainda em teste: pode mudar ou sair do ar.')}
+            >
+              <Toggle name="catalog_preview" checked={values.catalog_preview} onChange={(value) => void change('catalog_preview', value)} />
             </Row>
           </Group>
         </>

@@ -6,7 +6,7 @@ import { useShell } from '../store'
 import { Icon } from '../ui/Icon'
 import { dismissOfficialBanner, openOfficialCompare, openOfficialReference, showGameBackups } from './flows'
 import { officialKey, useOfficial } from './official'
-import { acknowledgeTextUpdates, useTextUpdates } from './textUpdates'
+import { acknowledgeTextUpdates, useTextUpdates, type GameLanguage } from './textUpdates'
 import { publishToGame } from '../actions'
 import { useListAnimation } from '../ui/animate'
 
@@ -38,22 +38,39 @@ export default function Banners() {
   const { report, dismissed: textsDismissed } = useTextUpdates()
   const textUpdate = report?.update
   const reverted = report?.reverted.length ?? 0
-  const showTexts = Boolean(report && !textsDismissed && (textUpdate || reverted))
+  const languages = { pt: t('português'), en: t('inglês'), es: t('espanhol'), fr: t('francês') }
+  const otherLanguages = report
+    ? (Object.entries(report.other_languages) as [GameLanguage, number][]).map(([language, count]) =>
+        t('Você tem {count} edição(ões) de texto em {language}. O jogo está em {current}. Suas edições voltam a valer quando o launcher voltar para {language}.', {
+          count, language: languages[language], current: languages[report.game_language],
+        }),
+      )
+    : []
   const textParts = [
+    report?.previous_language && !otherLanguages.length
+      ? t('O launcher mudou o idioma do jogo de {previous} para {current}.', {
+          previous: languages[report.previous_language], current: languages[report.game_language],
+        })
+      : '',
+    ...otherLanguages,
     textUpdate
       ? t('O jogo atualizou os textos: {new} ID(s) novo(s) e {changed} texto(s) oficial(is) alterado(s).', {
           new: textUpdate.new_ids,
           changed: textUpdate.changed_texts,
         })
       : '',
-    reverted ? t('{count} edição(ões) de texto deste projeto foram desfeitas pela atualização: envie de novo (F5).', { count: reverted }) : '',
+    reverted
+      ? report?.previous_language
+        ? t('{count} edição(ões) de texto do idioma atual podem ser reenviadas (F5).', { count: reverted })
+        : t('{count} edição(ões) de texto deste projeto foram desfeitas pela atualização: envie de novo (F5).', { count: reverted })
+      : '',
     report?.official_changed.length
       ? t('{count} texto(s) editado(s) mudaram no jogo por baixo da edição: confira antes de enviar.', { count: report.official_changed.length })
       : '',
   ].filter(Boolean)
   return (
     <div ref={animate}>
-      {showTexts && (
+      {!textsDismissed && textParts.length > 0 && (
         <Banner
           testId="text-updates-banner"
           action={reverted ? t('Reenviar edições') : t('Entendi')}

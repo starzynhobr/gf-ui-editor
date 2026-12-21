@@ -113,3 +113,18 @@ def test_pending_messages_shows_at_most_three_unseen_and_marks_them_seen() -> No
         assert remote_manifest.mark_seen(seen, message) is seen
     assert seen == {"m0", "m1", "m2", "m3"}
     assert [message.id for message in remote_manifest.pending_messages(manifest, False, seen, "0.7.0")] == ["m4"]
+
+
+def test_enabled_features_and_catalog_visibility():
+    manifest = remote_manifest.parse(b'{"schema": 1, "enabled_features": ["catalog", 3, null]}')
+    assert manifest.enabled_features == frozenset({"catalog"}) and manifest.is_enabled("catalog")
+    assert remote_manifest.catalog_visible(manifest)
+    assert not remote_manifest.catalog_visible(remote_manifest.parse(b'{"schema": 1}'))
+    assert not remote_manifest.catalog_visible(None)
+    assert remote_manifest.catalog_visible(None, preview=True)
+    # disabled_features ganha mesmo com a prévia local ligada (botão de emergência).
+    both = remote_manifest.parse(b'{"schema": 1, "enabled_features": ["catalog"], "disabled_features": ["catalog"]}')
+    assert not both.is_enabled("catalog")
+    assert not remote_manifest.catalog_visible(both, preview=True)
+    bad = remote_manifest.parse(b'{"schema": 1, "enabled_features": "catalog"}')
+    assert bad.enabled_features == frozenset()

@@ -26,12 +26,18 @@ class TextUpdatesApi:
         if game_dir is None:
             return None
         update = game_text_updates.check(game_dir, project_module.PROJECTS_ROOT)
-        edits = text_data.load_edits(project.root) if project is not None else {}
+        language = text_data.current_language(game_dir)
+        edits = text_data.load_edits(project.root, language)
+        other_languages = text_data.other_language_counts(project.root, language)
         impact = game_text_updates.project_impact(game_dir, edits) if edits else game_text_updates.ProjectImpact()
-        if update is None and not impact.reverted:
+        if update is None and not (impact.reverted or other_languages):
             return None
+        previous_language = update.previous_language if update is not None else None
         return {
-            "update": None if update is None else {
+            "game_language": language,
+            "previous_language": previous_language,
+            "other_languages": other_languages,
+            "update": None if update is None or previous_language is not None else {
                 "changed_files": update.changed_files,
                 "unavailable": update.unavailable,
                 "new_ids": update.new_ids,

@@ -1,0 +1,320 @@
+"""Ponte do catálogo (web_api/catalog.py) contra o servidor falso, sem janela."""
+
+from __future__ import annotations
+
+import base64
+import io
+
+import pytest
+
+from gf_ui_editor import game_updates, project as project_module
+from gf_ui_editor.web_shell import WebApi
+
+from catalog_helpers import make_game, xml  # põe harness/ no caminho
+from catalog_fake import serve
+
+
+class Api(WebApi):
+    def __init__(self, game, answers=None):
+        super().__init__("pt_BR", False, default_ui_directory=game / "UI", xml=None)
+        self.events: list[tuple[str, object]] = []
+        self.answers = list(answers or [])
+        self._dialogs = lambda *args: self.answers.pop(0) if self.answers else None
+        self._prefs.game_dir = str(game)
+        self._prefs.catalog_preview = True  # catálogo dormente: a prévia local liga
+
+    def _emit(self, event, payload=None):
+        self.events.append((event, payload))
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    server, fake, _thread = serve(auto_login=True)
+    monkeypatch.setenv("GF_UI_CATALOG_URL", fake.base)
+    projects = tmp_path / "projects"
+    monkeypatch.setattr(project_module, "PROJECTS_ROOT", projects)
+    game = make_game(tmp_path)
+    game_updates.snapshot_official_ui(game)
+    yield Api(game), fake, game
+    server.shutdown()
+    server.server_close()
+
+
+def test_browse_install_and_update(env):
+    api, fake, game = env
+    state = api.catalog_state()
+    assert state["base"] == fake.base and state["game_language"] == "pt" and not state["logged_in"]
+    listing = api.catalog_list({"sort": "recent"})
+    assert {item["id"] for item in listing["items"]} == {"pkg_sample_ui", "pkg_sample_texts", "pkg_sample_icons"}
+    assert all(item["cover_url"].startswith(state["files_base"]) for item in listing["items"])
+    detail = api.catalog_detail("pkg_sample_ui")
+    assert detail["description"].endswith("<b>HTML aparece como texto</b>.") and detail["installed"] == []
+    assert api.catalog_detail("pkg_nope") == {"error": "not_found", "message": "not_found", "status": 404}
+
+    result = api.catalog_install("pkg_sample_ui", "install")
+    assert result["ok"] and result["published"] and result["state"]["project"]["name"] == "Janela de Exemplo"
+    assert (game / "UI" / "FakeSample.xml").is_file()
+    assert [step for event, step in api.events if event == "catalog_step"][:3] == [
+        {"step": "download"}, {"step": "validate"}, {"step": "install"},
+    ]
+    assert api.catalog_detail("pkg_sample_ui")["installed"][0]["version"] == "1.0.0"
+    installed = api.catalog_installed()
+    assert installed["items"][0]["update"] is None and not installed["offline"]
+
+    # Versão nova no catálogo e o pacote de textos "removido".
+    newer = fake.add_package(
+        {"name": "Janela de Exemplo", "type": "partial", "version": "1.1.0"},
+        {"ui/FakeSample.xml": xml(5, "FakeSample.dds")}, package_id="pkg_sample_ui",
+    )
+    assert newer["version"] == "1.1.0"
+    row = api.catalog_installed()["items"][0]
+    assert row["update"] == {"version": "1.1.0"}
+    answer = api.catalog_update(row["root"])
+    assert answer["ok"] and answer["version"] == "1.1.0" and answer["backup"]
+    assert (game / "UI" / "FakeSample.xml").read_bytes() == xml(5, "FakeSample.dds")
+    fake.removed.add("pkg_sample_ui")
+    assert api.catalog_installed()["items"][0]["removed"] is True
+
+
+def test_tampered_download_is_refused(env):
+    api, fake, game = env
+    package = fake.packages["pkg_sample_ui"]
+    data, kind = fake.blobs[package["_key"]]
+    fake.blobs[package["_key"]] = (data[:-1] + bytes([data[-1] ^ 1]), kind)
+    assert api.catalog_install("pkg_sample_ui")["error"] == "package_hash_mismatch"
+    assert not (game / "UICustom").exists()
+
+
+def test_text_kit_in_another_language(env):
+    api, fake, game = env
+    (game / "Launcher.ini").write_text("[Config]\nUI=padrao\nLanguage=en\n", encoding="ascii")
+    answer = api.catalog_install("pkg_sample_texts")
+    assert answer == {"error": "language_mismatch", "details": {"kit": "pt", "game": "en"}}
+
+
+def test_no_game(tmp_path, monkeypatch):
+    monkeypatch.setattr(project_module, "PROJECTS_ROOT", tmp_path / "projects")
+    api = Api(tmp_path / "nogame")
+    api._prefs.game_dir = ""
+    api._default_ui_directory = tmp_path / "nogame" / "UI"
+    assert api.catalog_install("pkg_x") == {"error": "game_required"}
+
+
+def _cover() -> str:
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (1280, 768), (9, 9, 9)).save(buffer, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+
+
+def test_login_and_submit(env, tmp_path, monkeypatch):
+    api, fake, game = env
+    opened = []
+    monkeypatch.setattr("gf_ui_editor.desktop.open_url", opened.append)
+    monkeypatch.setattr("time.sleep", lambda _s: None)
+    assert api.catalog_login() == {"status": "pending"}
+    api._catalog_login_thread.join(10)
+    assert opened and ("catalog_login", {"status": "ok", "user": {"id": "usr_fake", "name": "Pessoa de Teste", "avatar_url": None, "role": "user"}}) in api.events
+    assert api.catalog_state()["user"]["name"] == "Pessoa de Teste"
+
+    api.create_project({"name": "Minha", "source": str(game / "UI"), "game_dir": str(game), "light": True})
+    project = api._project
+    (project.ui_dir / "Window.xml").write_bytes(xml(42))
+    info = api.catalog_submit_info()
+    assert info["xml"] == ["Window.xml"] and info["dds"] == [] and info["texts"] == 0
+    assert info["cover_default"] == ["Window.xml"] and info["cover_files"][-1] == "Window.xml"
+    assert info["text_files"] == {} and info["text_samples"] == []
+    scenes = api.catalog_cover_scenes(info["xml"])
+    assert scenes and scenes[0]["name"] == "Window.xml"
+    assert api.catalog_cover_scenes(["../Window.xml", "sub\\x.xml", 3]) == []
+    from PIL import Image
+
+    shot = tmp_path / "shot.png"
+    Image.new("RGB", (1600, 900), (1, 200, 3)).save(shot)
+    api.answers = [str(shot)]
+    picked = api.catalog_pick_screenshot()
+    assert picked["thumb"].startswith("data:image/jpeg;base64,")
+    full = api.catalog_screenshot_image(picked["token"])
+    assert full.startswith(("data:image/webp;base64,", "data:image/jpeg;base64,")) and len(full) > len(picked["thumb"])
+    assert api.catalog_screenshot_image("nope") is None
+    form = {"name": "Minha", "type": "partial", "version": "1.0.0", "summary": "s", "terms": True}
+    assert api.catalog_submit({**form, "terms": False}, _cover(), [picked["token"]])["error"] == "submit_terms"
+    assert api.catalog_submit(form, "data:image/svg+xml;base64,AAAA", [])["error"] == "submit_bad_cover"
+    result = api.catalog_submit(form, _cover(), [picked["token"]])
+    assert result["ok"] and result["status"] == "queued"
+    assert api.catalog_my_packages()["items"][0]["status"] == "queued"
+    api.catalog_logout()
+    assert not api.catalog_state()["logged_in"]
+
+
+def test_external_links_only_https(env, monkeypatch):
+    api, _fake, _game = env
+    opened = []
+    monkeypatch.setattr("gf_ui_editor.desktop.open_url", opened.append)
+    api.catalog_open_link("https://discord.gg/x")
+    for bad in ("javascript:alert(1)", "file:///C:/Windows", "http://x.com"):
+        with pytest.raises(ValueError):
+            api.catalog_open_link(bad)
+    assert opened == ["https://discord.gg/x"]
+
+
+def test_cover_default_prefers_good_windows():
+    from gf_ui_editor.web_api import catalog
+
+    xml = ["ShortcutBar.xml", "Storage.xml", "Fellowship_family.xml", "Target.xml", "Menu.xml", "Quest.xml"]
+    chosen = catalog._cover_default(xml, ["BasicChar.xml", "Target.xml", "Fellowship_family.xml"], None)
+    # Sugestões primeiro, uma centralizada só (Fellowship_family), nada de barras soltas.
+    assert chosen == ["Target.xml", "Fellowship_family.xml"]
+    assert catalog._cover_default(["ShortcutBar.xml"], ["BasicChar.xml", "Target.xml"], None) == ["BasicChar.xml", "Target.xml"]
+    assert catalog._cover_files(["BasicChar.xml"], ["basicchar.xml", "Bank.xml", "Storage.xml"]) == ["BasicChar.xml", "Storage.xml"]
+
+
+# ---- variantes por idioma (vault/catalogo-api.md, "Variantes por idioma") -------------------
+def test_variants_in_explore_and_detail(env):
+    api, fake, _game = env
+    # Sem idioma: uma linha por família (o principal); com idioma: a variante dele, senão o principal.
+    plain = {item["id"]: item for item in api.catalog_list({})["items"]}
+    assert "pkg_sample_texts" in plain and "pkg_sample_texts_en" not in plain
+    assert plain["pkg_sample_texts"]["variant_count"] == 2 and plain["pkg_sample_ui"]["variant_count"] == 1
+    english = {item["id"] for item in api.catalog_list({"lang": "en"})["items"]}
+    assert english == {"pkg_sample_ui", "pkg_sample_texts_en", "pkg_sample_icons"}
+    french = {item["id"] for item in api.catalog_list({"lang": "fr"})["items"]}
+    assert french == {"pkg_sample_ui", "pkg_sample_texts", "pkg_sample_icons"}
+    detail = api.catalog_detail("pkg_sample_texts_en")
+    assert detail["family"] == "pkg_sample_texts"
+    assert detail["variants"] == [{"id": "pkg_sample_texts_en", "language": "en"}, {"id": "pkg_sample_texts", "language": "pt"}]
+
+
+def test_installed_kit_after_launcher_changed_language(env):
+    api, fake, game = env
+    assert api.catalog_install("pkg_sample_texts", "install")["texts"]
+    row = api.catalog_installed()["items"][0]
+    assert row["other_language"] is False and row["variant"] is None
+    (game / "Launcher.ini").write_text("[Config]\nUI=padrao\nLanguage=en\n", encoding="ascii")
+    row = api.catalog_installed()["items"][0]
+    assert row["other_language"] is True and row["game_language"] == "en"
+    assert row["variant"] == {"id": "pkg_sample_texts_en", "language": "en"}
+    # Francês: sem variante na família.
+    (game / "Launcher.ini").write_text("[Config]\nUI=padrao\nLanguage=fr\n", encoding="ascii")
+    row = api.catalog_installed()["items"][0]
+    assert row["other_language"] is True and row["variant"] is None
+
+
+def test_variant_parents_and_variant_of(env, monkeypatch):
+    api, fake, _game = env
+    monkeypatch.setattr("time.sleep", lambda _s: None)
+    monkeypatch.setattr("gf_ui_editor.desktop.open_url", lambda _url: None)
+    me = {"id": "usr_fake", "name": "Pessoa de Teste", "avatar_url": None}
+    kit = {"language": "pt", "files": {"T_Item.ini": {"1": {"fields": ["a"], "original": ["b"]}}}}
+    import json as _json
+
+    fake.add_package(
+        {"name": "Mesa", "type": "texts", "version": "1.0.0", "language": "pt", "texts": {"T_Item.ini": 1}},
+        {"texts.json": _json.dumps(kit).encode()}, package_id="pkg_mesapt01", author=me,
+    )
+    fake.add_package(
+        {"name": "Table", "type": "texts", "version": "1.0.0", "language": "en", "texts": {"T_Item.ini": 1}},
+        {"texts.json": _json.dumps({**kit, "language": "en"}).encode()}, package_id="pkg_mesaen01", author=me, variant_of="pkg_mesapt01",
+    )
+    fake.add_package({"name": "Minha UI", "type": "partial", "version": "1.0.0"}, {"ui/A.xml": xml()}, package_id="pkg_minhaui1", author=me)
+    api.catalog_login()
+    api._catalog_login_thread.join(10)
+    parents = api.catalog_variant_parents("texts")["items"]
+    assert parents == [{"id": "pkg_mesapt01", "name": "Mesa", "language": "pt", "languages": ["en", "pt"]}]
+    assert [item["id"] for item in api.catalog_variant_parents("partial")["items"]] == ["pkg_minhaui1"]
+
+    # O servidor falso confere variant_of como o Worker.
+    client = api._catalog()
+    base = {"name": "Mesa", "format": 1, "type": "texts", "language": "en", "files": [],
+            "upload": {"package": {"size": 1, "sha256": "0" * 64}, "cover": {"size": 1, "sha256": "0" * 64}}}
+    from gf_ui_editor import catalog_client as cc
+
+    with pytest.raises(cc.CatalogError) as error:
+        client.submit(base, None, {"variant_of": "pkg_mesapt01"})
+    assert error.value.code == "variant_exists"
+    with pytest.raises(cc.CatalogError) as error:
+        client.submit({**base, "language": "es", "type": "partial"}, None, {"variant_of": "pkg_mesapt01"})
+    assert error.value.code == "invalid"
+    assert client.submit({**base, "language": "es"}, None, {"variant_of": "pkg_mesapt01"})["submission_id"]
+
+    # A ponte passa variant_of (só ao criar e só com um ID válido) para o envio.
+    seen = []
+
+    def fake_submit(*_args, **kwargs):
+        seen.append(kwargs.get("variant_of"))
+        return {"submission_id": "sub_x", "status": "queued"}
+
+    monkeypatch.setattr("gf_ui_editor.catalog_submit.submit", fake_submit)
+    monkeypatch.setattr("gf_ui_editor.catalog_submit.prepare", lambda *_a, **_k: type("P", (), {"folder": _game / "nada"})())
+    monkeypatch.setattr("gf_ui_editor.catalog_submit.cover_from_png", lambda png: png)
+    api.create_project({"name": "Kit", "source": str(_game / "UI"), "game_dir": str(_game), "light": True})
+    form = {"name": "Mesa", "type": "texts", "version": "1.0.0", "language": "es", "terms": True}
+    for extra, expected in (
+        ({"variant_of": "pkg_mesapt01"}, "pkg_mesapt01"),
+        ({"variant_of": "pkg_mesapt01", "package_id": "pkg_outro01"}, None),
+        ({"variant_of": "../x"}, None),
+        ({}, None),
+    ):
+        assert api.catalog_submit({**form, **extra}, _cover(), [])["ok"]
+    assert seen == ["pkg_mesapt01", None, None, None]
+
+
+# ---- catálogo dormente ----------------------------------------------------------------------
+def test_hidden_catalog_makes_no_requests(env):
+    from gf_ui_editor import remote_manifest
+
+    api, fake, _game = env
+    api._prefs.catalog_preview = False
+    fake.requests.clear()
+    assert api.catalog_visibility() == {"visible": False, "remote": False, "blocked": False, "preview": False}
+    assert api.catalog_state()["enabled"] is False
+    for call in (
+        lambda: api.catalog_list({}), lambda: api.catalog_detail("pkg_sample_ui"), lambda: api.catalog_install("pkg_sample_ui"),
+        api.catalog_installed, lambda: api.catalog_update("x"), lambda: api.catalog_icon_preview("pkg_sample_icons"),
+        api.catalog_login, api.catalog_me, api.catalog_logout, lambda: api.catalog_like("pkg_sample_ui", True),
+        lambda: api.catalog_report("pkg_sample_ui", "other", ""), api.catalog_my_packages,
+        lambda: api.catalog_variant_parents("texts"), lambda: api.catalog_submit({}, "", []),
+    ):
+        assert call() == {"error": "catalog_disabled"}
+    with pytest.raises(Exception):
+        api._catalog()
+    assert fake.requests == []
+
+    # Ligado pelo manifesto remoto, sem a prévia.
+    api._manifest = remote_manifest.Manifest(enabled_features=frozenset({"catalog"}))
+    assert api.catalog_visibility()["visible"] is True and api.catalog_visibility()["remote"] is True
+    assert "items" in api.catalog_list({})
+    # disabled_features ganha, mesmo com a prévia ligada.
+    api._prefs.catalog_preview = True
+    api._manifest = remote_manifest.Manifest(
+        enabled_features=frozenset({"catalog"}), disabled_features=frozenset({"catalog"}),
+    )
+    assert api.catalog_visibility() == {"visible": False, "remote": False, "blocked": True, "preview": True}
+    assert api.catalog_list({}) == {"error": "catalog_disabled"}
+    # Só a prévia.
+    api._manifest = remote_manifest.Manifest()
+    assert api.catalog_visibility()["visible"] is True
+
+
+def test_catalog_preview_is_a_setting(env):
+    api, _fake, _game = env
+    api._prefs.catalog_preview = False
+    assert api.settings_state()["values"]["catalog_preview"] is False
+    assert api.settings_set("catalog_preview", True)["values"]["catalog_preview"] is True
+    assert api.catalog_visibility()["preview"] is True
+
+
+def test_text_kit_installs_in_the_game_without_a_project(env):
+    api, _fake, game = env
+    assert api.catalog_install("pkg_sample_texts", "edit") == {"error": "texts_no_project"}
+    before = sorted(path.name for path in api._projects_root().glob("*"))
+    done = api.catalog_install("pkg_sample_texts", "install")
+    assert done["texts"] and done["count"] >= 1
+    assert sorted(path.name for path in api._projects_root().glob("*") if not path.name.startswith(".")) == [
+        name for name in before if not name.startswith(".")
+    ]
+    row = api.catalog_installed()["items"][0]
+    assert row["root"] == "texts:pkg_sample_texts" and row["project"] is None and row["pending"] == 0
+    assert api.catalog_remove_texts("pkg_sample_texts")["ok"]
+    assert api.catalog_installed()["items"] == []

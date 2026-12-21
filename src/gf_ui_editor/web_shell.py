@@ -20,7 +20,9 @@ from typing import Any
 
 from . import __version__
 from .ui_session import Restart, WebStartup, WEB_START_TIMEOUT
+from .web_api.agent import AgentApi
 from .web_api.canvas import CanvasApi
+from .web_api.catalog import CatalogApi
 from .web_api.document import DocumentApi
 from .web_api.projects import ProjectsApi
 from .web_api.resolutions import ResolutionsApi
@@ -41,7 +43,7 @@ WEB_DIST = Path(__file__).resolve().parent / "web_dist"
 class WebApi(
     ProjectsApi, CanvasApi, DocumentApi, TextsApi, TextUpdatesApi, MaintenanceApi, UiStateApi, AboutApi, SettingsApi,
     UpdatesApi, TextureFileApi, SourceApi, ReleaseHistoryApi, ResolutionsApi,
-    StandaloneApi,
+    StandaloneApi, AgentApi, CatalogApi,
 ):
     """Métodos chamáveis pelo front (`call("nome", ...)` em web/src/bridge.ts).
 
@@ -118,6 +120,7 @@ def run(
     )
     api._attach(window)
     window.events.shown += lambda: apply_window_chrome(window)
+    api._agent_start_if_enabled()  # controle por agentes (MCP), se ligado nas Configurações
 
     def expire() -> None:
         if startup.expire():
@@ -129,6 +132,7 @@ def run(
     try:
         webview.start(debug=dev, gui="edgechromium" if sys.platform == "win32" else None)
     finally:
+        api._agent_stop()
         startup.finish()
         watchdog.cancel()
     return api._restart

@@ -23,6 +23,10 @@ UPDATED = "updated"  # ⚠ o jogo trouxe outro texto depois da edição
 CHANGED = "changed"  # ◐ o jogo difere do original (envio antigo) sem edição guardada
 
 
+class LanguageChanged(ValueError):
+    """O texto ou o plano foi aberto em outro idioma do jogo."""
+
+
 def one_line(value: str) -> str:
     return value.replace("\r\n", " ⏎ ").replace("\n", " ⏎ ").replace("\t", " ")
 
@@ -54,6 +58,7 @@ class OpenRecord:
     record: TextRecord
     fields: list[str]
     original: list[str] | None  # None quando o jogo nunca recebeu edição deste texto
+    language: str = "pt"
 
     @property
     def newline(self) -> str:
@@ -62,6 +67,35 @@ class OpenRecord:
     @property
     def can_restore(self) -> bool:
         return self.original is not None and self.original != self.fields
+
+
+@dataclass
+class PlannedChange:
+    opened: OpenRecord
+    before: list[str]  # texto atual (edição ou jogo)
+    after: list[str]  # já com a quebra de linha do registro
+
+    @property
+    def changed_columns(self) -> list[int]:
+        """Colunas que mudam, contadas como no editor ("Coluna 1" = primeiro campo)."""
+        return [number for number, (old, new) in enumerate(zip(self.before, self.after), 1) if old != new]
+
+
+@dataclass
+class ChangeError:
+    name: str
+    record_id: str
+    # "no_project", "bad_item", "duplicate", "missing_record", "bad_fields", "bad_column",
+    # "columns" (detail = colunas do registro), "pipe" ou "encoding" (detail = codificação)
+    error: str
+    detail: str = ""
+
+
+@dataclass
+class ChangePlan:
+    changes: list[PlannedChange] = field(default_factory=list)
+    unchanged: int = 0  # itens que já estavam com esse texto
+    errors: list[ChangeError] = field(default_factory=list)
 
 
 def validate(values: list[str], encoding: str) -> str | None:
@@ -88,6 +122,7 @@ class TextsSession:
         self.index_game_dir: Path | None = None  # jogo cujo índice FTS5 está pronto
         self.edits: dict[str, dict[str, TextEdit]] = {}
         self._baseline: dict[str, TextFile] | None = None
+        self._edit_language = "pt"
 
     # ---- contexto e índice -----------------------------------------------------------------
     def set_context(self, game_dir: Path | None, project_root: Path | None) -> None:
@@ -97,7 +132,27 @@ class TextsSession:
         self.game_dir = game_dir
         self.project_root = project_root
         self._baseline = None
-        self.edits = text_data.load_edits(project_root) if project_root is not None else {}
+        if not self.refresh_language():
+            self._load_edits()
+
+    def _load_edits(self) -> None:
+        self._edit_language = self.language() or "pt"
+        self.edits = (
+            text_data.load_edits(self.project_root, self._edit_language)
+            if self.project_root is not None else {}
+        )
+
+    def refresh_language(self) -> bool:
+        """Relê os textos e as edições se o launcher mudou de idioma com o editor aberto."""
+        if (self.language() or "pt") == self._edit_language:
+            return False
+        self.reload()
+        return True
+
+    def other_language_count(self) -> int:
+        if self.project_root is None or self.game_dir is None:
+            return 0
+        return sum(text_data.other_language_counts(self.project_root, self._edit_language).values())
 
     def start_indexing(self, on_done: Callable[[Path], None]) -> None:
         """Atualiza o índice FTS5 em segundo plano; até ficar pronto, a busca é em memória.
@@ -138,6 +193,7 @@ class TextsSession:
         self._by_name = {}
         self._baseline = None
         self.index_game_dir = None
+        self._load_edits()
 
     # ---- arquivos ------------------------------------------------------------------------
     def ensure_loaded(self) -> list[TextFile]:
@@ -163,20 +219,16 @@ class TextsSession:
     def history(self) -> dict[str, TextFile]:
         if self._baseline is None:
             self._baseline = (
-                text_data.history_baseline(self.project_root, self.language())
+                text_data.history_baseline(
+                    self.project_root, self.language(), allow_unknown=not self.other_language_count(),
+                )
                 if self.project_root is not None else {}
             )
         return self._baseline
 
     def language(self) -> str | None:
         """Idioma do jogo agora: o do launcher ou, sem ele, o do T_TextIndex.ini."""
-        if self.game_dir is None:
-            return None
-        language = text_data.game_language(self.game_dir)
-        if language is None:
-            index = self.file("T_TextIndex.ini")
-            language = text_data.detect_language(index) if index is not None else None
-        return language
+        return text_data.current_language(self.game_dir) if self.game_dir is not None else None
 
     # ---- estado de cada registro ------------------------------------------------------------
     def changed_in_game(self, name: str) -> set[str]:
@@ -223,6 +275,7 @@ class TextsSession:
 
     def results(self, query: str, edited_only: bool) -> Results:
         """Linhas da lista, total e resumo. Sem busca, mostra o que este projeto já mudou."""
+        self.refresh_language()
         if self.game_dir is None:
             return Results([], 0, "no_game")
         query = query.strip()
@@ -287,6 +340,7 @@ class TextsSession:
     # ---- editar ------------------------------------------------------------------------------
     def open_record(self, name: str, record_id: str) -> OpenRecord | None:
         """O registro para o editor flutuante; None sem projeto ou se não existe no jogo."""
+        self.refresh_language()
         if self.project_root is None:
             return None
         text_file = self.file(name)
@@ -294,11 +348,19 @@ class TextsSession:
         if text_file is None or record is None:
             return None
         fields, _edited = self.current_fields(name, record)
-        return OpenRecord(text_file, record, fields, self.original_fields(name, record))
+        return OpenRecord(text_file, record, fields, self.original_fields(name, record), self._edit_language)
 
     def save_record(self, opened: OpenRecord, values: list[str] | None) -> None:
         """Grava a edição (`values`) ou volta ao original (`values` None) no project.db."""
         assert self.project_root is not None
+        self.refresh_language()
+        if opened.language != self._edit_language:
+            raise LanguageChanged
+        self._store_edit(opened, values)
+        text_data.save_edits(self.project_root, self.edits, language=self._edit_language)
+
+    def _store_edit(self, opened: OpenRecord, values: list[str] | None) -> None:
+        """Só na memória (self.edits); quem chama grava o project.db uma vez no fim."""
         name, record = opened.text_file.name, opened.record
         records = self.edits.setdefault(name, {})
         original = opened.original if opened.original is not None else list(record.fields)
@@ -308,8 +370,102 @@ class TextsSession:
         else:
             # Mesmo voltando ao original, a edição fica: o jogo pode estar com o texto
             # enviado antes, e o próximo envio precisa gravar o original de volta.
-            records[record.record_id] = TextEdit(values, list(original))
-        text_data.save_edits(self.project_root, self.edits)
+            records[record.record_id] = TextEdit(values, list(original), self._edit_language)
+
+    # ---- vários registros de uma vez (agentes, via MCP) ------------------------------------------
+    def records_page(self, name: str, offset: int = 0, limit: int = 100) -> tuple[list[ResultRow], int] | None:
+        """Registros de um arquivo na ordem do arquivo, com o texto atual e o estado. None se não existe."""
+        text_file = self.file(name)
+        if text_file is None:
+            return None
+        records = text_file.records[max(0, offset):max(0, offset) + max(0, limit)]
+        rows = []
+        for record in records:
+            fields, edited = self.current_fields(name, record)
+            state = (UPDATED if self.updated_by_game(name, record) else EDITED) if edited else ""
+            rows.append(ResultRow(name, record.record_id, fields, state, list(record.fields)))
+        return rows, len(text_file.records)
+
+    def plan_changes(self, items: list[dict]) -> ChangePlan:
+        """Confere um lote de edições sem gravar nada: o diff de cada registro e os erros.
+
+        Cada item: ``{"file", "id", "fields": [...]}`` (todas as colunas) ou
+        ``{"file", "id", "columns": {"2": "texto"}}`` (só essas). As colunas contam como no
+        editor: ``fields[0]`` é a "Coluna 1" (o ID não conta). Valida o que a tela valida (sem
+        "|", texto na página de código do jogo) e mais: o mesmo número de colunas do registro.
+        "\\n" vira a quebra de linha que o registro usa (como na importação).
+        """
+        plan = ChangePlan()
+        if self.project_root is None or self.game_dir is None:
+            plan.errors.append(ChangeError("", "", "no_project"))
+            return plan
+        seen: set[tuple[str, str]] = set()
+        newlines: dict[str, str] = {}
+        for item in items:
+            if not isinstance(item, dict):
+                plan.errors.append(ChangeError("", "", "bad_item"))
+                continue
+            name, record_id = str(item.get("file", "")), str(item.get("id", ""))
+            if (name, record_id) in seen:
+                plan.errors.append(ChangeError(name, record_id, "duplicate"))
+                continue
+            seen.add((name, record_id))
+            opened = self.open_record(name, record_id)
+            if opened is None:
+                plan.errors.append(ChangeError(name, record_id, "missing_record"))
+                continue
+            before = list(opened.fields)
+            if "fields" in item:
+                values = item["fields"]
+                if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+                    plan.errors.append(ChangeError(name, record_id, "bad_fields"))
+                    continue
+                after = list(values)
+            elif isinstance(item.get("columns"), dict):
+                after = list(before)
+                problem = None
+                for column, value in item["columns"].items():
+                    number = int(column) if str(column).isdigit() else 0
+                    if not 1 <= number <= len(before) or not isinstance(value, str):
+                        problem = ChangeError(name, record_id, "bad_column", f"{column}")
+                        break
+                    after[number - 1] = value
+                if problem is not None:
+                    plan.errors.append(problem)
+                    continue
+            else:
+                plan.errors.append(ChangeError(name, record_id, "bad_fields"))
+                continue
+            if len(after) != len(before):
+                plan.errors.append(ChangeError(name, record_id, "columns", f"{len(before)}"))
+                continue
+            if name not in newlines:
+                newlines[name] = text_data.file_newline(opened.text_file)
+            newline = text_data.record_newline(opened.record, newlines[name])
+            after = [value.replace("\r\n", "\n").replace("\n", newline) for value in after]
+            # Só as colunas que mudam: uma coluna intocada pode ter bytes que o jogo aceita
+            # e a página de código não (voltam iguais ao gravar, com surrogateescape).
+            problem = validate([new for old, new in zip(before, after) if old != new], opened.text_file.encoding)
+            if problem is not None:
+                plan.errors.append(ChangeError(name, record_id, problem, opened.text_file.encoding))
+                continue
+            if after == before:
+                plan.unchanged += 1
+                continue
+            plan.changes.append(PlannedChange(opened, before, after))
+        return plan
+
+    def apply_changes(self, plan: ChangePlan) -> list[str]:
+        """Aplica um plano sem erros, gravando o project.db uma vez só. Devolve os arquivos."""
+        assert self.project_root is not None and not plan.errors
+        self.refresh_language()
+        if any(change.opened.language != self._edit_language for change in plan.changes):
+            raise LanguageChanged
+        for change in plan.changes:
+            self._store_edit(change.opened, change.after)
+        if plan.changes:
+            text_data.save_edits(self.project_root, self.edits, language=self._edit_language)
+        return sorted({change.opened.text_file.name for change in plan.changes})
 
     # ---- importar ----------------------------------------------------------------------------
     @property
@@ -318,10 +474,14 @@ class TextsSession:
 
     def plan_import(self, folder: Path) -> TextImport:
         assert self.game_dir is not None
+        self.refresh_language()
         return text_data.plan_text_import(folder, self.game_dir, self.edits)
 
     def apply_import(self, plan: TextImport) -> None:
         assert self.project_root is not None
+        self.refresh_language()
+        if any(edit.language != self._edit_language for records in plan.edits.values() for edit in records.values()):
+            raise LanguageChanged
         for name, records in plan.edits.items():
             self.edits.setdefault(name, {}).update(records)
-        text_data.save_edits(self.project_root, self.edits)
+        text_data.save_edits(self.project_root, self.edits, language=self._edit_language)

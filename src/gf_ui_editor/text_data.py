@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import bisect
 from collections import Counter
+from collections.abc import Iterable
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,6 +25,7 @@ from . import storage
 TRANSLATE_DIR = Path("data") / "Translate"
 GAME_ENCODING = "cp1252"
 _RECORD_START = re.compile(r"(?m)^(\d+)\|")
+_COLOR_CODE = re.compile(r"\$\d+\$")
 
 
 @dataclass
@@ -118,6 +120,18 @@ def apply_edits(text_file: TextFile, edits: dict[str, list[str]]) -> tuple[bytes
     return "".join(pieces).encode(text_file.encoding, "surrogateescape"), missing
 
 
+def file_newline(text_file: TextFile) -> str:
+    """Quebra de linha da maioria do arquivo (os do jogo misturam CRLF e LF)."""
+    crlf = text_file.text.count("\r\n")
+    return "\r\n" if crlf * 2 >= text_file.text.count("\n") else "\n"
+
+
+def record_newline(record: TextRecord, default: str) -> str:
+    """Quebra de linha de um registro: a que ele já usa, senão `default` (a do arquivo)."""
+    game_text = "|".join(record.fields)
+    return "\r\n" if "\r\n" in game_text else "\n" if "\n" in game_text else default
+
+
 def translate_files(game_dir: Path) -> list[Path]:
     """Arquivos de texto em uso: ignora cópias como T_Item.before-algo.ini."""
     folder = game_dir / TRANSLATE_DIR
@@ -130,16 +144,29 @@ def translate_files(game_dir: Path) -> list[Path]:
 class TextEdit:
     fields: list[str]
     original: list[str]  # campos do jogo quando a edição foi feita, para notar se mudaram
+    language: str = "pt"
 
 
-def load_edits(project_root: Path) -> dict[str, dict[str, TextEdit]]:
-    """Edições guardadas no project.db do projeto."""
+def load_edits(project_root: Path, language: str | None = None) -> dict[str, dict[str, TextEdit]]:
+    """Edições de um idioma no project.db (por padrão, o do jogo vinculado)."""
     if not (project_root / storage.PROJECT_DB).is_file():
         return {}
+    store = storage.ProjectStore(project_root)
+    if language is None:
+        directory = store.settings().get("game_dir")
+        language = current_language(Path(directory) if directory else None)
     return {
-        name: {record_id: TextEdit(fields, original) for record_id, (fields, original) in records.items()}
-        for name, records in storage.ProjectStore(project_root).text_edits().items()
+        name: {record_id: TextEdit(fields, original, language) for record_id, (fields, original) in records.items()}
+        for name, records in store.text_edits(language).items()
     }
+
+
+def other_language_counts(project_root: Path, language: str) -> dict[str, int]:
+    if not (project_root / storage.PROJECT_DB).is_file():
+        return {}
+    counts = storage.ProjectStore(project_root).text_edit_counts()
+    counts.pop(language, None)
+    return counts
 
 
 def text_index_overrides(project_root: Path) -> dict[int, str]:
@@ -148,10 +175,18 @@ def text_index_overrides(project_root: Path) -> dict[int, str]:
     return {int(text_id): edit.fields[0] for text_id, edit in edits.items() if text_id.isdigit() and edit.fields}
 
 
-def save_edits(project_root: Path, edits: dict[str, dict[str, TextEdit]]) -> None:
-    storage.ProjectStore(project_root).replace_text_edits({
-        name: {record_id: (edit.fields, edit.original) for record_id, edit in records.items()}
-        for name, records in edits.items() if records
+def save_edits(
+    project_root: Path, edits: dict[str, dict[str, TextEdit]], *, language: str | None = None,
+) -> None:
+    groups = {
+        edit.language for records in edits.values() for edit in records.values()
+    } if language is None else {language}
+    storage.ProjectStore(project_root).replace_text_edits_by_language({
+        code: {
+            name: {record_id: (edit.fields, edit.original) for record_id, edit in records.items() if edit.language == code}
+            for name, records in edits.items() if records
+        }
+        for code in groups or {"pt"}
     })
 
 
@@ -222,6 +257,17 @@ def detect_language(text_file: TextFile) -> str | None:
     return result
 
 
+def _detect_path_language(path: Path) -> str | None:
+    try:
+        stat = path.stat()
+        key = (str(path), stat.st_mtime_ns, stat.st_size)
+        if key in _language_cache:
+            return _language_cache[key]
+        return detect_language(TextFile.load(path))
+    except OSError:
+        return None
+
+
 def game_language(game_dir: Path) -> str | None:
     """Idioma escolhido no launcher (Launcher.ini, [Config] Language)."""
     try:
@@ -232,7 +278,61 @@ def game_language(game_dir: Path) -> str | None:
     return match.group(1).lower() if match else None
 
 
-def history_baseline(project_root: Path, language: str | None = None) -> dict[str, TextFile]:
+TEXT_LANGUAGES = ("pt", "en", "es", "fr")
+_HISTORY_LANGUAGE = ".language"
+
+
+def current_language(game_dir: Path | None) -> str:
+    """Idioma das edições em uso, com o índice como alternativa ao Launcher.ini."""
+    if game_dir is not None:
+        language = game_language(game_dir)
+        if language in TEXT_LANGUAGES:
+            return language
+        language = _detect_path_language(game_dir / TRANSLATE_DIR / "T_TextIndex.ini")
+        if language in TEXT_LANGUAGES:
+            return language
+    return "pt"
+
+
+def _history_snapshots(project_root: Path) -> list[Path]:
+    folder = project_root / ".history" / "data"
+    return sorted(path for path in folder.iterdir() if path.is_dir()) if folder.is_dir() else []
+
+
+def _snapshot_language(snapshot: Path, candidates: list[Path]) -> str | None:
+    try:
+        language = (snapshot / _HISTORY_LANGUAGE).read_text(encoding="utf-8").strip()
+    except OSError:
+        language = None
+    if language in TEXT_LANGUAGES:
+        return language
+    for path in candidates:
+        language = _detect_path_language(path)
+        if language in TEXT_LANGUAGES:
+            return language
+    return None
+
+
+def legacy_edits_language(project_root: Path, game_dir: Path | None, texts: Iterable[str] | None = None) -> str:
+    """Idioma de edições antigas, guardadas antes de as edições terem idioma.
+
+    Decide pelo texto das próprias edições (é o que a pessoa quer ver no jogo). Os backups em
+    .history não servem: guardam o texto oficial de antes da edição, que pode estar em outro
+    idioma (no STZ-UI o T_TextIndex oficial tinha trechos em inglês e as edições eram a tradução).
+    Sem texto suficiente, o idioma atual do jogo.
+    """
+    if texts is not None:
+        sample = "\n".join(_COLOR_CODE.sub(" ", text) for text in texts)
+        if sample.strip():
+            detected = detect_language(TextFile.from_text(project_root / "edits.ini", GAME_ENCODING, sample))
+            if detected in TEXT_LANGUAGES:
+                return detected
+    return current_language(game_dir)
+
+
+def history_baseline(
+    project_root: Path, language: str | None = None, *, allow_unknown: bool = True,
+) -> dict[str, TextFile]:
     """Arquivos do jogo como estavam antes do primeiro envio (backup mais antigo de cada um).
 
     Cada envio guarda em .history/data/<data-hora> o arquivo do jogo de antes de aplicar as
@@ -240,19 +340,17 @@ def history_baseline(project_root: Path, language: str | None = None) -> dict[st
     sido desfeita no meio do caminho. Com `language`, pula backups de outro idioma: o
     launcher troca todos os textos ao mudar o idioma, e comparar com eles marcaria tudo.
     """
-    folder = project_root / ".history" / "data"
     baseline: dict[str, TextFile] = {}
-    if not folder.is_dir():
-        return baseline
-    for snapshot in sorted(path for path in folder.iterdir() if path.is_dir()):
-        for candidate in snapshot.glob("*.ini"):
+    for snapshot in _history_snapshots(project_root):
+        candidates = sorted(snapshot.glob("*.ini"), key=lambda path: (path.name != "T_TextIndex.ini", path.name))
+        if language:
+            detected = _snapshot_language(snapshot, candidates)
+            if detected != language and (detected is not None or not allow_unknown):
+                continue
+        for candidate in candidates:
             if candidate.name in baseline:
                 continue
-            text_file = TextFile.load(candidate)
-            detected = detect_language(text_file) if language else None
-            if language and detected and detected != language:
-                continue
-            baseline[candidate.name] = text_file
+            baseline[candidate.name] = TextFile.load(candidate)
     return baseline
 
 
@@ -315,6 +413,7 @@ def plan_text_import(
     depois continuam com o texto oficial. Texto igual ao do jogo não gera edição.
     """
     result = TextImport()
+    language = current_language(game_dir)
     folder = import_source_folder(source)
     for path in sorted(folder.glob("*.ini")):
         if path.name.count(".") != 1:
@@ -326,16 +425,14 @@ def plan_text_import(
         game_file = TextFile.load(game_path)
         imported = _load_external(path)
         # Arquivos do jogo misturam CRLF e LF (T_Npc quebra o nome em LF); segue o do registro.
-        crlf = game_file.text.count("\r\n")
-        file_newline = "\r\n" if crlf * 2 >= game_file.text.count("\n") else "\n"
-        current = edits.get(path.name, {})
+        default_newline = file_newline(game_file)
+        current = {record_id: edit for record_id, edit in edits.get(path.name, {}).items() if edit.language == language}
         for record_id, record in imported.by_id.items():
             game_record = game_file.by_id.get(record_id)
             if game_record is None:
                 result.missing_ids += 1
                 continue
-            game_text = "|".join(game_record.fields)
-            newline = "\r\n" if "\r\n" in game_text else "\n" if "\n" in game_text else file_newline
+            newline = record_newline(game_record, default_newline)
             fields = [value.replace("\r\n", "\n").replace("\n", newline) for value in record.fields]
             try:
                 for value in fields:
@@ -354,7 +451,7 @@ def plan_text_import(
             original = list(existing.original) if existing is not None and existing.original else list(game_record.fields)
             if existing is not None:
                 result.replaced += 1
-            result.edits.setdefault(path.name, {})[record_id] = TextEdit(fields, original)
+            result.edits.setdefault(path.name, {})[record_id] = TextEdit(fields, original, language)
     return result
 
 
@@ -366,7 +463,9 @@ def patched_files(game_dir: Path, edits: dict[str, dict[str, TextEdit]]) -> tupl
     """
     result: dict[str, tuple[bytes, bytes]] = {}
     warnings: list[str] = []
+    language = current_language(game_dir)
     for name, records in edits.items():
+        records = {record_id: edit for record_id, edit in records.items() if edit.language == language}
         if not records:
             continue
         path = game_dir / TRANSLATE_DIR / name
@@ -387,11 +486,13 @@ def publish_edits(
     """Grava as edições nos arquivos do jogo. Devolve (arquivos alterados, avisos)."""
     changed = 0
     files, warnings = patched_files(game_dir, edits)
+    if backup_dir is not None and any(content != current for content, current in files.values()):
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        (backup_dir / _HISTORY_LANGUAGE).write_text(current_language(game_dir), encoding="utf-8")
     for name, (content, current) in files.items():
         if content == current:
             continue
         if backup_dir is not None:
-            backup_dir.mkdir(parents=True, exist_ok=True)
             (backup_dir / name).write_bytes(current)
         (game_dir / TRANSLATE_DIR / name).write_bytes(content)
         changed += 1

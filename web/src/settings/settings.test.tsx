@@ -1,7 +1,7 @@
 // Configurações, atualizador e avisos do manifesto sem janela: a ponte (settingsApi) é falsa.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ManifestNotices, SettingsState, UpdateCheck } from './settingsApi'
+import type { AgentControlState, ManifestNotices, SettingsState, UpdateCheck } from './settingsApi'
 
 const fake = vi.hoisted(() => ({
   state: vi.fn(),
@@ -15,6 +15,8 @@ const fake = vi.hoisted(() => ({
   updateInstall: vi.fn(),
   manifestNotices: vi.fn(),
   manifestMarkSeen: vi.fn(),
+  agentState: vi.fn(),
+  agentSet: vi.fn(),
 }))
 const shellApi = vi.hoisted(() => ({ setLanguage: vi.fn(), openUrl: vi.fn(), openLoose: vi.fn(), shellState: vi.fn() }))
 const canvas = vi.hoisted(() => ({ applyCanvasPreference: vi.fn() }))
@@ -53,6 +55,7 @@ const baseState: SettingsState = {
     game_dir: '',
     game_resolution: 'game',
     background_mode: 'builtin',
+    catalog_preview: false,
   },
   game_dir_valid: false,
   game_dir_default: 'C:\\Jogo',
@@ -68,6 +71,7 @@ const shell = {
 }
 
 let current: SettingsState
+let agent: AgentControlState
 
 beforeEach(() => {
   resetDialogs()
@@ -76,6 +80,12 @@ beforeEach(() => {
   canvas.applyCanvasPreference.mockReset()
   current = structuredClone(baseState)
   fake.state.mockImplementation(async () => current)
+  agent = {
+    enabled: false, running: false, error: null,
+    config: { command: 'C:\App\GF-UI-Editor.exe', args: ['--mcp'], json: '{"mcpServers": {}}', claude: 'claude mcp add x', codex: '[mcp_servers.x]' },
+  }
+  fake.agentState.mockImplementation(async () => agent)
+  fake.agentSet.mockImplementation(async (enabled: boolean) => (agent = { ...agent, enabled, running: enabled }))
   fake.set.mockImplementation(async (name: keyof SettingsState['values'], value: never) => {
     current = { ...current, values: { ...current.values, [name]: value } }
     return current
@@ -125,6 +135,38 @@ describe('tela de Configurações', () => {
       await waitFor(() => expect(screen.getByTestId(`settings-${section}`)).toBeTruthy())
       expect(within(screen.getByTestId(`settings-${section}`)).getAllByText(text).length).toBeGreaterThan(0)
     }
+  })
+
+  it('recursos em teste: a prévia do catálogo grava a preferência e relê a visibilidade', async () => {
+    const { call } = await import('../bridge')
+    const { useCatalog } = await import('../catalog')
+    vi.mocked(call).mockImplementation(async (name: string) => (name === 'catalog_visibility' ? { visible: true, remote: false, blocked: false, preview: true } : undefined) as never)
+    useCatalog.setState({ visible: false })
+    renderSettings('updates')
+    await waitFor(() => expect(screen.getByTestId('settings-catalog-preview')).toBeTruthy())
+    expect(toggle('catalog_preview').getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(toggle('catalog_preview'))
+    await waitFor(() => expect(fake.set).toHaveBeenCalledWith('catalog_preview', true))
+    await waitFor(() => expect(useCatalog.getState().visible).toBe(true))
+    expect(call).toHaveBeenCalledWith('catalog_visibility')
+    vi.mocked(call).mockReset()
+    vi.mocked(call).mockImplementation(async () => undefined as never)
+  })
+
+  it('controle por agentes: liga pela ponte e copia a configuração do MCP', async () => {
+    const writeText = vi.fn(async () => undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    renderSettings('editor')
+    await waitFor(() => expect(toggle('agent_control')).toBeTruthy())
+    expect(toggle('agent_control').getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(toggle('agent_control'))
+    await waitFor(() => expect(fake.agentSet).toHaveBeenCalledWith(true))
+    await waitFor(() => expect(toggle('agent_control').getAttribute('aria-checked')).toBe('true'))
+    expect(screen.getByTestId('settings-agent-control').textContent).toContain('F5')
+    fireEvent.click(screen.getByTestId('settings-agent-copy-claude'))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('claude mcp add x'))
+    fireEvent.click(screen.getByTestId('settings-agent-copy-codex'))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('[mcp_servers.x]'))
   })
 
   it('switch grava a preferência pela ponte', async () => {

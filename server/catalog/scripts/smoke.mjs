@@ -1,0 +1,114 @@
+// Teste de ponta a ponta contra o Worker local (wrangler dev) ou outro, sem Discord:
+//   node scripts/smoke.mjs http://127.0.0.1:8787 <token_autor> <token_moderador> <token_outro>
+// Os tokens vêm de scripts/seed-local.mjs (só banco local).
+import { createHash, randomUUID } from "node:crypto";
+
+const [base, author, moderator, other] = process.argv.slice(2);
+const install = randomUUID();
+let failures = 0;
+
+function sha(buf) { return createHash("sha256").update(buf).digest("hex"); }
+async function call(method, path, { token, body, headers = {}, raw } = {}) {
+  const res = await fetch(base + path, {
+    method,
+    headers: { "x-install-id": install, ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { "content-type": "application/json" } : {}), ...headers },
+    body: raw ?? (body ? JSON.stringify(body) : undefined),
+    redirect: "manual",
+  });
+  const type = res.headers.get("content-type") || "";
+  return { status: res.status, data: type.includes("json") ? await res.json() : await res.arrayBuffer(), headers: res.headers };
+}
+function check(name, ok, extra = "") {
+  console.log(`${ok ? "ok  " : "FAIL"} ${name}${extra ? " — " + extra : ""}`);
+  if (!ok) failures++;
+}
+
+const zip = Buffer.from("PK\u0003\u0004 fake zip for smoke test " + Date.now());
+const cover = Buffer.from("RIFF0000WEBPVP8 fake cover");
+const manifest = {
+  format: 1, name: "Teste Smoke", type: "ui", version: "1.0.0", summary: "Pacote de teste do smoke.", description: "", language: null,
+  based_on: null, allows_derivatives: true, game: { ui_list_crc: "ABCDEF01", texts_list_crc: "12345678" },
+  samples: [{ file: "T_Enchant.ini", id: "15270", before: "Antes", after: "Depois" }],
+  files: [{ path: "manifest.json", sha256: "0".repeat(64), size: 10 }, { path: "ui/BasicChar.xml", sha256: "a".repeat(64), size: 100 }],
+};
+
+check("health", (await call("GET", "/v1/health")).status === 200);
+check("sem login não envia", (await call("POST", "/v1/submissions", { body: { manifest } })).status === 401);
+check("caminho malicioso recusado", (await call("POST", "/v1/submissions", { token: author, body: { terms_accepted: true, manifest: { ...manifest, files: [{ path: "ui/../x.dll", sha256: "a".repeat(64), size: 1 }] } } })).status === 400);
+check("nome reservado recusado", (await call("POST", "/v1/submissions", { token: author, body: { terms_accepted: true, manifest: { ...manifest, name: "UI Oficial" } } })).status === 400);
+
+check("pacote de ícones com XML recusado", (await call("POST", "/v1/submissions", { token: author, body: { terms_accepted: true, manifest: { ...manifest, type: "icons" } } })).status === 400);
+check("ícone fora de pacote de ícones recusado", (await call("POST", "/v1/submissions", { token: author, body: { terms_accepted: true, manifest: { ...manifest, files: [{ path: "ui/skillicon/E00001.dds", sha256: "c".repeat(64), size: 4224 }] } } })).status === 400);
+check("sem aceitar os termos recusado", (await call("POST", "/v1/submissions", { token: author, body: { manifest, package_id: null } })).status === 400);
+// Formato do editor: manifesto espalhado no corpo + "upload" com tamanho/sha256.
+const created = await call("POST", "/v1/submissions", { token: author, body: {
+  ...manifest, package_id: null, terms_accepted: true,
+  upload: { package: { size: zip.length, sha256: sha(zip) }, cover: { size: cover.length, sha256: sha(cover), type: "image/webp" }, screenshots: [] },
+} });
+check("cria submissão", created.status === 201, JSON.stringify(created.data).slice(0, 200));
+const { submission_id: sub, package_id: pkg, uploads } = created.data;
+const rel = (u) => u.replace(/^https?:\/\/[^/]+/, "");
+
+check("upload com hash errado recusado", (await call("PUT", rel(uploads.package.url), { raw: zip, headers: { "x-content-sha256": "b".repeat(64), "content-type": "application/zip" } })).status === 400);
+check("link traz o sha256 esperado", uploads.package.headers["X-Content-SHA256"] === sha(zip));
+check("upload do pacote (só com os headers do link)", (await call("PUT", rel(uploads.package.url), { raw: zip, headers: { ...uploads.package.headers, "content-type": "application/zip" } })).status === 200);
+check("upload repetido recusado", (await call("PUT", rel(uploads.package.url), { raw: zip, headers: { "x-content-sha256": sha(zip) } })).status === 409);
+check("link adulterado recusado", (await call("PUT", rel(uploads.cover.url).replace(/t=[^&]+/, "t=xxxx"), { raw: cover, headers: { "x-content-sha256": sha(cover) } })).status === 403);
+check("concluir sem capa recusado", (await call("POST", `/v1/submissions/${sub}/complete`, { token: author })).status === 409);
+check("upload da capa", (await call("PUT", rel(uploads.cover.url), { raw: cover, headers: { "x-content-sha256": sha(cover) } })).status === 200);
+check("outro usuário não conclui", (await call("POST", `/v1/submissions/${sub}/complete`, { token: other })).status === 404);
+check("concluir", (await call("POST", `/v1/submissions/${sub}/complete`, { token: author })).data.status === "queued");
+
+check("na fila não aparece no catálogo", !(await call("GET", "/v1/packages")).data.items.some((p) => p.id === pkg));
+check("capa da fila não é pública", (await call("GET", `/v1/files/pkg/${pkg}/${sub}/cover.webp`)).status === 404);
+check("usuário comum não modera", (await call("GET", "/v1/mod/queue", { token: other })).status === 403);
+const queue = await call("GET", "/v1/mod/queue", { token: moderator });
+check("moderador vê a fila", queue.data.items?.some((i) => i.id === sub));
+const detail = await call("GET", `/v1/mod/submissions/${sub}`, { token: moderator });
+check("moderador baixa pelo link assinado", (await call("GET", rel(detail.data.links.package))).status === 200);
+check("aprovar", (await call("POST", `/v1/mod/submissions/${sub}/approve`, { token: moderator, body: { badges: ["approved"] } })).status === 200);
+
+// Variante em inglês do mesmo pacote (família).
+const textsZip = Buffer.from("PK fake texts en " + Date.now());
+const variantManifest = { ...manifest, type: "ui", language: "en", name: "Teste Smoke EN" };
+const v = await call("POST", "/v1/submissions", { token: author, body: { ...variantManifest, package_id: null, variant_of: pkg, terms_accepted: true,
+  upload: { package: { size: textsZip.length, sha256: sha(textsZip) }, cover: { size: cover.length, sha256: sha(cover), type: "image/webp" }, screenshots: [] } } });
+check("cria variante", v.status === 201, JSON.stringify(v.data).slice(0, 160));
+await call("PUT", rel(v.data.uploads.package.url), { raw: textsZip, headers: { ...v.data.uploads.package.headers } });
+await call("PUT", rel(v.data.uploads.cover.url), { raw: cover, headers: { ...v.data.uploads.cover.headers } });
+await call("POST", `/v1/submissions/${v.data.submission_id}/complete`, { token: author });
+await call("POST", `/v1/mod/submissions/${v.data.submission_id}/approve`, { token: moderator, body: { badges: ["approved"] } });
+check("variante repetida no mesmo idioma recusada", (await call("POST", "/v1/submissions", { token: author, body: { ...variantManifest, package_id: null, variant_of: pkg, terms_accepted: true } })).status === 409);
+const plain = (await call("GET", "/v1/packages")).data.items.filter((p) => p.family === pkg);
+check("sem idioma: uma linha por família", plain.length === 1 && plain[0].id === pkg && plain[0].variant_count === 2);
+const en = (await call("GET", "/v1/packages?lang=en")).data.items.filter((p) => p.family === pkg);
+check("lang=en mostra a variante em inglês", en.length === 1 && en[0].id === v.data.package_id);
+const es = (await call("GET", "/v1/packages?lang=es")).data.items.filter((p) => p.family === pkg);
+check("lang sem variante mostra o principal", es.length === 1 && es[0].id === pkg);
+check("detalhe lista as variantes", (await call("GET", `/v1/packages/${pkg}`)).data.variants?.length === 2);
+const list = await call("GET", "/v1/packages?sort=trending");
+check("aprovado aparece", list.data.items.some((p) => p.id === pkg));
+const pd = await call("GET", `/v1/packages/${pkg}`);
+check("detalhe", pd.status === 200 && pd.data.text_samples?.[0]?.after === "Depois" && pd.data.download.sha256 === sha(zip), JSON.stringify(pd.data.changes));
+check("capa pública", (await call("GET", `/v1/files/pkg/${pkg}/${sub}/cover.webp`)).status === 200);
+check("autor não curte o próprio", (await call("POST", `/v1/packages/${pkg}/like`, { token: author })).status === 403);
+check("curtir sem instalar recusado", (await call("POST", `/v1/packages/${pkg}/like`, { token: other })).status === 403);
+const dl = await call("GET", `/v1/packages/${pkg}/download`);
+check("download confere hash", dl.status === 200 && sha(Buffer.from(dl.data)) === sha(zip));
+const liked = (await call("POST", `/v1/packages/${pkg}/like`, { token: other })).data;
+check("curtir depois de instalar", liked.likes === 1 && liked.liked_by_me === true);
+check("me/packages traz submission_id", (await call("GET", "/v1/me/packages", { token: author })).data.items?.some((i) => i.submission_id === sub));
+check("conta 1 download", (await call("GET", `/v1/packages/${pkg}`)).data.stats.downloads === 1);
+const up = await call("POST", "/v1/updates", { body: { installed: [{ id: pkg, version: "0.9.0" }, { id: "pkg_naoexiste", version: "1.0.0" }] } });
+check("updates", up.data.updates?.[0]?.version === "1.0.0" && up.data.removed?.includes("pkg_naoexiste"));
+check("denúncia imprópria esconde", (await call("POST", `/v1/packages/${pkg}/report`, { token: other, body: { category: "inappropriate", text: "teste" } })).status === 200
+  && (await call("GET", `/v1/packages/${pkg}`)).status === 404);
+check("moderador devolve", (await call("POST", `/v1/mod/packages/${pkg}/unhide`, { token: moderator })).status === 200
+  && (await call("GET", `/v1/packages/${pkg}`)).status === 200);
+check("remover", (await call("POST", `/v1/mod/packages/${pkg}/remove`, { token: moderator })).status === 200
+  && (await call("GET", `/v1/packages/${pkg}`)).status === 404);
+const up2 = await call("POST", "/v1/updates", { body: { installed: [{ id: pkg, version: "1.0.0" }] } });
+check("removido avisado em updates", up2.data.removed?.includes(pkg));
+
+console.log(failures ? `\n${failures} falha(s)` : "\ntudo ok");
+process.exit(failures ? 1 : 0);

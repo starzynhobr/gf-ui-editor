@@ -16,7 +16,7 @@ const ROW_HEIGHT = 26
 
 export function summaryText(results: TextResults | null): string {
   if (!results) return ''
-  const { summary, values, updates } = results
+  const { summary, values, updates, other_language_count: otherCount } = results
   let text =
     summary === 'no_game'
       ? t('Defina a pasta do jogo no projeto para ver os textos.')
@@ -30,6 +30,7 @@ export function summaryText(results: TextResults | null): string {
               ? t('{total} resultados; mostrando os primeiros {shown}.', { total: values.total ?? 0, shown: values.shown ?? 0 })
               : t('{total} resultado(s).', { total: values.total ?? 0 })
   if (updates) text += ' ' + t('⚠ {count} mudou(aram) no jogo depois da edição: confira antes de enviar.', { count: updates })
+  if (otherCount) text += ' ' + t('Edições guardadas em outros idiomas: {count}.', { count: otherCount })
   return text
 }
 
@@ -93,6 +94,11 @@ export default function TextsPage() {
   // Índice pronto: a busca fica completa e rápida (só refaz se há texto buscado).
   useEffect(() => on('texts_index_ready', () => current.current.query.trim() && void refresh()), [refresh])
   useEffect(() => on('text_edits_changed', () => void refresh()), [refresh])
+  useEffect(() => {
+    const onFocus = () => void refresh()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [refresh])
 
   const rows = results?.rows ?? []
   const virtualizer = useVirtualizer({ count: rows.length, getScrollElement: () => parent.current, estimateSize: () => ROW_HEIGHT, overscan: 12 })
@@ -138,7 +144,12 @@ export default function TextsPage() {
       ],
     })
     if (choice !== 'yes') return
-    await textsApi.applyImport()
+    const imported = await textsApi.applyImport()
+    if (typeof imported !== 'number') {
+      await message('warning', t('Importar textos'), t('O idioma do jogo mudou. Faça a importação novamente.'))
+      await refresh()
+      return
+    }
     setQuery('')
     current.current = { query: '', editedOnly }
     await refresh()

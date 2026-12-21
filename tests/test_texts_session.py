@@ -70,6 +70,35 @@ def test_validate_rejects_pipe_and_unsupported_characters() -> None:
     assert texts_session.validate(["魔法"], "cp1252") == "encoding"
 
 
+def test_import_and_save_use_current_language_without_overwriting_the_same_id(tmp_path: Path) -> None:
+    name = "T_Item.ini"
+    game = _game(tmp_path, name, ITEMS.encode("cp1252"))
+    launcher = game / "Launcher.ini"
+    launcher.write_text("[Config]\nLanguage=pt\n")
+    project, source = tmp_path / "project", tmp_path / "import"
+    source.mkdir()
+    (source / name).write_bytes(b"539|Bright Rune|A rune.|\r\n")
+    session = texts_session.TextsSession()
+    session.set_context(game, project)
+    opened = session.open_record(name, "539")
+    session.save_record(opened, ["Runa Brilhante", "Uma runa."])
+
+    _game(tmp_path, name, b"539|Rune|A rune.|\r\n")
+    launcher.write_text("[Config]\nLanguage=en\n")
+    assert not session.results("brilhante", False).rows
+    assert not session.results("", True).rows
+    assert session.other_language_count() == 1
+    with pytest.raises(texts_session.LanguageChanged):
+        session.save_record(opened, ["Edição atrasada"])
+    plan = session.plan_import(source)
+    assert plan.count == 1 and plan.replaced == 0
+    session.apply_import(plan)
+    assert text_data.load_edits(project, "en")[name]["539"] == TextEdit(["Bright Rune", "A rune."], ["Rune", "A rune."], "en")
+    assert text_data.load_edits(project, "pt")[name]["539"].fields == ["Runa Brilhante", "Uma runa."]
+    [row] = session.results("", True).rows
+    assert row.fields == ["Bright Rune", "A rune."] and row.state == "edited"
+
+
 def test_states_updated_and_changed_in_game(tmp_path: Path) -> None:
     game = _game(tmp_path, "T_Item.ini", b"538|Pedra Velha|x|\r\n539|Runa Antiga|Uma runa.|\r\n540|Osso|y|\r\n")
     project = tmp_path / "project"
@@ -197,5 +226,5 @@ def test_bridge_reports_the_index_and_follows_the_open_project(api: Api, tmp_pat
     assert ("texts_index_ready", None) in api.events and api.texts_state()["index_ready"]
     api.go_home()
     api._project = None
-    assert api.texts_state() == {"available": False, "can_import": False, "index_ready": False}
+    assert api.texts_state() == {"available": False, "can_import": False, "index_ready": False, "other_language_count": 0}
     assert api.texts_search("x", False)["summary"] == "no_game"

@@ -33,6 +33,7 @@ FLAGS = (
     "offer_project_on_open",
     "canvas_saved_positions",
     "canvas_character",
+    "catalog_preview",
 )
 CHOICES: dict[str, tuple[str, ...]] = {
     "language": UI_LANGUAGES,

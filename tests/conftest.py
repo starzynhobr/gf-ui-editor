@@ -78,3 +78,12 @@ def pytest_unconfigure(config):
     application.processEvents()
     QThreadPool.globalInstance().waitForDone(5000)
     application.processEvents()
+
+
+@pytest.fixture(autouse=True)
+def _no_real_credential_vault(monkeypatch):
+    """A sessão do catálogo nunca vai para o cofre do Windows de quem roda os testes."""
+    from gf_ui_editor import credentials
+
+    monkeypatch.setattr(credentials, "_default", credentials._FallbackStore(None))
+    monkeypatch.delenv("GF_UI_CATALOG_URL", raising=False)

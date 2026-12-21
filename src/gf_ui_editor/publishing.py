@@ -59,7 +59,8 @@ def publish_texts(project: "Project", texts_disabled: bool, now: datetime | None
 
     Erros de disco (OSError) sobem para quem chamou, como os de ``Project.publish``.
     """
-    edits = text_data.load_edits(project.root)
+    language = text_data.current_language(project.game_dir)
+    edits = text_data.load_edits(project.root, language)
     blocked = bool(edits) and texts_disabled
     if blocked:
         edits = {}  # textos desligados pelo manifesto: a UI segue sendo enviada
@@ -74,9 +75,25 @@ def publish_texts(project: "Project", texts_disabled: bool, now: datetime | None
         name: {record_id: edit for record_id, edit in records.items() if edit.fields != edit.original}
         for name, records in edits.items()
     }
-    if kept != edits:
-        text_data.save_edits(project.root, kept)
+    if kept != edits and text_data.current_language(project.game_dir) == language:
+        text_data.save_edits(project.root, kept, language=language)
+    if not blocked:
+        changed += _reapply_text_kits(project.game_dir, edits)
     return TextsOutcome(changed, warnings, blocked)
+
+
+def _reapply_text_kits(game_dir, edits: dict) -> int:
+    """Kits de textos do catálogo que uma atualização do jogo desfez voltam no F5.
+
+    O texto do projeto vence nos registros que ele também edita. Falhar aqui não impede o envio.
+    """
+    try:
+        from . import catalog_texts
+
+        skip = {(name, record_id) for name, records in edits.items() for record_id in records}
+        return 1 if catalog_texts.reapply(game_dir, skip=skip) else 0
+    except Exception:  # noqa: BLE001 - os kits são extra; o envio do projeto segue
+        return 0
 
 
 def publish_project(

@@ -335,7 +335,7 @@ def test_disabled_features_reach_the_web_tools(monkeypatch) -> None:
     assert api._manifest.is_disabled(remote_manifest.PUBLISH_TEXTS)
     project = type("P", (), {"game_dir": Path("."), "root": Path("missing-root")})()
     api._project = project
-    monkeypatch.setattr("gf_ui_editor.text_data.load_edits", lambda root: {})
+    monkeypatch.setattr("gf_ui_editor.text_data.load_edits", lambda root, language=None: {})
     assert api.texts_export_info()["disabled"] is True
 
 

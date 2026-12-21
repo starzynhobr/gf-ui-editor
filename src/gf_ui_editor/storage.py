@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -26,7 +26,38 @@ PROJECT_DB = "project.db"
 SHARED_DB = "gf-ui-editor.db"
 TEXT_INDEX_DB = "text-index.db"
 
-PROJECT_MIGRATIONS: Sequence[str] = (
+Migration = str | Callable[[sqlite3.Connection, Path], None]
+
+
+def _migrate_text_languages(connection: sqlite3.Connection, path: Path) -> None:
+    from . import text_data
+
+    language = "pt"
+    if connection.execute("SELECT 1 FROM text_edits LIMIT 1").fetchone():
+        row = connection.execute("SELECT value FROM settings WHERE key = 'game_dir'").fetchone()
+        directory = json.loads(row[0]) if row else None
+        texts = [value for (encoded,) in connection.execute("SELECT fields FROM text_edits") for value in json.loads(encoded)]
+        language = text_data.legacy_edits_language(path.parent, Path(directory) if directory else None, texts)
+    _run_script(connection, """
+        ALTER TABLE text_edits RENAME TO text_edits_v1;
+        CREATE TABLE text_edits (
+            file TEXT NOT NULL,
+            record_id TEXT NOT NULL,
+            fields TEXT NOT NULL,
+            original TEXT NOT NULL,
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            language TEXT NOT NULL DEFAULT 'pt' CHECK (language IN ('pt', 'en', 'es', 'fr')),
+            PRIMARY KEY (file, record_id, language)
+        );
+    """)
+    connection.execute(
+        "INSERT INTO text_edits (file, record_id, fields, original, updated_at, language) "
+        "SELECT file, record_id, fields, original, updated_at, ? FROM text_edits_v1", (language,)
+    )
+    connection.execute("DROP TABLE text_edits_v1")
+
+
+PROJECT_MIGRATIONS: Sequence[Migration] = (
     # 1: tudo o que ficava em project.json, .hash-cache.json e data/text-edits.json.
     """
     CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -45,6 +76,8 @@ PROJECT_MIGRATIONS: Sequence[str] = (
         PRIMARY KEY (file, record_id)
     );
     """,
+    # 2: o mesmo registro pode ter uma edição por idioma.
+    _migrate_text_languages,
 )
 
 SHARED_MIGRATIONS: Sequence[str] = (
@@ -96,7 +129,7 @@ _lock = threading.RLock()
 class Database:
     """Conexão SQLite com migrações. Segura para a thread de comparação em segundo plano."""
 
-    def __init__(self, path: Path, migrations: Sequence[str]):
+    def __init__(self, path: Path, migrations: Sequence[Migration]):
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
         self._connection = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
@@ -121,13 +154,18 @@ class Database:
         except (OSError, sqlite3.Error):
             pass
 
-    def _migrate(self, migrations: Sequence[str]) -> None:
-        with _lock:
-            version = self._connection.execute("PRAGMA user_version").fetchone()[0]
-            for number, script in enumerate(migrations[version:], version + 1):
-                with self.transaction() as connection:
-                    _run_script(connection, script)
-                    connection.execute(f"PRAGMA user_version = {number}")
+    def _migrate(self, migrations: Sequence[Migration]) -> None:
+        version = self.query("PRAGMA user_version")[0][0]
+        for number, migration in enumerate(migrations[version:], version + 1):
+            with self.transaction() as connection:
+                version = connection.execute("PRAGMA user_version").fetchone()[0]
+                if version >= number:
+                    continue
+                if isinstance(migration, str):
+                    _run_script(connection, migration)
+                else:
+                    migration(connection, self.path)
+                connection.execute(f"PRAGMA user_version = {number}")
 
     @contextmanager
     def transaction(self):
@@ -159,7 +197,7 @@ def _run_script(connection: sqlite3.Connection, script: str) -> None:
 _open: dict[str, Database] = {}
 
 
-def _database(path: Path, migrations: Sequence[str]) -> Database:
+def _database(path: Path, migrations: Sequence[Migration]) -> Database:
     key = str(path.resolve())
     with _lock:
         database = _open.get(key)
@@ -263,6 +301,8 @@ def peek_project(root: Path) -> tuple[str | None, int | None]:
 
 def peek_preview_context(root: Path, relative: str) -> tuple[Path | None, str, dict[int, str]]:
     """Game directory, root mode and edited labels for a read-only preview."""
+    from . import text_data
+
     connection = _read_only(root)
     if connection is None:
         return None, "auto", {}
@@ -270,16 +310,28 @@ def peek_preview_context(root: Path, relative: str) -> tuple[Path | None, str, d
         connection.execute("BEGIN")
         directory = connection.execute("SELECT value FROM settings WHERE key = 'game_dir'").fetchone()
         mode = connection.execute("SELECT mode FROM root_modes WHERE path = ?", (relative,)).fetchone()
-        rows = connection.execute("SELECT record_id, fields FROM text_edits WHERE file = 'T_TextIndex.ini'").fetchall()
+        directory = json.loads(directory[0]) if directory else None
+        game_dir = Path(directory) if directory else None
+        language = text_data.current_language(game_dir)
+        if connection.execute("PRAGMA user_version").fetchone()[0] >= 2:
+            rows = connection.execute(
+                "SELECT record_id, fields FROM text_edits WHERE file = 'T_TextIndex.ini' AND language = ?",
+                (language,),
+            ).fetchall()
+        else:
+            legacy = connection.execute("SELECT fields FROM text_edits").fetchall()
+            texts = [value for (encoded,) in legacy for value in json.loads(encoded)]
+            rows = connection.execute("SELECT record_id, fields FROM text_edits WHERE file = 'T_TextIndex.ini'").fetchall()
+            if language != text_data.legacy_edits_language(root, game_dir, texts):
+                rows = []
     finally:
         connection.close()
-    game_dir = json.loads(directory[0]) if directory else None
     overrides = {}
     for record_id, encoded in rows:
         fields = json.loads(encoded)
         if record_id.isdigit() and fields:
             overrides[int(record_id)] = fields[0]
-    return Path(game_dir) if game_dir else None, mode[0] if mode else "auto", overrides
+    return game_dir, mode[0] if mode else "auto", overrides
 
 
 # ---- projeto ------------------------------------------------------------------
@@ -301,6 +353,14 @@ class ProjectStore:
             connection.execute("DELETE FROM reference_layers")
             connection.executemany(
                 "INSERT INTO reference_layers (position, path) VALUES (?, ?)", list(enumerate(layers))
+            )
+
+    def save_settings_values(self, values: dict[str, object]) -> None:
+        """Grava só estas chaves (as outras configurações ficam como estão)."""
+        with self.db.transaction() as connection:
+            connection.executemany(
+                "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                [(key, json.dumps(value, ensure_ascii=False)) for key, value in values.items()],
             )
 
     def root_modes(self) -> dict[str, str]:
@@ -333,34 +393,48 @@ class ProjectStore:
             )
             connection.executemany("DELETE FROM file_hashes WHERE path = ?", [(path,) for path in removed])
 
-    def text_edits(self) -> dict[str, dict[str, tuple[list[str], list[str]]]]:
+    def text_edit_counts(self) -> dict[str, int]:
+        return dict(self.db.query("SELECT language, COUNT(*) FROM text_edits GROUP BY language"))
+
+    def text_edits(self, language: str = "pt") -> dict[str, dict[str, tuple[list[str], list[str]]]]:
         edits: dict[str, dict[str, tuple[list[str], list[str]]]] = {}
         for file, record_id, fields, original in self.db.query(
-            "SELECT file, record_id, fields, original FROM text_edits ORDER BY file, record_id"
+            "SELECT file, record_id, fields, original FROM text_edits WHERE language = ? ORDER BY file, record_id",
+            (language,),
         ):
             edits.setdefault(file, {})[record_id] = (json.loads(fields), json.loads(original))
         return edits
 
-    def replace_text_edits(self, edits: dict[str, dict[str, tuple[list[str], list[str]]]]) -> None:
+    def replace_text_edits(
+        self, edits: dict[str, dict[str, tuple[list[str], list[str]]]], language: str = "pt",
+    ) -> None:
+        self.replace_text_edits_by_language({language: edits})
+
+    def replace_text_edits_by_language(
+        self, groups: dict[str, dict[str, dict[str, tuple[list[str], list[str]]]]],
+    ) -> None:
         with self.db.transaction() as connection:
+            placeholders = ", ".join("?" for _ in groups)
             existing = {
-                (file, record_id): (fields, original)
-                for file, record_id, fields, original in connection.execute(
-                    "SELECT file, record_id, fields, original FROM text_edits"
+                (file, record_id, language): (fields, original)
+                for file, record_id, language, fields, original in connection.execute(
+                    f"SELECT file, record_id, language, fields, original FROM text_edits WHERE language IN ({placeholders})",
+                    tuple(groups),
                 )
             }
             wanted = {
-                (file, record_id): (json.dumps(fields, ensure_ascii=False), json.dumps(original, ensure_ascii=False))
-                for file, records in edits.items()
+                (file, record_id, language): (json.dumps(fields, ensure_ascii=False), json.dumps(original, ensure_ascii=False))
+                for language, edits in groups.items() for file, records in edits.items()
                 for record_id, (fields, original) in records.items()
             }
             connection.executemany(
-                "DELETE FROM text_edits WHERE file = ? AND record_id = ?", [key for key in existing if key not in wanted]
+                "DELETE FROM text_edits WHERE file = ? AND record_id = ? AND language = ?",
+                [key for key in existing if key not in wanted],
             )
             # Só as edições novas ou alteradas ganham uma nova data em updated_at.
             connection.executemany(
-                "INSERT INTO text_edits (file, record_id, fields, original) VALUES (?, ?, ?, ?) "
-                "ON CONFLICT(file, record_id) DO UPDATE SET fields = excluded.fields, original = excluded.original, "
+                "INSERT INTO text_edits (file, record_id, language, fields, original) VALUES (?, ?, ?, ?, ?) "
+                "ON CONFLICT(file, record_id, language) DO UPDATE SET fields = excluded.fields, original = excluded.original, "
                 "updated_at = datetime('now')",
                 [(*key, *value) for key, value in wanted.items() if existing.get(key) != value],
             )
@@ -396,11 +470,17 @@ def migrate_project_json(root: Path) -> bool:
             pass  # cache: se estiver estragado, os hashes são recalculados
     edits_file = root / "data" / "text-edits.json"
     if edits_file.is_file():
+        from . import text_data
+
         edits = json.loads(edits_file.read_text(encoding="utf-8"))
+        directory = data.get("game_dir")
         store.replace_text_edits({
             name: {record_id: (list(entry["fields"]), list(entry.get("original", []))) for record_id, entry in records.items()}
             for name, records in edits.items()
-        })
+        }, text_data.legacy_edits_language(
+            root, Path(directory) if directory else None,
+            [value for records in edits.values() for entry in records.values() for value in entry.get("fields", [])],
+        ))
     for path in (manifest, hash_cache, edits_file):
         if path.is_file():
             path.replace(path.with_name(path.name + ".migrated"))

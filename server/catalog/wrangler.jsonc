@@ -1,0 +1,29 @@
+{
+  // Catálogo de UIs do STZ GF UI. Contrato: vault/catalogo-api.md.
+  "name": "gf-ui-catalog",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-29",
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["17 4 * * *"] },
+  "workers_dev": false,
+  "routes": [{ "pattern": "catalog.stzlabs.com", "custom_domain": true }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "gf-ui-catalog", "database_id": "c2816971-1cf3-4db4-b7be-0e197d99b599" }
+  ],
+  "r2_buckets": [
+    { "binding": "BUCKET", "bucket_name": "gf-ui-catalog" }
+  ],
+  "vars": {
+    // URL pública (usada nos links de upload/arquivos). Trocar por https://catalog.stzlabs.com quando o domínio estiver ligado.
+    "PUBLIC_URL": "https://catalog.stzlabs.com",
+    // Servidor do Discord da Violet: só membros dele enviam, curtem e denunciam.
+    "VIOLET_GUILD_ID": "1069001621486448751",
+    // IDs do Discord dos moderadores, separados por vírgula.
+    "MODERATOR_DISCORD_IDS": "110499889611280384",
+    // App do Discord "STZ GF UI" (Client ID é público; o segredo fica em DISCORD_CLIENT_SECRET).
+    "DISCORD_CLIENT_ID": "1577211331256385557",
+    // Conta do Discord precisa ter pelo menos estes dias.
+    "MIN_ACCOUNT_AGE_DAYS": "7"
+  }
+  // Segredos (wrangler secret put): DISCORD_CLIENT_SECRET, SIGNING_SECRET
+}

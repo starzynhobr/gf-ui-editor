@@ -955,6 +955,9 @@ body:has(.gf-resize.is-dragging) * {
 .gf-tooltip.is-below {
   transform: translate(-50%, 0);
 }
+.gf-tooltip.is-right {
+  transform: translate(0, -50%);
+}
 @keyframes tip-in {
   from {
     opacity: 0;

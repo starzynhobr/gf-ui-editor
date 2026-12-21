@@ -101,6 +101,7 @@ Para usar: editar o arquivo, commit e push no `main`. O GitHub pode levar ~5 min
   "schema": 1,
   "min_version": "0.6.0",
   "disabled_features": ["export_texts"],
+  "enabled_features": ["catalog"],
   "messages": [
     {
       "id": "2026-12-jogo-atualizou",
@@ -119,7 +120,8 @@ Para usar: editar o arquivo, commit e push no `main`. O GitHub pode levar ~5 min
 | Campo | Efeito |
 |---|---|
 | `min_version` | Abaixo dela, o editor pede para atualizar a cada abertura (`null` = sem mínima) |
-| `disabled_features` | Desliga funções até a correção: `export_texts` (Exportar textos), `publish_texts` (o Enviar para o jogo pula os textos e envia só a UI) |
+| `disabled_features` | Desliga funções até a correção: `export_texts` (Exportar textos), `publish_texts` (o Enviar para o jogo pula os textos e envia só a UI), `catalog` (esconde o catálogo de UIs mesmo com a prévia ligada) |
+| `enabled_features` | Liga funções dormentes (já vêm na versão, escondidas até o lançamento): `catalog` (catálogo de UIs, a partir da 0.8). Um nome nas duas listas fica desligado: `disabled_features` ganha |
 | `messages[].id` | Cada aviso aparece **uma vez** por instalação; para repetir, use um `id` novo |
 | `level` | `info` ou `warning` (ícone) |
 | `text` | Por idioma; sem o idioma da pessoa, cai em português, depois inglês |
@@ -133,6 +135,10 @@ Funções desligáveis:
 - Quem decide é só o manifesto: a pessoa não desliga nada clicando. Ao clicar numa função desligada, ela só vê o aviso.
 - Não fica gravado no PC: o manifesto é relido a cada abertura. Tirou da lista, a função volta na próxima abertura.
 - Sem internet ao abrir, o manifesto não chega e tudo fica ligado (falha aberta).
+
+Funções dormentes (`enabled_features`):
+- O contrário: a função vem na versão mas fica escondida até o manifesto listá-la. Sem internet (ou com "Verificar ao iniciar" desligado), continua escondida (falha fechada).
+- Hoje só `catalog`. A pessoa também liga a prévia em Configurações → Atualizações → Recursos em teste → "Catálogo de UIs (prévia)" (preferência `catalog_preview`, desligada por padrão); `disabled_features: ["catalog"]` ganha dela.
 
 Regras: no máximo 3 avisos por abertura; JSON inválido, sem internet ou `schema` diferente de 1 = nada acontece. Campo novo exige versão nova do app; versões antigas o ignoram. Mudança incompatível no formato → `"schema": 2` (as versões antigas passam a ignorar o arquivo inteiro).
 
