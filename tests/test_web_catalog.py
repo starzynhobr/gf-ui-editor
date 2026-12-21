@@ -355,3 +355,55 @@ def test_moderator_bridge_open_review_and_reject(env):
     assert api.catalog_mod_reject("sub_rev1", "Área não usada") == {"ok": True}
     assert fake.submissions["sub_rev1"]["status"] == "rejected"
     assert api.catalog_mod_dds("FakeSample.dds")["error"] == "no_review"
+
+
+def test_submit_from_non_open_project_selector(env, tmp_path, monkeypatch):
+    from pathlib import Path
+
+    api, fake, game = env
+    api.create_project({"name": "OutroTema", "source": str(game / "UI"), "game_dir": str(game), "light": True})
+    other_root = api._project.root
+    (other_root / "ui" / "ExtraWin.xml").write_bytes(
+        (game / "UI" / "FakeSample.xml").read_bytes()
+        if (game / "UI" / "FakeSample.xml").is_file()
+        else b'<?xml version="1.0" encoding="big5"?>\r\n<Root_Node><BaseWndProperty WindowID="1" WindowLeft="0" WindowTop="0" WindowHeight="100" WindowWidth="60"/></Root_Node>\r\n'
+    )
+    api.create_project({"name": "Aberto", "source": str(game / "UI"), "game_dir": str(game), "light": True})
+    open_root = api._project.root
+
+    listed = api.catalog_submit_projects()
+    assert [row["name"] for row in listed] == ["Aberto", "OutroTema"]
+    assert listed[0]["current"] is True and listed[1]["current"] is False
+
+    # Reading submit info for the closed project must not switch api._project.
+    info = api.catalog_submit_info(str(other_root))
+    assert info["name"] == "OutroTema"
+    assert "ExtraWin.xml" in info["xml"]
+    assert api._project.root == open_root
+
+    # Outside projects_root must be rejected.
+    outside = tmp_path / "evil"
+    outside.mkdir()
+    assert api.catalog_submit_info(str(outside)) == {"error": "project_not_found"}
+
+    # Submitting the closed project packages ExtraWin.xml without changing the open project.
+    token = "tok_sub"
+    fake.sessions[token] = fake.user
+    api._catalog().tokens.set(token)
+    monkeypatch.setattr("gf_ui_editor.catalog_submit.cover_from_png", lambda png: png)
+    captured = {}
+
+    def fake_submit(client, prepared, cover, images, **kwargs):
+        captured["xml"] = [name for name in prepared.export.ui_files if name.lower().endswith(".xml")]
+        return {"submission_id": "sub_other", "status": "queued"}
+
+    monkeypatch.setattr("gf_ui_editor.catalog_submit.submit", fake_submit)
+    res = api.catalog_submit(
+        {"name": "OutroTema", "type": "ui", "version": "1.0.0", "terms": True},
+        _cover(),
+        [],
+        str(other_root),
+    )
+    assert res["ok"] is True
+    assert "ExtraWin.xml" in captured["xml"]
+    assert api._project.root == open_root

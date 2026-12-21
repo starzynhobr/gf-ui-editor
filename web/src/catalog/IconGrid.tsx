@@ -10,15 +10,19 @@ const BATCH = 60 // ícones por chamada da ponte (o Python corta no mesmo númer
 export const DETAIL_FIRST = 24 // o detalhe mostra estes e "Ver todos"
 
 /** Carrega os pares de `names` (em lotes) de uma fonte; recarrega quando a fonte muda. */
-export function useIconPairs(names: string[], source: string | null): Record<string, IconPair> {
+export function useIconPairs(names: string[], source: string | null, projectRoot?: string | null): Record<string, IconPair> {
   const [pairs, setPairs] = useState<Record<string, IconPair>>({})
   const key = names.join('|')
   useEffect(() => {
+    setPairs({})
     if (!source || !names.length) return
     let active = true
     void (async () => {
       for (let start = 0; start < names.length && active; start += BATCH) {
-        const batch = await catalogApi.iconImages(names.slice(start, start + BATCH), source)
+        const slice = names.slice(start, start + BATCH)
+        const batch = projectRoot
+          ? await catalogApi.iconImages(slice, source, projectRoot)
+          : await catalogApi.iconImages(slice, source)
         if (!active) return
         setPairs((current) => ({ ...current, ...Object.fromEntries(batch.map((pair) => [pair.name, pair])) }))
       }
@@ -27,7 +31,7 @@ export function useIconPairs(names: string[], source: string | null): Record<str
       active = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, source])
+  }, [key, source, projectRoot])
   return pairs
 }
 

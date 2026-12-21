@@ -11,7 +11,7 @@ import { Icon } from '../ui/Icon'
 import { Select } from '../ui/Select'
 import { confirm, message } from '../ui/dialogs'
 import {
-  catalogApi, isError, type CatalogUser, type MySubmission, type PackageType, type SubmitForm, type SubmitInfo, type TextSample,
+  catalogApi, isError, type CatalogUser, type MySubmission, type PackageType, type SubmitForm, type SubmitInfo, type SubmitProjectOption, type TextSample,
 } from './catalogApi'
 import { discardDraft, editDraft, useCatalog, useSubmitDraft } from './index'
 import { errorMessage, LANGUAGE_NAMES, statusLabel, typeHelp, typeLabel } from './labels'
@@ -259,12 +259,12 @@ function SamplePicker({ info, chosen }: { info: SubmitInfo; chosen: string[] }) 
 }
 
 /** Pacote de ícones: quais aparecem na capa (até 12), cada um antes → depois. */
-function IconPicker({ info, chosen }: { info: SubmitInfo; chosen: string[] }) {
+function IconPicker({ info, chosen, projectRoot }: { info: SubmitInfo; chosen: string[]; projectRoot?: string | null }) {
   const t = useT()
   const all = info.icons ?? []
   const [limit, setLimit] = useState(ICON_PAGE)
   const shown = all.slice(0, limit)
-  const pairs = useIconPairs(shown, 'project')
+  const pairs = useIconPairs(shown, 'project', projectRoot)
   if (!all.length) return null
   return (
     <div className="gf-catalog-pick" data-testid="catalog-icon-picker">
@@ -380,35 +380,77 @@ export default function SubmitTab() {
   const t = useT()
   const state = useCatalog((store) => store.state)
   const project = useShell((store) => store.shell?.project ?? null)
-  const projectRoot = project?.root ?? null
+  const openProjectRoot = project?.root ?? null
   const draft = useSubmitDraft()
   const { info, form, shots, coverFiles, partialFiles, sampleKeys, iconKeys, cover } = draft
+  const [projects, setProjects] = useState<SubmitProjectOption[]>([])
+  const [selectedRoot, setSelectedRoot] = useState<string | null>(() => draft.root ?? openProjectRoot)
   const [zoom, setZoom] = useState<ZoomState | null>(null)
   const [infoError, setInfoError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [refresh, setRefresh] = useState(0)
   const kind = form?.type ?? null
+  const activeRoot = selectedRoot ?? openProjectRoot
+  const targetRoot = activeRoot && activeRoot !== openProjectRoot ? activeRoot : undefined
+
+  // Carrega a lista de projetos da pasta de projetos para permitir enviar sem abrir o projeto.
+  useEffect(() => {
+    if (!state?.logged_in || !catalogApi.submitProjects) return
+    let active = true
+    void catalogApi.submitProjects().then((list) => {
+      if (!active || !Array.isArray(list)) return
+      setProjects(list)
+      setSelectedRoot((current) => {
+        if (current && (list.some((item) => item.root === current) || current === openProjectRoot)) return current
+        return openProjectRoot ?? list[0]?.root ?? null
+      })
+    })
+    return () => {
+      active = false
+    }
+  }, [state?.logged_in, openProjectRoot])
+
+  // Se o projeto aberto mudar e nenhum outro estiver selecionado, acompanha.
+  useEffect(() => {
+    setSelectedRoot((current) => current ?? openProjectRoot)
+  }, [openProjectRoot])
 
   // Rascunho de outro projeto não serve: recomeça. Do mesmo projeto, fica como estava.
   useEffect(() => {
-    if (!state?.logged_in || !projectRoot) return
+    if (!state?.logged_in || !activeRoot) return
     const current = useSubmitDraft.getState()
-    if (current.root === projectRoot && current.info) return
-    if (current.root !== projectRoot) discardDraft()
+    if (current.root === activeRoot && current.info) return
+    if (current.root !== activeRoot) discardDraft()
     let active = true
-    void catalogApi.submitInfo().then((result) => {
+    void (targetRoot ? catalogApi.submitInfo(targetRoot) : catalogApi.submitInfo()).then((result) => {
       if (!active) return
       if (isError(result)) {
         setInfoError(errorMessage(result))
         return
       }
       setInfoError(null)
-      useSubmitDraft.setState({ root: projectRoot, shots: [], dirty: false, ...initialDraft(result) })
+      useSubmitDraft.setState({ root: activeRoot, shots: [], dirty: false, ...initialDraft(result) })
     })
     return () => {
       active = false
     }
-  }, [state?.logged_in, projectRoot, refresh])
+  }, [state?.logged_in, activeRoot, targetRoot, refresh])
+
+  const changeProject = async (nextRoot: string) => {
+    if (!nextRoot || nextRoot === activeRoot) return
+    if (useSubmitDraft.getState().dirty) {
+      const ok = await confirm(
+        t('Trocar de projeto?'),
+        t('Você já preencheu parte do envio atual. Trocar de projeto descarta esse rascunho.'),
+        { no: t('Continuar editando'), yes: t('Trocar') },
+      )
+      if (!ok) return
+    }
+    setError(null)
+    setInfoError(null)
+    discardDraft()
+    setSelectedRoot(nextRoot)
+  }
 
   // A capa é sempre gerada aqui, a partir do pacote (não dá para trocar por outra imagem).
   const samples = (info?.text_samples ?? []).filter((sample) => sampleKeys.includes(sampleKey(sample)))
@@ -430,12 +472,12 @@ export default function SubmitTab() {
       const job = texts
         ? renderCover([], { name, language: form.language, files: info.text_files ?? {}, samples: samples.slice(0, SAMPLES_ON_COVER) })
         : icons
-          ? catalogApi.iconImages(iconKeys, 'project').then((pairs) => {
+          ? (targetRoot ? catalogApi.iconImages(iconKeys, 'project', targetRoot) : catalogApi.iconImages(iconKeys, 'project')).then((pairs) => {
               const byName = new Map(pairs.map((pair) => [pair.name, { ...pair, skill: pair.skill ?? info.icon_skills?.[pair.name] ?? null }]))
               const ordered = iconKeys.flatMap((key) => (byName.has(key) ? [byName.get(key)!] : []))
               return renderCover([], null, { name, count: info.icons?.length ?? 0, pairs: ordered })
             })
-          : catalogApi.coverScenes(coverFiles).then((scenes) => renderCover(scenes, null))
+          : (targetRoot ? catalogApi.coverScenes(coverFiles, targetRoot) : catalogApi.coverScenes(coverFiles)).then((scenes) => renderCover(scenes, null))
       void job.then((url) => active && useSubmitDraft.setState({ cover: url })).catch(() => active && useSubmitDraft.setState({ cover: null }))
     }, texts || icons ? 250 : 0)
     return () => {
@@ -443,13 +485,32 @@ export default function SubmitTab() {
       window.clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [info, coverKey])
+  }, [info, coverKey, targetRoot])
 
   if (!state) return null
   if (!state.logged_in) return <Login />
-  const header = <Account user={state.user} />
+  const projectPicker = projects.length > 0 ? (
+    <Field label={t('Projeto')}>
+      <Select
+        value={activeRoot ?? ''}
+        onChange={(value) => void changeProject(value)}
+        testId="catalog-submit-project"
+        label={t('Projeto para enviar')}
+        options={projects.map((item) => ({
+          value: item.root,
+          label: item.current ? t('{name} (aberto)', { name: item.name }) : item.name,
+        }))}
+      />
+    </Field>
+  ) : null
+  const header = (
+    <>
+      <Account user={state.user} />
+      {projectPicker}
+    </>
+  )
 
-  if (!project) {
+  if (!activeRoot) {
     return (
       <div className="gf-catalog-submit">
         {header}
@@ -459,7 +520,7 @@ export default function SubmitTab() {
     )
   }
   if (infoError) return <div className="gf-catalog-submit">{header}<div className="hint-warning">{infoError}</div></div>
-  if (!info || !form) return <div className="gf-catalog-empty">{t('Carregando…')}</div>
+  if (!info || !form) return <div className="gf-catalog-submit">{header}<div className="gf-catalog-empty">{t('Carregando…')}</div></div>
 
   const set = <K extends keyof SubmitForm>(key: K, value: SubmitForm[K]) => editDraft({ form: { ...form, [key]: value } })
   const partial = form.type === 'partial'
@@ -508,7 +569,11 @@ export default function SubmitTab() {
     }
     let result
     try {
-      result = await withProgress(t('Enviando ao catálogo…'), () => catalogApi.submit(payload, cover, shots.map((shot) => shot.token)))
+      result = await withProgress(t('Enviando ao catálogo…'), () =>
+        targetRoot
+          ? catalogApi.submit(payload, cover, shots.map((shot) => shot.token), targetRoot)
+          : catalogApi.submit(payload, cover, shots.map((shot) => shot.token)),
+      )
     } catch (reason) {
       setError(String(reason))
       return
@@ -625,7 +690,7 @@ export default function SubmitTab() {
           {form.type === 'texts' ? (
             <SamplePicker info={info} chosen={sampleKeys} />
           ) : iconsKind ? (
-            <IconPicker info={info} chosen={iconKeys} />
+            <IconPicker info={info} chosen={iconKeys} projectRoot={targetRoot} />
           ) : (
             <CoverPicker info={info} chosen={coverFiles} />
           )}

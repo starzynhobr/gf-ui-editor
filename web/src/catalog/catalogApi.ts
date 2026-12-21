@@ -178,6 +178,12 @@ export interface IconPair {
   after: string | null
 }
 
+export interface SubmitProjectOption {
+  root: string
+  name: string
+  current: boolean
+}
+
 export interface SubmitInfo {
   name: string
   xml: string[]
@@ -335,7 +341,8 @@ export const catalogApi = {
   removeTexts: (id: string) => call<Result<{ ok: true; restored: number }>>('catalog_remove_texts', id),
   reapplyTexts: () => call<Result<{ ok: true; count: number }>>('catalog_reapply_texts'),
   /** `source`: 'project' (envio), 'game' (só o oficial) ou 'package:<id>' (baixado para ver). */
-  iconImages: (names: string[], source: string) => call<IconPair[]>('catalog_icon_images', names, source),
+  iconImages: (names: string[], source: string, projectRoot?: string | null) =>
+    projectRoot ? call<IconPair[]>('catalog_icon_images', names, source, projectRoot) : call<IconPair[]>('catalog_icon_images', names, source),
   iconPreview: (id: string) => call<Result<{ ok: true; icons: string[] }>>('catalog_icon_preview', id),
   /** Captura escolhida no envio, inteira (para ver maior). */
   screenshotImage: (token: string) => call<string | null>('catalog_screenshot_image', token),
@@ -352,12 +359,17 @@ export const catalogApi = {
   like: (id: string, liked: boolean) => call<Result<{ likes: number; liked_by_me: boolean }>>('catalog_like', id, liked),
   report: (id: string, category: string, text: string) => call<Result<{ ok: true }>>('catalog_report', id, category, text),
   myPackages: () => call<Result<{ items: MySubmission[] }>>('catalog_my_packages'),
-  submitInfo: () => call<Result<SubmitInfo>>('catalog_submit_info'),
-  coverScenes: (files: string[]) => call<CoverScene[]>('catalog_cover_scenes', files),
+  submitProjects: () => call<SubmitProjectOption[]>('catalog_submit_projects'),
+  submitInfo: (projectRoot?: string | null) =>
+    projectRoot ? call<Result<SubmitInfo>>('catalog_submit_info', projectRoot) : call<Result<SubmitInfo>>('catalog_submit_info'),
+  coverScenes: (files: string[], projectRoot?: string | null) =>
+    projectRoot ? call<CoverScene[]>('catalog_cover_scenes', files, projectRoot) : call<CoverScene[]>('catalog_cover_scenes', files),
   pickScreenshot: () => call<Result<Screenshot> | null>('catalog_pick_screenshot'),
   removeScreenshot: (token: string) => call<void>('catalog_remove_screenshot', token),
-  submit: (form: SubmitForm, cover: string, screenshots: string[]) =>
-    call<Result<{ ok: true; submission_id: string; status: string }>>('catalog_submit', form, cover, screenshots),
+  submit: (form: SubmitForm, cover: string, screenshots: string[], projectRoot?: string | null) =>
+    projectRoot
+      ? call<Result<{ ok: true; submission_id: string; status: string }>>('catalog_submit', form, cover, screenshots, projectRoot)
+      : call<Result<{ ok: true; submission_id: string; status: string }>>('catalog_submit', form, cover, screenshots),
   modQueue: () => call<Result<{ items: ModQueueItem[] }>>('catalog_mod_queue'),
   modReports: () => call<Result<{ items: ModReportItem[] }>>('catalog_mod_reports'),
   modOpen: (versionId: string) => call<Result<ModReviewOpen>>('catalog_mod_open', versionId),

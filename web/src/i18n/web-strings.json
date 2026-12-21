@@ -2658,5 +2658,35 @@
     "en_US": "Reported by {user}",
     "es_ES": "Denunciado por {user}",
     "fr_FR": "Signalé par {user}"
+  },
+  "Projeto": {
+    "en_US": "Project",
+    "es_ES": "Proyecto",
+    "fr_FR": "Projet"
+  },
+  "Projeto para enviar": {
+    "en_US": "Project to submit",
+    "es_ES": "Proyecto para enviar",
+    "fr_FR": "Projet à envoyer"
+  },
+  "{name} (aberto)": {
+    "en_US": "{name} (open)",
+    "es_ES": "{name} (abierto)",
+    "fr_FR": "{name} (ouvert)"
+  },
+  "Trocar de projeto?": {
+    "en_US": "Switch project?",
+    "es_ES": "¿Cambiar de proyecto?",
+    "fr_FR": "Changer de projet ?"
+  },
+  "Você já preencheu parte do envio atual. Trocar de projeto descarta esse rascunho.": {
+    "en_US": "You already filled part of the current submission. Switching projects discards this draft.",
+    "es_ES": "Ya rellenaste parte del envío actual. Cambiar de proyecto descarta este borrador.",
+    "fr_FR": "Vous avez déjà rempli une partie de l'envoi actuel. Changer de projet supprime ce brouillon."
+  },
+  "Trocar": {
+    "en_US": "Switch",
+    "es_ES": "Cambiar",
+    "fr_FR": "Changer"
   }
 }

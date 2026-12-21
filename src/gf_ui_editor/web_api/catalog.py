@@ -39,9 +39,10 @@ from .. import (
     game_layout,
     remote_manifest,
     skill_icons,
+    storage,
     text_data,
 )
-from ..project import Project
+from ..project import Project, list_projects
 
 COVER_SIZE = list(cs.COVER_SIZE)
 COVER_SCENE_LIMIT = 8  # janelas que dá para marcar na capa
@@ -452,7 +453,7 @@ class CatalogApi:
         previews[package_id] = (folder, contents)
         return {"ok": True, "icons": contents.icon_files}
 
-    def catalog_icon_images(self, names: list[str], source: str = "project") -> list[dict]:
+    def catalog_icon_images(self, names: list[str], source: str = "project", project_root: str | None = None) -> list[dict]:
         """Ícones lado a lado: `before` (oficial do jogo), `after` (do projeto, `project`, ou de um
         pacote baixado para ver, `package:<id>`; `game` = só o oficial) e o nome da skill.
         PNG 32×32 em data URL; até ICON_IMAGES_MAX por chamada."""
@@ -460,7 +461,7 @@ class CatalogApi:
         root = self._projects_root()
         after_folder: Path | None = None
         if source == "project":
-            project = self._project
+            project = self._resolve_submit_project(project_root)
             after_folder = cp.project_icon_folder(project) if project is not None else None
         elif isinstance(source, str) and source.startswith("package:"):
             preview = self._icon_previews().get(source[len("package:"):])
@@ -588,11 +589,48 @@ class CatalogApi:
         return {"items": result}
 
     # ---- enviar ------------------------------------------------------------------------
-    def catalog_submit_info(self) -> dict:
-        """O que o formulário de envio precisa saber do projeto aberto."""
-        project = self._project
+    def _resolve_submit_project(self, project_root: str | None) -> Project | None:
+        """Resolve o projeto escolhido no envio (o aberto por padrão, ou outro dentro de projects_root)."""
+        if not project_root:
+            return self._project
+        try:
+            target = Path(project_root).resolve()
+            projects_base = self._projects_root().resolve()
+        except OSError:
+            return None
+        if self._project is not None and self._is_current(target):
+            return self._project
+        if target.parent != projects_base or not storage.is_project(target):
+            return None
+        try:
+            mtime = (target / storage.PROJECT_DB).stat().st_mtime_ns
+        except OSError:
+            mtime = 0
+        key = (str(target), mtime)
+        cached = getattr(self, "_submit_project_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        try:
+            loaded = Project.load(target)
+        except (OSError, ValueError):
+            return None
+        self._submit_project_cache = (key, loaded)
+        return loaded
+
+    def catalog_submit_projects(self) -> list[dict]:
+        """Lista todos os projetos válidos na pasta de projetos (o aberto primeiro)."""
+        items = []
+        for path in list_projects(self._projects_root()):
+            current = bool(self._project is not None and self._is_current(path))
+            items.append({"root": str(path), "name": path.name, "current": current})
+        items.sort(key=lambda item: (not item["current"], item["name"].lower()))
+        return items
+
+    def catalog_submit_info(self, project_root: str | None = None) -> dict:
+        """O que o formulário de envio precisa saber do projeto escolhido (ou do aberto)."""
+        project = self._resolve_submit_project(project_root)
         if project is None:
-            return {"error": "no_project"}
+            return {"error": "project_not_found" if project_root else "no_project"}
         try:
             shipped, _ = project.shipped_files()
         except OSError as exc:
@@ -632,7 +670,7 @@ class CatalogApi:
             "cover_size": COVER_SIZE,
         }
 
-    def catalog_cover_scenes(self, files: list[str]) -> list[dict]:
+    def catalog_cover_scenes(self, files: list[str], project_root: str | None = None) -> list[dict]:
         """Cenas das janelas escolhidas em 1280×768, cada uma onde o jogo a põe (as mesmas regras
         do Preview do jogo: ancoradas, centralizadas, X/Y do XML). Ordem de desenho: as fixas na
         tela primeiro, as centralizadas por cima."""
@@ -640,10 +678,14 @@ class CatalogApi:
         from ..text_preview import layer_text
         from ..xml_document import DocumentError
 
-        project = self._require_project()
+        project = self._resolve_submit_project(project_root)
+        if project is None:
+            return []
         names = [str(item) for item in files if isinstance(item, str) and item and "/" not in item and "\\" not in item]
         names = sorted(names[:COVER_SCENE_LIMIT], key=lambda name: game_layout.placement(name, project.game_dir) == "centered")
         scenes = []
+        assets = getattr(self, "_canvas_assets", None)
+        is_open = self._project is not None and self._is_current(project.root)
         for name in names:
             path = project.ui_dir / name
             try:
@@ -655,7 +697,10 @@ class CatalogApi:
             scene = describe_scene(document, context)
             for item, element in zip(scene["elements"], document.elements, strict=True):
                 item["layer_text"] = layer_text(element, {})
-            asset = self.asset_base(str(path)) if getattr(self, "_canvas_assets", None) is not None else ""
+            if assets is not None:
+                asset = self.asset_base(str(path)) if is_open else assets.base(path.parent, watch=False, project=project)
+            else:
+                asset = ""
             scenes.append({"name": name, "base": asset, "scene": scene})
         return scenes
 
@@ -687,9 +732,11 @@ class CatalogApi:
         self._catalog_screens().pop(str(token), None)
 
     @_requires_catalog
-    def catalog_submit(self, form: dict, cover_png: str, screenshots: list[str]) -> dict:
+    def catalog_submit(self, form: dict, cover_png: str, screenshots: list[str], project_root: str | None = None) -> dict:
         """Gera o pacote, sobe tudo pelos links temporários e confirma o envio (fila)."""
-        project = self._require_project()
+        project = self._resolve_submit_project(project_root)
+        if project is None:
+            return {"error": "project_not_found" if project_root else "no_project"}
         prefix = "data:image/png;base64,"
         if not isinstance(cover_png, str) or not cover_png.startswith(prefix) or len(cover_png) > 12 * 1024 * 1024:
             return {"error": "submit_bad_cover"}
