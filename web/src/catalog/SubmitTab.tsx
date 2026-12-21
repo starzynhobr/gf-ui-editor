@@ -382,7 +382,9 @@ export default function SubmitTab() {
   const project = useShell((store) => store.shell?.project ?? null)
   const openProjectRoot = project?.root ?? null
   const draft = useSubmitDraft()
-  const { info, form, shots, coverFiles, partialFiles, sampleKeys, iconKeys, cover } = draft
+  const { info, form, shots, coverFiles, partialFiles, sampleKeys, iconKeys, cover, customCover } = draft
+  const coverPreview = customCover?.preview ?? cover
+  const coverPayload = customCover ? `custom:${customCover.token}` : cover
   const [projects, setProjects] = useState<SubmitProjectOption[]>([])
   const [selectedRoot, setSelectedRoot] = useState<string | null>(() => draft.root ?? openProjectRoot)
   const [zoom, setZoom] = useState<ZoomState | null>(null)
@@ -545,7 +547,25 @@ export default function SubmitTab() {
   if (iconsKind && !shipIcons) problems.push(t('Nenhum ícone de skill do projeto difere do oficial (pasta ui/skillicon).'))
   else if (!noUi && !info.xml.length && !info.dds.length) problems.push(t('Nada do projeto difere da UI oficial: não há o que enviar.'))
   else if (partial && !shipXml.length && !shipDds.length && !shipTexts) problems.push(t('Marque pelo menos um arquivo para o ajuste parcial.'))
-  if (!cover) problems.push(t('Gerando a capa…'))
+  if (!coverPayload) problems.push(t('Gerando a capa…'))
+
+  const pickCover = async () => {
+    const result = await catalogApi.pickCover()
+    if (!result) return
+    if (isError(result)) {
+      setError(errorMessage(result))
+      return
+    }
+    const previous = useSubmitDraft.getState().customCover
+    if (previous) void catalogApi.removeCover?.(previous.token)
+    editDraft({ customCover: result })
+  }
+
+  const resetCover = () => {
+    const previous = useSubmitDraft.getState().customCover
+    if (previous) void catalogApi.removeCover?.(previous.token)
+    editDraft({ customCover: null })
+  }
 
   const pick = async () => {
     const result = await catalogApi.pickScreenshot()
@@ -555,7 +575,7 @@ export default function SubmitTab() {
   }
 
   const send = async () => {
-    if (!cover || problems.length || !form.terms) return
+    if (!coverPayload || problems.length || !form.terms) return
     setError(null)
     const pool = info.text_samples ?? []
     // Exemplos do manifesto: os marcados (kit) ou os primeiros do projeto (ajuste com textos).
@@ -571,8 +591,8 @@ export default function SubmitTab() {
     try {
       result = await withProgress(t('Enviando ao catálogo…'), () =>
         targetRoot
-          ? catalogApi.submit(payload, cover, shots.map((shot) => shot.token), targetRoot)
-          : catalogApi.submit(payload, cover, shots.map((shot) => shot.token)),
+          ? catalogApi.submit(payload, coverPayload, shots.map((shot) => shot.token), targetRoot)
+          : catalogApi.submit(payload, coverPayload, shots.map((shot) => shot.token)),
       )
     } catch (reason) {
       setError(String(reason))
@@ -582,8 +602,8 @@ export default function SubmitTab() {
       setError(errorMessage(result))
       return
     }
-    // Enviado: o rascunho é limpo (as capturas já saíram da memória do Python).
-    useSubmitDraft.setState({ shots: [] })
+    // Enviado: o rascunho é limpo (as capturas e a capa já saíram da memória do Python).
+    useSubmitDraft.setState({ shots: [], customCover: null })
     discardDraft()
     setRefresh(refresh + 1)
     await message(
@@ -676,16 +696,32 @@ export default function SubmitTab() {
           {partial && <PartialFiles info={info} chosen={partialFiles} />}
         </div>
         <div className="gf-catalog-media-side">
-          <div className="section-label">{t('Capa (gerada pelo editor)')}</div>
+          <div className="section-label">{customCover ? t('Capa (imagem escolhida)') : t('Capa (gerada pelo editor)')}</div>
           <div className="gf-catalog-cover-preview" data-testid="catalog-cover-preview">
-            {cover ? (
-              <ZoomButton label={t('Capa')} testId="catalog-cover-zoom" onOpen={() => setZoom({ images: [{ src: cover, alt: t('Capa') }], index: 0 })}>
-                <img src={cover} alt={t('Capa')} />
+            {coverPreview ? (
+              <ZoomButton label={t('Capa')} testId="catalog-cover-zoom" onOpen={() => setZoom({ images: [{ src: coverPreview, alt: t('Capa') }], index: 0 })}>
+                <img src={coverPreview} alt={t('Capa')} />
               </ZoomButton>
             ) : (
               <span className="text-muted">{t('Gerando a capa…')}</span>
             )}
           </div>
+          <div className="gf-catalog-cover-actions">
+            <button className="btn btn-ghost h-7" onClick={() => void pickCover()} data-testid="catalog-pick-cover">
+              <Icon name="image" size={14} />
+              {t('Escolher imagem…')}
+            </button>
+            {customCover && (
+              <button className="btn btn-ghost h-7" onClick={resetCover} data-testid="catalog-reset-cover">
+                {t('Usar capa gerada')}
+              </button>
+            )}
+          </div>
+          {customCover && (
+            <p className="gf-catalog-field-hint">
+              {t('Reduzida e regravada antes de enviar (sem dados escondidos). Passa pela revisão.')}
+            </p>
+          )}
           {zoom && <ImageZoom zoom={zoom} onClose={() => setZoom(null)} />}
           {form.type === 'texts' ? (
             <SamplePicker info={info} chosen={sampleKeys} />

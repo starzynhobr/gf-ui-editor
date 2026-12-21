@@ -2688,5 +2688,25 @@
     "en_US": "Switch",
     "es_ES": "Cambiar",
     "fr_FR": "Changer"
+  },
+  "Capa (imagem escolhida)": {
+    "en_US": "Cover (custom image)",
+    "es_ES": "Portada (imagen elegida)",
+    "fr_FR": "Couverture (image choisie)"
+  },
+  "Escolher imagem…": {
+    "en_US": "Choose image…",
+    "es_ES": "Elegir imagen…",
+    "fr_FR": "Choisir une image…"
+  },
+  "Usar capa gerada": {
+    "en_US": "Use generated cover",
+    "es_ES": "Usar portada generada",
+    "fr_FR": "Utiliser la couverture générée"
+  },
+  "Reduzida e regravada antes de enviar (sem dados escondidos). Passa pela revisão.": {
+    "en_US": "Resized and re-encoded before upload (no hidden metadata). Goes through review.",
+    "es_ES": "Reducida y recodificada antes de enviar (sin datos ocultos). Pasa por revisión.",
+    "fr_FR": "Redimensionnée et réencodée avant l'envoi (sans métadonnées). Passe en révision."
   }
 }

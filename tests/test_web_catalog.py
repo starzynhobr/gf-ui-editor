@@ -407,3 +407,52 @@ def test_submit_from_non_open_project_selector(env, tmp_path, monkeypatch):
     assert res["ok"] is True
     assert "ExtraWin.xml" in captured["xml"]
     assert api._project.root == open_root
+
+
+def test_custom_cover_strips_exif_resizes_and_submits(env, tmp_path, monkeypatch):
+    import io
+    from PIL import Image
+
+    api, fake, game = env
+    api.create_project({"name": "CapaCustom", "source": str(game / "UI"), "game_dir": str(game), "light": True})
+    root = api._project.root
+    (root / "ui" / "Win.xml").write_bytes(
+        b'<?xml version="1.0" encoding="big5"?>\r\n<Root_Node><BaseWndProperty WindowID="1" WindowLeft="0" WindowTop="0" WindowHeight="100" WindowWidth="60"/></Root_Node>\r\n'
+    )
+
+    shot_path = tmp_path / "print.jpg"
+    img = Image.new("RGB", (1920, 1080), (40, 80, 120))
+    exif = Image.Exif()
+    exif[0x010E] = "segredo_exif"
+    img.save(shot_path, "JPEG", exif=exif)
+    monkeypatch.setattr(api, "_ask_path", lambda *args, **kwargs: shot_path)
+
+    picked = api.catalog_pick_cover()
+    assert picked is not None and picked["token"] and picked["preview"].startswith("data:image/")
+    stored = api._catalog_covers()[picked["token"]]
+    assert b"segredo_exif" not in stored.data
+    assert stored.size[0] <= 1280 and stored.size[1] <= 768
+    reopened = Image.open(io.BytesIO(stored.data))
+    assert not reopened.getexif()
+
+    # Invalid custom token rejected
+    assert api.catalog_submit({"name": "CapaCustom", "type": "ui", "version": "1.0.0", "terms": True}, "custom:missing", []) == {"error": "submit_bad_cover"}
+
+    token = "tok_cov"
+    fake.sessions[token] = fake.user
+    api._catalog().tokens.set(token)
+    seen = {}
+
+    def fake_submit(client, prepared, cover, images, **kwargs):
+        seen["cover"] = cover
+        return {"submission_id": "sub_cov", "status": "queued"}
+
+    monkeypatch.setattr("gf_ui_editor.catalog_submit.submit", fake_submit)
+    res = api.catalog_submit(
+        {"name": "CapaCustom", "type": "ui", "version": "1.0.0", "terms": True},
+        f"custom:{picked['token']}",
+        [],
+    )
+    assert res["ok"] is True
+    assert seen["cover"] is stored
+    assert picked["token"] not in api._catalog_covers()

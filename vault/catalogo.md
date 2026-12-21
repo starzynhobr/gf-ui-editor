@@ -25,7 +25,7 @@ Esboço das telas: [artifact "Catálogo de UIs – STZ GF UI"](https://claude.ai
 
 ## Capa e capturas
 
-- **Capa gerada pelo editor, sempre:** a UI montada sobre o fundo do jogo (1280×768), exportada do canvas na hora de enviar. Para kit de textos, um exemplo do texto como aparece no jogo (ex.: tooltip da Armadura de Guerra VII). Não dá para enganar: vem dos arquivos do pacote.
+- **Capa gerada pelo editor (ou imagem escolhida pelo autor):** por padrão, a UI montada sobre o fundo do jogo (1280×768), exportada do canvas na hora de enviar (ou exemplo do texto num kit). O autor também pode escolher um print próprio como capa principal; ele é reduzido para caber em 1280×768, regravado sem EXIF e passa pela moderação.
 - **Capturas do autor opcionais (até 3–4)**, depois da capa, nunca no lugar dela. Também passam pela moderação. O editor reduz para tamanho padrão e regrava (WebP/JPG), o que tira EXIF e dados escondidos.
 
 ## Contas, moderação e créditos

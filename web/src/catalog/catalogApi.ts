@@ -215,6 +215,13 @@ export interface CoverScene {
   scene: CanvasDocument
 }
 
+export interface CustomCover {
+  token: string
+  preview: string
+  size: number
+  name: string
+}
+
 export interface Screenshot {
   token: string
   thumb: string
@@ -364,6 +371,8 @@ export const catalogApi = {
     projectRoot ? call<Result<SubmitInfo>>('catalog_submit_info', projectRoot) : call<Result<SubmitInfo>>('catalog_submit_info'),
   coverScenes: (files: string[], projectRoot?: string | null) =>
     projectRoot ? call<CoverScene[]>('catalog_cover_scenes', files, projectRoot) : call<CoverScene[]>('catalog_cover_scenes', files),
+  pickCover: () => call<Result<CustomCover> | null>('catalog_pick_cover'),
+  removeCover: (token: string) => call<void>('catalog_remove_cover', token),
   pickScreenshot: () => call<Result<Screenshot> | null>('catalog_pick_screenshot'),
   removeScreenshot: (token: string) => call<void>('catalog_remove_screenshot', token),
   submit: (form: SubmitForm, cover: string, screenshots: string[], projectRoot?: string | null) =>

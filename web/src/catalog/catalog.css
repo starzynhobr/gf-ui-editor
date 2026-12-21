@@ -151,6 +151,7 @@
 .gf-catalog-media-side { display: flex; flex-direction: column; gap: 8px; }
 .gf-catalog-cover-preview { display: flex; align-items: center; justify-content: center; aspect-ratio: 1280 / 768; border-radius: 8px; overflow: hidden; background: var(--color-input); border: 1px solid var(--color-card-border); }
 .gf-catalog-cover-preview img { width: 100%; height: 100%; object-fit: contain; }
+.gf-catalog-cover-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .gf-catalog-shots-edit { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .gf-catalog-shot-edit { position: relative; aspect-ratio: 1280 / 768; border-radius: 6px; overflow: hidden; background: var(--color-input); }
 .gf-catalog-shot-edit img { width: 100%; height: 100%; object-fit: cover; }

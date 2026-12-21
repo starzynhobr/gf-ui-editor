@@ -3,7 +3,7 @@
 // A tela fica em CatalogHost.
 import { create } from 'zustand'
 import { t } from '../i18n'
-import { catalogApi, type CatalogState, type Screenshot, type SubmitForm, type SubmitInfo, type VariantParent } from './catalogApi'
+import { catalogApi, type CatalogState, type CustomCover, type Screenshot, type SubmitForm, type SubmitInfo, type VariantParent } from './catalogApi'
 
 export type CatalogTab = 'explore' | 'installed' | 'submit' | 'moderation'
 
@@ -46,6 +46,8 @@ export interface SubmitDraft {
   /** Pacote de ícones: ícones que aparecem na capa (até 12), na ordem marcada. */
   iconKeys: string[]
   cover: string | null
+  /** Capa personalizada escolhida pelo autor (substitui a gerada quando preenchida). */
+  customCover: CustomCover | null
   /** Kit de textos: pacotes meus que aceitam uma variante de idioma (null = ainda não lidos). */
   variantParents: VariantParent[] | null
   /** A pessoa já mexeu em algo: fechar pergunta antes de descartar. */
@@ -53,7 +55,7 @@ export interface SubmitDraft {
 }
 
 const EMPTY_DRAFT: SubmitDraft = {
-  root: null, info: null, form: null, shots: [], coverFiles: [], partialFiles: [], sampleKeys: [], iconKeys: [], cover: null, variantParents: null, dirty: false,
+  root: null, info: null, form: null, shots: [], coverFiles: [], partialFiles: [], sampleKeys: [], iconKeys: [], cover: null, customCover: null, variantParents: null, dirty: false,
 }
 
 export const useSubmitDraft = create<SubmitDraft>(() => EMPTY_DRAFT)
@@ -65,7 +67,9 @@ export function editDraft(change: Partial<SubmitDraft>): void {
 
 /** Joga o rascunho fora (e as capturas guardadas no Python). */
 export function discardDraft(): void {
-  for (const shot of useSubmitDraft.getState().shots) void catalogApi.removeScreenshot(shot.token)
+  const { shots, customCover } = useSubmitDraft.getState()
+  for (const shot of shots) void catalogApi.removeScreenshot(shot.token)
+  if (customCover) void catalogApi.removeCover?.(customCover.token)
   useSubmitDraft.setState(EMPTY_DRAFT)
 }
 

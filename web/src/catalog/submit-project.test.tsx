@@ -6,6 +6,8 @@ const fake = vi.hoisted(() => ({
   submitProjects: vi.fn(),
   submitInfo: vi.fn(),
   coverScenes: vi.fn(),
+  pickCover: vi.fn(),
+  removeCover: vi.fn(),
   myPackages: vi.fn(),
   submit: vi.fn(),
   removeScreenshot: vi.fn(),
@@ -64,6 +66,8 @@ beforeEach(() => {
   fake.myPackages.mockResolvedValue({ items: [] })
   fake.coverScenes.mockResolvedValue([])
   fake.submit.mockResolvedValue({ ok: true, submission_id: 'sub_1', status: 'queued' })
+  fake.pickCover.mockResolvedValue({ token: 'cov_123', preview: 'data:image/webp;base64,Q1VTVE9N', size: 1234, name: 'print.png' })
+  fake.removeCover.mockResolvedValue(undefined)
   fake.submitProjects.mockResolvedValue([
     { root: 'C:\\Projects\\Aberto', name: 'Aberto', current: true },
     { root: 'C:\\Projects\\STZ-Red-Velvet', name: 'STZ-Red-Velvet', current: false },
@@ -102,5 +106,32 @@ describe('seletor de projeto no envio', () => {
       ),
     )
     expect(useShell.getState().shell?.project?.name).toBe('Aberto')
+  })
+
+  it('permite escolher uma capa personalizada e voltar para a gerada', async () => {
+    render(<SubmitTab />)
+    await screen.findByTestId('catalog-submit')
+
+    fireEvent.click(screen.getByTestId('catalog-pick-cover'))
+    await waitFor(() => expect(fake.pickCover).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByAltText('Capa').getAttribute('src')).toBe('data:image/webp;base64,Q1VTVE9N'))
+
+    // Reset back to generated cover removes the token
+    fireEvent.click(screen.getByTestId('catalog-reset-cover'))
+    expect(fake.removeCover).toHaveBeenCalledWith('cov_123')
+    await waitFor(() => expect(screen.getByAltText('Capa').getAttribute('src')).toBe('data:image/png;base64,Q09WRVI='))
+
+    // Pick again and submit using custom:<token>
+    fireEvent.click(screen.getByTestId('catalog-pick-cover'))
+    await waitFor(() => expect(screen.getByAltText('Capa').getAttribute('src')).toBe('data:image/webp;base64,Q1VTVE9N'))
+    fireEvent.click(screen.getByTestId('catalog-terms'))
+    fireEvent.click(screen.getByTestId('catalog-send'))
+    await waitFor(() =>
+      expect(fake.submit).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Aberto' }),
+        'custom:cov_123',
+        [],
+      ),
+    )
   })
 })

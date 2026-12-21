@@ -122,6 +122,11 @@ class CatalogApi:
             self._catalog_shots: dict[str, cs.EncodedImage] = {}
         return self._catalog_shots
 
+    def _catalog_covers(self) -> dict[str, cs.EncodedImage]:
+        if not hasattr(self, "_catalog_custom_covers"):
+            self._catalog_custom_covers: dict[str, cs.EncodedImage] = {}
+        return self._catalog_custom_covers
+
     def _installed_rows(self) -> list[dict]:
         """Projetos que vieram do catálogo e pacotes de ícones instalados no jogo atual."""
         rows = [_installed_row(row) for row in ci.installed_packages(self._projects_root())]
@@ -731,15 +736,48 @@ class CatalogApi:
     def catalog_remove_screenshot(self, token: str) -> None:
         self._catalog_screens().pop(str(token), None)
 
+    def catalog_pick_cover(self) -> dict | None:
+        """Escolhe uma imagem personalizada para a capa principal; reduz e regrava sem EXIF."""
+        chosen = self._ask_path("open", Path.home() / "Pictures", ("Imagens (*.png;*.jpg;*.jpeg;*.webp;*.bmp)",))
+        if chosen is None:
+            return None
+        try:
+            image = cs.screenshot_from_file(chosen)
+        except _KNOWN as exc:
+            return _error(exc)
+        token = secrets.token_hex(8)
+        covers = self._catalog_covers()
+        covers.clear()
+        covers[token] = image
+        preview = f"data:{image.content_type};base64," + base64.b64encode(image.data).decode("ascii")
+        return {"token": token, "preview": preview, "size": len(image.data), "name": chosen.name}
+
+    def catalog_remove_cover(self, token: str) -> None:
+        self._catalog_covers().pop(str(token), None)
+
     @_requires_catalog
     def catalog_submit(self, form: dict, cover_png: str, screenshots: list[str], project_root: str | None = None) -> dict:
         """Gera o pacote, sobe tudo pelos links temporários e confirma o envio (fila)."""
         project = self._resolve_submit_project(project_root)
         if project is None:
             return {"error": "project_not_found" if project_root else "no_project"}
+        custom_prefix = "custom:"
         prefix = "data:image/png;base64,"
-        if not isinstance(cover_png, str) or not cover_png.startswith(prefix) or len(cover_png) > 12 * 1024 * 1024:
-            return {"error": "submit_bad_cover"}
+        cover_token: str | None = None
+        cover_image: cs.EncodedImage | None = None
+        png: bytes | None = None
+        if isinstance(cover_png, str) and cover_png.startswith(custom_prefix):
+            cover_token = cover_png[len(custom_prefix):]
+            cover_image = self._catalog_covers().get(cover_token)
+            if cover_image is None:
+                return {"error": "submit_bad_cover"}
+        else:
+            if not isinstance(cover_png, str) or not cover_png.startswith(prefix) or len(cover_png) > 12 * 1024 * 1024:
+                return {"error": "submit_bad_cover"}
+            try:
+                png = base64.b64decode(cover_png[len(prefix):], validate=True)
+            except ValueError:
+                return {"error": "submit_bad_cover"}
         meta = {
             "name": str(form.get("name") or "").strip(),
             "type": form.get("type"),
@@ -755,13 +793,9 @@ class CatalogApi:
             meta["files"] = [str(name) for name in form["files"]]
         shots = self._catalog_screens()
         images = [shots[token] for token in screenshots if token in shots]
-        try:
-            png = base64.b64decode(cover_png[len(prefix):], validate=True)
-        except ValueError:
-            return {"error": "submit_bad_cover"}
         prepared = None
         try:
-            cover = cs.cover_from_png(png)
+            cover = cover_image if cover_image is not None else cs.cover_from_png(png)
             self._emit("catalog_step", {"step": "package"})
             prepared = cs.prepare(project, meta, self._progress("catalog"))
             result = cs.submit(
@@ -776,6 +810,8 @@ class CatalogApi:
             if prepared is not None:
                 shutil.rmtree(prepared.folder, ignore_errors=True)
         shots.clear()
+        if cover_token is not None:
+            self._catalog_covers().pop(cover_token, None)
         return {"ok": True, **result}
 
     # ---- moderação ---------------------------------------------------------------------
