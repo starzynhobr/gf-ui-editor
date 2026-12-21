@@ -4,6 +4,7 @@
 // aprovar com selos, recusar com motivo, gerenciar denúncias e banir autores.
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react'
 import { useT } from '../i18n'
+import { withProgress } from '../actions'
 import { Icon } from '../ui/Icon'
 import { confirm, message, prompt } from '../ui/dialogs'
 import {
@@ -635,7 +636,7 @@ export default function ModerationTab({ onCountsChange }: { onCountsChange?: (co
     setLoading(true)
     setError(null)
     try {
-      const res = await catalogApi.modOpen(item.id)
+      const res = await withProgress(t('Baixando e analisando pacote…'), () => catalogApi.modOpen(item.id))
       if (isError(res)) {
         setError(errorMessage(res))
         return

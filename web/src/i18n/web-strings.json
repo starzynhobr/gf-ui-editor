@@ -2708,5 +2708,10 @@
     "en_US": "Resized and re-encoded before upload (no hidden metadata). Goes through review.",
     "es_ES": "Reducida y recodificada antes de enviar (sin datos ocultos). Pasa por revisión.",
     "fr_FR": "Redimensionnée et réencodée avant l'envoi (sans métadonnées). Passe en révision."
+  },
+  "Baixando e analisando pacote…": {
+    "en_US": "Downloading and analyzing package…",
+    "es_ES": "Descargando y analizando paquete…",
+    "fr_FR": "Téléchargement et analyse du paquet…"
   }
 }

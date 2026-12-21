@@ -857,6 +857,7 @@ class CatalogApi:
                 expected_sha256=detail.get("sha256") if isinstance(detail.get("sha256"), str) else None,
                 game_dir=self._game_dir(),
                 projects_root=self._projects_root(),
+                progress=self._progress("catalog"),
             )
         except _KNOWN as exc:
             return _error(exc)

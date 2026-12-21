@@ -10,8 +10,10 @@ para destacar áreas alteradas que nenhum XML referencia.
 from __future__ import annotations
 
 import base64
+from collections.abc import Callable
 from dataclasses import dataclass, field
 import io
+import os
 from pathlib import Path
 import re
 import shutil
@@ -34,6 +36,7 @@ _TOKEN_RE = re.compile(
 )
 _ATTR_RE = re.compile(r'''([A-Za-z_][\w.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')''')
 _UV_TAGS = ("NorUV", "FocusUV", "DownUV", "DisableUV", "ThumbUV")
+_official_uv_cache: dict[tuple[str, int, int], dict[str, dict[str, list[tuple[int, int, int, int]]]]] = {}
 
 
 @dataclass
@@ -182,12 +185,12 @@ def _official_file(
     entry = official.get(key)
     if entry is None:
         return None
-    # Prefer cached official copy first (exact CRC), then live UI folder if untouched.
+    # Prefer cached official copy first (filename is already its verified CRC32), then live UI folder.
     cache = (projects_root or project_module.PROJECTS_ROOT) / game_updates.CACHE_FOLDER
     for ext in ("bin", "xml"):
         candidate = cache / f"{entry[1]}.{ext}"
         try:
-            if candidate.stat().st_size == entry[0] and gamedata.file_crc(candidate) == entry[1]:
+            if candidate.stat().st_size == entry[0]:
                 return candidate
         except OSError:
             continue
@@ -204,6 +207,38 @@ def _official_file(
     return None
 
 
+def _official_xml_uv_map(
+    game_dir: Path,
+    official: dict[str, tuple[int, str]],
+    projects_root: Path | None,
+) -> dict[str, dict[str, list[tuple[int, int, int, int]]]]:
+    """Cache em memória dos UVs por XML oficial (evita reler ~365 arquivos a cada revisão)."""
+    list_path = game_dir / gamedata.FILE_LIST
+    try:
+        st = list_path.stat()
+        cache_key = (os.path.normcase(os.path.abspath(game_dir)), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return {}
+    cached = _official_uv_cache.get(cache_key)
+    if cached is not None:
+        return cached
+    by_xml: dict[str, dict[str, list[tuple[int, int, int, int]]]] = {}
+    for key in official:
+        if "/" in key or not key.endswith(".xml"):
+            continue
+        path = _official_file(game_dir, official, key, projects_root)
+        if path is None:
+            continue
+        try:
+            found = extract_xml_uvs(path.read_bytes())
+        except OSError:
+            continue
+        if found:
+            by_xml[key] = found
+    _official_uv_cache[cache_key] = by_xml
+    return by_xml
+
+
 def _collect_used_uvs(
     folder: Path,
     xml_files: list[str],
@@ -216,30 +251,23 @@ def _collect_used_uvs(
     if not target_dds_keys:
         return uvs
 
-    def merge(raw: bytes) -> None:
-        found = extract_xml_uvs(raw)
+    for rel in xml_files:
+        try:
+            found = extract_xml_uvs((folder / "ui" / rel).read_bytes())
+        except OSError:
+            continue
         for key, rects in found.items():
             if key in target_dds_keys:
                 uvs.setdefault(key, []).extend(rects)
 
-    for rel in xml_files:
-        try:
-            merge((folder / "ui" / rel).read_bytes())
-        except OSError:
-            continue
-
     if game_dir is not None and official:
         pkg_xml_lower = {name.lower() for name in xml_files}
-        for key, entry in official.items():
-            if "/" in key or not key.endswith(".xml") or key in pkg_xml_lower:
+        for xml_key, found in _official_xml_uv_map(game_dir, official, projects_root).items():
+            if xml_key in pkg_xml_lower:
                 continue
-            path = _official_file(game_dir, official, key, projects_root)
-            if path is None:
-                continue
-            try:
-                merge(path.read_bytes())
-            except OSError:
-                continue
+            for key, rects in found.items():
+                if key in target_dds_keys:
+                    uvs.setdefault(key, []).extend(rects)
     return uvs
 
 
@@ -342,6 +370,7 @@ def prepare_review(
     expected_sha256: str | None = None,
     game_dir: Path | None = None,
     projects_root: Path | None = None,
+    progress: Callable[[int, int], None] | None = None,
 ) -> ReviewSession:
     """Valida, extrai o pacote em pasta temporária isolada e analisa DDS/UVs/XMLs/textos."""
     folder = Path(tempfile.mkdtemp(prefix="stz-mod-review-"))
@@ -369,7 +398,11 @@ def prepare_review(
         text_rows=_extract_text_rows(contents.texts),
     )
 
-    for name in dds_files:
+    total_dds = len(dds_files)
+    if progress is not None:
+        progress(0, total_dds)
+
+    for idx, name in enumerate(dds_files, 1):
         new_path = folder / "ui" / name
         off_path = _official_file(game_dir, official, name, projects_root)
         session.official_dds[name] = off_path
@@ -389,6 +422,8 @@ def prepare_review(
                 uv_known=False,
                 has_unused_changes=False,
             )
+            if progress is not None:
+                progress(idx, total_dds)
             continue
 
         is_new = off_img is None
@@ -426,6 +461,8 @@ def prepare_review(
             uv_known=uv_known,
             has_unused_changes=has_unused_changes,
         )
+        if progress is not None:
+            progress(idx, total_dds)
 
     return session
 
