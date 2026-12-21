@@ -36,15 +36,24 @@ function Editor({ record, at, onDone }: { record: OpenText; at: { x: number; y: 
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onDone])
 
+  const warnLanguageChanged = async () => {
+    await message('warning', t('Editar texto'), t('O idioma do jogo mudou. Abra o texto novamente.'))
+    onDone(null)
+  }
+
   const save = async () => {
     setBusy(true)
     let result
     try {
-      result = await textsApi.save(record.name, record.id, values)
+      result = await textsApi.save(record.name, record.id, values, record.language)
     } finally {
       setBusy(false)
     }
     {
+      if (result.error === 'language') {
+        await warnLanguageChanged()
+        return
+      }
       if (result.error === 'pipe') {
         await message('warning', t('Texto inválido'), t('Tire o "|" do texto: o jogo o usa para separar colunas.'))
         return
@@ -64,7 +73,11 @@ function Editor({ record, at, onDone }: { record: OpenText; at: { x: number; y: 
   const restore = async () => {
     setBusy(true)
     try {
-      await textsApi.restore(record.name, record.id)
+      const result = await textsApi.restore(record.name, record.id, record.language)
+      if (result.error === 'language') {
+        await warnLanguageChanged()
+        return
+      }
       onDone('restored')
     } finally {
       setBusy(false)

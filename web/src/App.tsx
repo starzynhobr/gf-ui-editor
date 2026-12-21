@@ -41,6 +41,8 @@ import ExternalChangeBand from './doc/ExternalChangeBand'
 import CanvasHoverTip, { CanvasHoverToggle } from './shell/CanvasHoverTip'
 import { setCanvasHover } from './shell/canvasHover'
 import CommandPalette from './palette/CommandPalette'
+import CatalogHost from './catalog/CatalogHost'
+import { refreshCatalogVisibility } from './catalog'
 
 export default function App() {
   const layout = useUi((state) => state.layout)
@@ -68,6 +70,8 @@ export default function App() {
       ({ view: first, ...state }) => {
         setLanguage(state.language)
         setShell(state, { view: first })
+        // Catálogo dormente: o ícone só aparece se o manifesto remoto ou a prévia local ligarem.
+        void refreshCatalogVisibility()
         // Novidades primeiro (abrem sozinhas uma vez depois de atualizar); os outros avisos esperam
         // elas fecharem. Depois, como a clássica: a verificação de atualização e o manifesto.
         void startWhatsNew().then((shown) => window.setTimeout(() => void startupChecks(), shown ? 900 : 2500))
@@ -93,7 +97,11 @@ export default function App() {
   const projectRoot = shell?.project?.root ?? null
   useEffect(() => {
     startOfficialScan(projectRoot)
-    if (projectRoot) void checkTextUpdates()
+    if (!projectRoot) return
+    const check = () => void checkTextUpdates()
+    check()
+    window.addEventListener('focus', check)
+    return () => window.removeEventListener('focus', check)
   }, [projectRoot])
 
   // O contador do F5 e a lista mudam quando um arquivo é salvo, criado ou apagado fora
@@ -173,6 +181,7 @@ export default function App() {
       <MenuHost />
       <CommandPalette />
       <SettingsHost />
+      <CatalogHost />
       <DialogHost />
       {view === 'workspace' && <CanvasHoverTip />}
       <DropOverlay />

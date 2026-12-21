@@ -96,6 +96,8 @@ KEYS: dict[str, Key] = {
     "publish_on_save": Key("flag", False),
     "publish_confirmed": Key("flag", False),
     "offer_project_on_open": Key("flag", True),
+    # Agentes de código (MCP): canal local para o Claude Code/Codex editarem o projeto aberto
+    "agent_control": Key("flag", False),
     # Atualizações
     "auto_update_check": Key("flag", True),
     "beta_updates": Key("flag", False),  # o app passa True como padrão numa versão beta
@@ -106,6 +108,11 @@ KEYS: dict[str, Key] = {
     "manifest_seen": Key("json", []),
     "contributors_cache": Key("str", ""),  # quem ajudou: última lista baixada do repositório (JSON)
     "contributors_rev": Key("str", ""),  # número do manifesto (contributors_rev) dessa lista
+    # Catálogo: ID aleatório desta instalação (uuid4; não identifica pessoa nem PC), vault/catalogo-api.md.
+    "catalog_install_id": Key("str", ""),
+    # Prévia do catálogo antes do lançamento (Configurações > Recursos em teste); o manifesto
+    # remoto também liga (enabled_features) e pode desligar mesmo com a prévia (disabled_features).
+    "catalog_preview": Key("flag", False),
 }
 
 # Chaves com sufixo: "last_file/<pasta do projeto>", "root_mode/<arquivo>".
@@ -222,6 +229,8 @@ class Preferences:
     beta_updates: _Field[bool] = _Field("beta_updates")
     last_update_check: _Field[float] = _Field("last_update_check")
     skipped_update_version: _Field[str] = _Field("skipped_update_version")
+    catalog_install_id: _Field[str] = _Field("catalog_install_id")
+    catalog_preview: _Field[bool] = _Field("catalog_preview")
 
     @property
     def tree_hidden_columns(self) -> list[str]:

@@ -115,6 +115,19 @@ A casca monta `<CanvasView path={xml aberto} />` (de `web/src/canvas/CanvasView.
 - Front: `web/src/resolutions/` (diálogo, prévia que importa `drawScreen`/`drawReferenceLayer` do canvas, `rules.ts` com as frases). Exportar virou botão dividido: o clique principal continua "Exportar UI (.zip)…"; a seta abre o menu com "Exportar para várias resoluções…".
 - Teste de referência: `tests/test_multi_resolution.py` lê os zips do Harlem de `~/Downloads/UI_s` (ou `GF_HARLEM_UIS`) e pula sem eles.
 
+## Controle por agentes (Claude 2, 01/12/2026)
+
+- `web_api/agent.py` (`AgentApi`): `agent_control_state/set` para a tela (Configurações → Editor → "Agentes de código (MCP)") e o despacho dos pedidos do processo MCP, que chamam a mesma `TextsSession` sob `_lock_texts` e emitem `text_edits_changed`. `web_shell.run` liga o canal se a preferência `agent_control` estiver ligada e o fecha ao sair. Detalhes em [MCP](mcp.md).
+
+## Catálogo de UIs (Claude 2, 01/12/2026)
+
+- Ponte `web_api/catalog.py` (`catalog_state/list/detail/install/installed/update/login/login_cancel/me/logout/like/report/my_packages/submit_info/cover_scenes/pick_screenshot/remove_screenshot/submit/open_link`). Erros voltam como `{"error": código}` (o front traduz em `catalog/labels.ts`). Eventos: `catalog_step` (baixar, validar, instalar, enviar) e `catalog_login`.
+- Front `web/src/catalog/`: ícone na barra lateral abaixo de Textos; flutuante como div fixa `z-40` (não `<dialog>` modal, para as perguntas da casca ficarem por cima). Imagens só de `<base>/v1/files/` (`catalogImage`); texto do servidor sempre como texto (`white-space: pre-wrap`).
+- Capa do envio: `catalog/cover.ts` desenha as cenas de `catalog_cover_scenes` (Preview do jogo em 1280×768) com `drawScreen`/`drawReferenceLayer`; kit de textos ganha uma caixa de tooltip. Exceções à regra das imagens: [D15](decisions.md).
+- Rodada 3 (02/12/2026): zoom (`catalog/ImageZoom.tsx`, `z-45`, por cima do catálogo; Esc pego na captura, então não volta do detalhe nem fecha o envio) e tipo `icons` (`catalog/IconGrid.tsx`; ponte `catalog_icon_images`, `catalog_icon_preview`, `catalog_remove_icons`, `catalog_screenshot_image`; serviços `catalog_icons.py` e `skill_icons.py`). Imagens pela ponte: [D19](decisions.md); instalação dos ícones: [D18](decisions.md).
+- Kits de textos direto no jogo (13/12/2026): ponte `catalog_remove_texts`, `catalog_reapply_texts`; `catalog_install` com `type=texts` só aceita `install`; linhas `texts:<id>` em Instalados com `pending`. Serviço `catalog_texts.py`: [D20](decisions.md).
+- Plano, checklist e servidor falso: [catálogo](catalogo.md#estado-no-editor); contrato e pedidos: [API](catalogo-api.md#pedidos-do-editor).
+
 ## Próximos blocos
 
 3. Atlas, textos (busca, edição, importar/exportar), puxar, limpar, versões, UI oficial, erro do jogo, histórico.

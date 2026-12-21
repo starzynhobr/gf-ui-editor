@@ -1,0 +1,17 @@
+{
+  "name": "gf-ui-catalog",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "migrate:local": "wrangler d1 migrations apply gf-ui-catalog --local",
+    "migrate:remote": "wrangler d1 migrations apply gf-ui-catalog --remote"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1",
+    "typescript": "^5.9.0",
+    "wrangler": "4.169.1"
+  }
+}

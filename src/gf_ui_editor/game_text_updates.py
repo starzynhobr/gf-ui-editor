@@ -25,7 +25,7 @@ import os
 from pathlib import Path
 import zlib
 
-from .text_data import GAME_ENCODING, TRANSLATE_DIR, TextEdit, TextFile
+from .text_data import GAME_ENCODING, TEXT_LANGUAGES, TRANSLATE_DIR, TextEdit, TextFile, current_language, detect_language
 
 FILE_LIST_T = "GameDataFileListT.txt"
 CACHE_FOLDER = ".official-texts"
@@ -74,6 +74,7 @@ class TextUpdate:
     changed_files: list[str]  # .ini com CRC oficial diferente (ou novos na lista)
     files: list[FileTextChanges]  # comparação por ID, quando há retrato anterior e o novo é oficial
     unavailable: list[str]  # mudaram, mas sem retrato anterior ou o arquivo atual não é o oficial
+    previous_language: str | None = None  # preenchido quando houve troca de idioma
 
     @property
     def new_ids(self) -> int:
@@ -132,11 +133,15 @@ class TextSnapshots:
 
     def seen(self, game_dir: Path) -> dict[str, str] | None:
         value = self._state().get(os.path.normcase(str(game_dir)))
-        return {str(k): str(v) for k, v in value.items()} if isinstance(value, dict) else None
+        return {k: str(v) for k, v in value.items() if k != "@language"} if isinstance(value, dict) else None
+
+    def seen_language(self, game_dir: Path) -> str | None:
+        value = self._state().get(os.path.normcase(str(game_dir)))
+        return value.get("@language") if isinstance(value, dict) else None
 
     def mark_seen(self, game_dir: Path, crcs: dict[str, str]) -> None:
         state = self._state()
-        state[os.path.normcase(str(game_dir))] = dict(crcs)
+        state[os.path.normcase(str(game_dir))] = {**crcs, "@language": current_language(game_dir)}
         self.folder.mkdir(parents=True, exist_ok=True)
         temporary = self.folder / (STATE_FILE + ".tmp")
         temporary.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -184,8 +189,19 @@ def check(game_dir: Path, projects_root: Path) -> TextUpdate | None:
     if seen is None:
         snapshots.mark_seen(game_dir, crcs)
         return None
+    language = current_language(game_dir)
+    previous_language = snapshots.seen_language(game_dir)
+    if previous_language is None:
+        # O estado antigo só tinha os CRCs. O retrato do índice pode identificar o idioma.
+        index_crc = seen.get("T_TextIndex.ini")
+        index = snapshots.load("T_TextIndex.ini", index_crc) if index_crc else None
+        previous_language = detect_language(index) if index is not None else None
     changed = sorted(name for name, crc in crcs.items() if seen.get(name) != crc)
+    if previous_language in TEXT_LANGUAGES and previous_language != language:
+        return TextUpdate(changed, [], [], previous_language)
     if not changed:
+        if snapshots.seen_language(game_dir) is None:
+            snapshots.mark_seen(game_dir, crcs)
         return None
     files: list[FileTextChanges] = []
     unavailable: list[str] = []
@@ -222,7 +238,9 @@ def project_impact(game_dir: Path, edits: dict[str, dict[str, TextEdit]]) -> Pro
     """
     impact = ProjectImpact()
     official = official_crcs(game_dir)
+    language = current_language(game_dir)
     for name, records in sorted(edits.items()):
+        records = {record_id: edit for record_id, edit in records.items() if edit.language == language}
         if not records:
             continue
         path = game_dir / TRANSLATE_DIR / name

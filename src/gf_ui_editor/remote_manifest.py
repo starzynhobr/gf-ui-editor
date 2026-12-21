@@ -5,7 +5,8 @@ Editar esse arquivo e dar push basta para, em todas as instalações a partir da
 
 - mostrar avisos (uma vez cada), filtrados por versão, canal e data;
 - pedir para atualizar quem está abaixo de uma versão mínima;
-- desligar uma função que deu problema, até sair a correção.
+- desligar uma função que deu problema, até sair a correção;
+- ligar uma função que já vem na versão mas fica escondida até o lançamento.
 
 Sem internet, arquivo ausente ou inválido: nada acontece. Campos desconhecidos são
 ignorados, então versões antigas convivem com manifestos mais novos.
@@ -16,6 +17,7 @@ Formato (versão 1):
       "schema": 1,
       "min_version": "0.5.0",
       "disabled_features": ["export_texts"],
+      "enabled_features": ["catalog"],          (a partir da 0.8: liga funções dormentes)
       "contributors_rev": 3,                    (a partir da 0.8: muda → baixa o contributors.json)
       "messages": [
         {
@@ -29,6 +31,11 @@ Formato (versão 1):
         }
       ]
     }
+
+``disabled_features``: nomes de funções desligadas até a correção (ver as constantes abaixo).
+``enabled_features``: nomes de funções que já vêm na versão mas ficam escondidas até
+aparecerem aqui (hoje só ``catalog``). Um nome nas duas listas fica desligado:
+``disabled_features`` ganha sempre (botão de emergência).
 """
 
 from __future__ import annotations
@@ -80,6 +87,8 @@ def allowed_link(url: str | None) -> str | None:
 # Funções que o manifesto pode desligar (nomes estáveis: o manifesto os cita).
 EXPORT_TEXTS = "export_texts"
 PUBLISH_TEXTS = "publish_texts"
+# Funções dormentes: escondidas até o manifesto listá-las em enabled_features.
+CATALOG = "catalog"  # catálogo de UIs (ícone na barra lateral da interface nova)
 
 
 @dataclass(frozen=True)
@@ -106,6 +115,7 @@ class Manifest:
     min_version: str | None = None
     messages: tuple[Message, ...] = ()
     disabled_features: frozenset[str] = field(default_factory=frozenset)
+    enabled_features: frozenset[str] = field(default_factory=frozenset)
     contributors_rev: int | None = None  # muda quando o contributors.json do repositório muda
 
     def needs_update(self, version: str = __version__) -> bool:
@@ -113,6 +123,10 @@ class Manifest:
 
     def is_disabled(self, feature: str) -> bool:
         return feature in self.disabled_features
+
+    def is_enabled(self, feature: str) -> bool:
+        """Função dormente ligada pelo manifesto (e não desligada por ele)."""
+        return feature in self.enabled_features and feature not in self.disabled_features
 
     def messages_for(
         self, version: str = __version__, beta: bool = False, today: date | None = None, seen: set[str] | frozenset[str] = frozenset()
@@ -134,6 +148,15 @@ class Manifest:
                 continue
             result.append(message)
         return result
+
+
+def catalog_visible(manifest: Manifest | None, preview: bool = False) -> bool:
+    """Catálogo visível: ligado no manifesto ou pela prévia local (Configurações), a não ser
+    que o manifesto o desligue (``disabled_features`` ganha mesmo com a prévia ligada)."""
+    manifest = manifest or Manifest()
+    if manifest.is_disabled(CATALOG):
+        return False
+    return preview or manifest.is_enabled(CATALOG)
 
 
 MESSAGES_PER_START = 3  # avisos mostrados de uma vez ao abrir; o resto fica para a próxima
@@ -197,6 +220,7 @@ def parse(payload: bytes) -> Manifest | None:
         return None
     messages = data.get("messages")
     disabled = data.get("disabled_features")
+    enabled = data.get("enabled_features")
     rev = data.get("contributors_rev")
     return Manifest(
         min_version=_text(data.get("min_version")),
@@ -205,6 +229,9 @@ def parse(payload: bytes) -> Manifest | None:
         ),
         disabled_features=frozenset(
             item for item in (disabled if isinstance(disabled, list) else []) if isinstance(item, str)
+        ),
+        enabled_features=frozenset(
+            item for item in (enabled if isinstance(enabled, list) else []) if isinstance(item, str)
         ),
         contributors_rev=rev if isinstance(rev, int) and not isinstance(rev, bool) and rev >= 0 else None,
     )

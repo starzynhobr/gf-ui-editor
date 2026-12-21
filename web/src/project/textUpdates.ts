@@ -4,7 +4,12 @@
 import { create } from 'zustand'
 import { call } from '../bridge'
 
+export type GameLanguage = 'pt' | 'en' | 'es' | 'fr'
+
 export interface TextUpdateReport {
+  game_language: GameLanguage
+  previous_language: GameLanguage | null
+  other_languages: Partial<Record<GameLanguage, number>>
   update: null | {
     changed_files: string[]
     unavailable: string[]

@@ -1,4 +1,59 @@
 {
+  "português": {
+    "en_US": "Portuguese",
+    "es_ES": "portugués",
+    "fr_FR": "portugais"
+  },
+  "inglês": {
+    "en_US": "English",
+    "es_ES": "inglés",
+    "fr_FR": "anglais"
+  },
+  "espanhol": {
+    "en_US": "Spanish",
+    "es_ES": "español",
+    "fr_FR": "espagnol"
+  },
+  "francês": {
+    "en_US": "French",
+    "es_ES": "francés",
+    "fr_FR": "français"
+  },
+  "O launcher mudou o idioma do jogo de {previous} para {current}.": {
+    "en_US": "The launcher changed the game language from {previous} to {current}.",
+    "es_ES": "El lanzador cambió el idioma del juego de {previous} a {current}.",
+    "fr_FR": "Le lanceur a changé la langue du jeu de {previous} à {current}."
+  },
+  "Você tem {count} edição(ões) de texto em {language}. O jogo está em {current}. Suas edições voltam a valer quando o launcher voltar para {language}.": {
+    "en_US": "You have {count} text edit(s) in {language}. The game is in {current}. Your edits will apply again when the launcher switches back to {language}.",
+    "es_ES": "Tienes {count} edición(es) de texto en {language}. El juego está en {current}. Tus ediciones volverán a aplicarse cuando el lanzador vuelva a {language}.",
+    "fr_FR": "Vous avez {count} modification(s) de texte en {language}. Le jeu est en {current}. Vos modifications s’appliqueront de nouveau lorsque le lanceur repassera en {language}."
+  },
+  "{count} edição(ões) de texto do idioma atual podem ser reenviadas (F5).": {
+    "en_US": "{count} text edit(s) in the current language can be reapplied (F5).",
+    "es_ES": "Puedes volver a aplicar {count} edición(es) de texto del idioma actual (F5).",
+    "fr_FR": "Vous pouvez réappliquer {count} modification(s) de texte dans la langue actuelle (F5)."
+  },
+  "Edições guardadas em outros idiomas: {count}.": {
+    "en_US": "Edits saved in other languages: {count}.",
+    "es_ES": "Ediciones guardadas en otros idiomas: {count}.",
+    "fr_FR": "Modifications enregistrées dans d’autres langues : {count}."
+  },
+  "Editar texto": {
+    "en_US": "Edit text",
+    "es_ES": "Editar texto",
+    "fr_FR": "Modifier le texte"
+  },
+  "O idioma do jogo mudou. Abra o texto novamente.": {
+    "en_US": "The game language changed. Open the text again.",
+    "es_ES": "El idioma del juego ha cambiado. Vuelve a abrir el texto.",
+    "fr_FR": "La langue du jeu a changé. Rouvrez le texte."
+  },
+  "O idioma do jogo mudou. Faça a importação novamente.": {
+    "en_US": "The game language changed. Start the import again.",
+    "es_ES": "El idioma del juego ha cambiado. Vuelve a iniciar la importación.",
+    "fr_FR": "La langue du jeu a changé. Relancez l’importation."
+  },
   "Recarregar": {
     "en_US": "Reload",
     "es_ES": "Recargar",
@@ -1218,5 +1273,1175 @@
     "en_US": "Opened in {program}. When you save there, the editor shows the change on its own.",
     "es_ES": "Abierto en {program}. Al guardar allí, el editor muestra el cambio solo.",
     "fr_FR": "Ouvert dans {program}. Quand vous enregistrez là-bas, l’éditeur affiche la modification tout seul."
+  },
+  "Agentes de código (MCP)": {
+    "en_US": "Coding agents (MCP)",
+    "es_ES": "Agentes de código (MCP)",
+    "fr_FR": "Agents de code (MCP)"
+  },
+  "Controle por agentes de código": {
+    "en_US": "Control by coding agents",
+    "es_ES": "Control por agentes de código",
+    "fr_FR": "Contrôle par des agents de code"
+  },
+  "Deixa o Claude Code, o Codex e outros agentes (MCP) lerem e editarem os textos do projeto aberto. Só neste computador.": {
+    "en_US": "Lets Claude Code, Codex and other agents (MCP) read and edit the texts of the open project. Only on this computer.",
+    "es_ES": "Permite que Claude Code, Codex y otros agentes (MCP) lean y editen los textos del proyecto abierto. Solo en este equipo.",
+    "fr_FR": "Permet à Claude Code, Codex et à d’autres agents (MCP) de lire et de modifier les textes du projet ouvert. Uniquement sur cet ordinateur."
+  },
+  "Ligado: agentes podem ler e editar os textos do projeto aberto. O envio para o jogo continua sendo pelo F5.": {
+    "en_US": "On: agents can read and edit the texts of the open project. Sending to the game is still done with F5.",
+    "es_ES": "Activado: los agentes pueden leer y editar los textos del proyecto abierto. El envío al juego sigue siendo con F5.",
+    "fr_FR": "Activé : les agents peuvent lire et modifier les textes du projet ouvert. L’envoi vers le jeu se fait toujours avec F5."
+  },
+  "Não foi possível ligar: {error}": {
+    "en_US": "Could not turn it on: {error}",
+    "es_ES": "No se pudo activar: {error}",
+    "fr_FR": "Impossible de l’activer : {error}"
+  },
+  "Copiar configuração do MCP": {
+    "en_US": "Copy MCP configuration",
+    "es_ES": "Copiar configuración del MCP",
+    "fr_FR": "Copier la configuration MCP"
+  },
+  "Cole no agente para ele iniciar o servidor MCP do editor.": {
+    "en_US": "Paste it into the agent so it starts the editor’s MCP server.",
+    "es_ES": "Pégala en el agente para que inicie el servidor MCP del editor.",
+    "fr_FR": "Collez-la dans l’agent pour qu’il lance le serveur MCP de l’éditeur."
+  },
+  "Configuração do MCP copiada.": {
+    "en_US": "MCP configuration copied.",
+    "es_ES": "Configuración del MCP copiada.",
+    "fr_FR": "Configuration MCP copiée."
+  },
+  "Instalar \"{name}\"?": {
+    "en_US": "Install \"{name}\"?",
+    "es_ES": "¿Instalar \"{name}\"?",
+    "fr_FR": "Installer « {name} » ?"
+  },
+  "Abrir \"{name}\" para editar?": {
+    "en_US": "Open \"{name}\" for editing?",
+    "es_ES": "¿Abrir \"{name}\" para editar?",
+    "fr_FR": "Ouvrir « {name} » pour le modifier ?"
+  },
+  "O editor cria um projeto a partir da UI oficial, aplica o pacote por cima e envia para o jogo (UICustom, pasta UI e launcher).\n\nO que outra UI tinha mudado na pasta UI volta ao oficial antes, para os dois não se misturarem.": {
+    "en_US": "The editor creates a project from the official UI, applies the package on top and sends it to the game (UICustom, UI folder and launcher).\n\nWhatever another UI had changed in the UI folder goes back to official first, so the two don't mix.",
+    "es_ES": "El editor crea un proyecto a partir de la UI oficial, aplica el paquete encima y lo envía al juego (UICustom, carpeta UI y launcher).\n\nLo que otra UI había cambiado en la carpeta UI vuelve antes a la oficial, para que no se mezclen.",
+    "fr_FR": "L'éditeur crée un projet à partir de l'UI officielle, applique le paquet par-dessus et l'envoie au jeu (UICustom, dossier UI et launcher).\n\nCe qu'une autre UI avait modifié dans le dossier UI revient d'abord à l'officiel, pour que les deux ne se mélangent pas."
+  },
+  "O editor cria um projeto a partir da UI oficial com o pacote por cima. Nada é enviado ao jogo até você apertar F5.": {
+    "en_US": "The editor creates a project from the official UI with the package on top. Nothing is sent to the game until you press F5.",
+    "es_ES": "El editor crea un proyecto a partir de la UI oficial con el paquete encima. No se envía nada al juego hasta que pulses F5.",
+    "fr_FR": "L'éditeur crée un projet à partir de l'UI officielle avec le paquet par-dessus. Rien n'est envoyé au jeu avant que vous appuyiez sur F5."
+  },
+  "Instalar": {
+    "en_US": "Install",
+    "es_ES": "Instalar",
+    "fr_FR": "Installer"
+  },
+  "Abrir para editar": {
+    "en_US": "Open for editing",
+    "es_ES": "Abrir para editar",
+    "fr_FR": "Ouvrir pour modifier"
+  },
+  "Baixando e instalando…": {
+    "en_US": "Downloading and installing…",
+    "es_ES": "Descargando e instalando…",
+    "fr_FR": "Téléchargement et installation…"
+  },
+  "Baixando…": {
+    "en_US": "Downloading…",
+    "es_ES": "Descargando…",
+    "fr_FR": "Téléchargement…"
+  },
+  "Falha ao instalar": {
+    "en_US": "Installation failed",
+    "es_ES": "Error al instalar",
+    "fr_FR": "Échec de l'installation"
+  },
+  "Não foi possível instalar o pacote.\n\n{error}": {
+    "en_US": "The package could not be installed.\n\n{error}",
+    "es_ES": "No se pudo instalar el paquete.\n\n{error}",
+    "fr_FR": "Impossible d'installer le paquet.\n\n{error}"
+  },
+  "\"{name}\" instalado e enviado ao jogo.": {
+    "en_US": "\"{name}\" installed and sent to the game.",
+    "es_ES": "\"{name}\" instalado y enviado al juego.",
+    "fr_FR": "« {name} » installé et envoyé au jeu."
+  },
+  "Projeto \"{name}\" criado a partir do catálogo.": {
+    "en_US": "Project \"{name}\" created from the catalog.",
+    "es_ES": "Proyecto \"{name}\" creado desde el catálogo.",
+    "fr_FR": "Projet « {name} » créé depuis le catalogue."
+  },
+  "UI oficial incompleta": {
+    "en_US": "Official UI incomplete",
+    "es_ES": "UI oficial incompleta",
+    "fr_FR": "UI officielle incomplète"
+  },
+  "{count} arquivo(s) oficiais não tinham cópia guardada e não puderam ser restaurados. Se outra UI mudou estes arquivos, eles continuam como ela deixou:\n\n{items}": {
+    "en_US": "{count} official file(s) had no saved copy and could not be restored. If another UI changed these files, they stay as it left them:\n\n{items}",
+    "es_ES": "{count} archivo(s) oficiales no tenían copia guardada y no se pudieron restaurar. Si otra UI cambió estos archivos, siguen como ella los dejó:\n\n{items}",
+    "fr_FR": "{count} fichier(s) officiel(s) n'avaient pas de copie enregistrée et n'ont pas pu être restaurés. Si une autre UI les a modifiés, ils restent tels qu'elle les a laissés :\n\n{items}"
+  },
+  "Atualizar \"{name}\" para {version}?": {
+    "en_US": "Update \"{name}\" to {version}?",
+    "es_ES": "¿Actualizar \"{name}\" a {version}?",
+    "fr_FR": "Mettre à jour « {name} » vers {version} ?"
+  },
+  "Uma versão do projeto é guardada antes (Versões), para dar para voltar.": {
+    "en_US": "A version of the project is saved first (Versions), so you can go back.",
+    "es_ES": "Antes se guarda una versión del proyecto (Versiones), para poder volver.",
+    "fr_FR": "Une version du projet est enregistrée avant (Versions), pour pouvoir revenir en arrière."
+  },
+  "Atualizar": {
+    "en_US": "Update",
+    "es_ES": "Actualizar",
+    "fr_FR": "Mettre à jour"
+  },
+  "Baixando e atualizando…": {
+    "en_US": "Downloading and updating…",
+    "es_ES": "Descargando y actualizando…",
+    "fr_FR": "Téléchargement et mise à jour…"
+  },
+  "Você mudou este projeto": {
+    "en_US": "You changed this project",
+    "es_ES": "Cambiaste este proyecto",
+    "fr_FR": "Vous avez modifié ce projet"
+  },
+  "Estas mudanças feitas depois de instalar serão substituídas pela versão nova (a versão atual fica guardada em Versões):\n\n{items}": {
+    "en_US": "These changes made after installing will be replaced by the new version (the current version is kept in Versions):\n\n{items}",
+    "es_ES": "Estos cambios hechos después de instalar se reemplazarán por la versión nueva (la versión actual queda guardada en Versiones):\n\n{items}",
+    "fr_FR": "Ces modifications faites après l'installation seront remplacées par la nouvelle version (la version actuelle reste dans Versions) :\n\n{items}"
+  },
+  "Atualizar mesmo assim": {
+    "en_US": "Update anyway",
+    "es_ES": "Actualizar de todos modos",
+    "fr_FR": "Mettre à jour quand même"
+  },
+  "Falha ao atualizar": {
+    "en_US": "Update failed",
+    "es_ES": "Error al actualizar",
+    "fr_FR": "Échec de la mise à jour"
+  },
+  "Atualizado para {version}.": {
+    "en_US": "Updated to {version}.",
+    "es_ES": "Actualizado a {version}.",
+    "fr_FR": "Mis à jour vers {version}."
+  },
+  "Selo do catálogo": {
+    "en_US": "Catalog badge",
+    "es_ES": "Sello del catálogo",
+    "fr_FR": "Badge du catalogue"
+  },
+  "Downloads": {
+    "en_US": "Downloads",
+    "es_ES": "Descargas",
+    "fr_FR": "Téléchargements"
+  },
+  "Curtidas": {
+    "en_US": "Likes",
+    "es_ES": "Me gusta",
+    "fr_FR": "J'aime"
+  },
+  "Instalado {version}": {
+    "en_US": "Installed {version}",
+    "es_ES": "Instalado {version}",
+    "fr_FR": "Installé {version}"
+  },
+  "Outro idioma": {
+    "en_US": "Other language",
+    "es_ES": "Otro idioma",
+    "fr_FR": "Autre langue"
+  },
+  "Buscar por nome, autor ou janela (ex.: BasicChar)": {
+    "en_US": "Search by name, author or window (e.g. BasicChar)",
+    "es_ES": "Buscar por nombre, autor o ventana (ej.: BasicChar)",
+    "fr_FR": "Rechercher par nom, auteur ou fenêtre (ex. : BasicChar)"
+  },
+  "Todos os tipos": {
+    "en_US": "All types",
+    "es_ES": "Todos los tipos",
+    "fr_FR": "Tous les types"
+  },
+  "Nenhum pacote encontrado.": {
+    "en_US": "No packages found.",
+    "es_ES": "No se encontraron paquetes.",
+    "fr_FR": "Aucun paquet trouvé."
+  },
+  "Mostrar mais": {
+    "en_US": "Show more",
+    "es_ES": "Mostrar más",
+    "fr_FR": "Afficher plus"
+  },
+  "Voltar": {
+    "en_US": "Back",
+    "es_ES": "Volver",
+    "fr_FR": "Retour"
+  },
+  "Captura {number}": {
+    "en_US": "Screenshot {number}",
+    "es_ES": "Captura {number}",
+    "fr_FR": "Capture {number}"
+  },
+  "Capa": {
+    "en_US": "Cover",
+    "es_ES": "Portada",
+    "fr_FR": "Couverture"
+  },
+  "por {author}": {
+    "en_US": "by {author}",
+    "es_ES": "por {author}",
+    "fr_FR": "par {author}"
+  },
+  "versão {version}": {
+    "en_US": "version {version}",
+    "es_ES": "versión {version}",
+    "fr_FR": "version {version}"
+  },
+  "{count} XML": {
+    "en_US": "{count} XML",
+    "es_ES": "{count} XML",
+    "fr_FR": "{count} XML"
+  },
+  "{count} texturas": {
+    "en_US": "{count} textures",
+    "es_ES": "{count} texturas",
+    "fr_FR": "{count} textures"
+  },
+  "{count} textos": {
+    "en_US": "{count} texts",
+    "es_ES": "{count} textos",
+    "fr_FR": "{count} textes"
+  },
+  "{count} downloads": {
+    "en_US": "{count} downloads",
+    "es_ES": "{count} descargas",
+    "fr_FR": "{count} téléchargements"
+  },
+  "Este kit é em {kit} e o jogo está em {game}. Troque o idioma no launcher para instalar.": {
+    "en_US": "This kit is in {kit} and the game is in {game}. Switch the language in the launcher to install it.",
+    "es_ES": "Este kit está en {kit} y el juego en {game}. Cambia el idioma en el launcher para instalarlo.",
+    "fr_FR": "Ce kit est en {kit} et le jeu en {game}. Changez la langue dans le launcher pour l'installer."
+  },
+  "Instalado {version} no projeto \"{project}\".": {
+    "en_US": "{version} installed in project \"{project}\".",
+    "es_ES": "{version} instalado en el proyecto \"{project}\".",
+    "fr_FR": "{version} installé dans le projet « {project} »."
+  },
+  "Curtido": {
+    "en_US": "Liked",
+    "es_ES": "Te gusta",
+    "fr_FR": "Aimé"
+  },
+  "Curtir": {
+    "en_US": "Like",
+    "es_ES": "Me gusta",
+    "fr_FR": "J'aime"
+  },
+  "Escolha a pasta do jogo antes de instalar.": {
+    "en_US": "Choose the game folder before installing.",
+    "es_ES": "Elige la carpeta del juego antes de instalar.",
+    "fr_FR": "Choisissez le dossier du jeu avant d'installer."
+  },
+  "Janelas (XML)": {
+    "en_US": "Windows (XML)",
+    "es_ES": "Ventanas (XML)",
+    "fr_FR": "Fenêtres (XML)"
+  },
+  "Baseada em {name}": {
+    "en_US": "Based on {name}",
+    "es_ES": "Basada en {name}",
+    "fr_FR": "Basée sur {name}"
+  },
+  "Permite derivados": {
+    "en_US": "Allows derivatives",
+    "es_ES": "Permite derivados",
+    "fr_FR": "Dérivés autorisés"
+  },
+  "Não permite derivados": {
+    "en_US": "No derivatives",
+    "es_ES": "No permite derivados",
+    "fr_FR": "Dérivés non autorisés"
+  },
+  "Denunciar pacote": {
+    "en_US": "Report package",
+    "es_ES": "Denunciar paquete",
+    "fr_FR": "Signaler le paquet"
+  },
+  "Qual é o problema?": {
+    "en_US": "What is the problem?",
+    "es_ES": "¿Cuál es el problema?",
+    "fr_FR": "Quel est le problème ?"
+  },
+  "Golpe": {
+    "en_US": "Scam",
+    "es_ES": "Estafa",
+    "fr_FR": "Arnaque"
+  },
+  "É meu": {
+    "en_US": "It's mine",
+    "es_ES": "Es mío",
+    "fr_FR": "C'est à moi"
+  },
+  "Impróprio": {
+    "en_US": "Inappropriate",
+    "es_ES": "Inapropiado",
+    "fr_FR": "Inapproprié"
+  },
+  "Conte o que aconteceu (opcional)": {
+    "en_US": "Tell us what happened (optional)",
+    "es_ES": "Cuenta qué pasó (opcional)",
+    "fr_FR": "Décrivez ce qui s'est passé (facultatif)"
+  },
+  "Denúncia enviada": {
+    "en_US": "Report sent",
+    "es_ES": "Denuncia enviada",
+    "fr_FR": "Signalement envoyé"
+  },
+  "Denunciar": {
+    "en_US": "Report",
+    "es_ES": "Denunciar",
+    "fr_FR": "Signaler"
+  },
+  "Catálogo de UIs": {
+    "en_US": "UI catalog",
+    "es_ES": "Catálogo de UIs",
+    "fr_FR": "Catalogue d'UI"
+  },
+  "Explorar": {
+    "en_US": "Explore",
+    "es_ES": "Explorar",
+    "fr_FR": "Explorer"
+  },
+  "Instalados": {
+    "en_US": "Installed",
+    "es_ES": "Instalados",
+    "fr_FR": "Installés"
+  },
+  "Enviar UI": {
+    "en_US": "Submit UI",
+    "es_ES": "Enviar UI",
+    "fr_FR": "Envoyer une UI"
+  },
+  "Sem conexão: não deu para conferir versões novas agora.": {
+    "en_US": "Offline: couldn't check for new versions right now.",
+    "es_ES": "Sin conexión: no se pudieron buscar versiones nuevas ahora.",
+    "fr_FR": "Hors ligne : impossible de vérifier les nouvelles versions pour l'instant."
+  },
+  "Nenhum pacote instalado pelo catálogo ainda.": {
+    "en_US": "No packages installed from the catalog yet.",
+    "es_ES": "Todavía no hay paquetes instalados desde el catálogo.",
+    "fr_FR": "Aucun paquet installé depuis le catalogue pour l'instant."
+  },
+  "projeto \"{project}\"": {
+    "en_US": "project \"{project}\"",
+    "es_ES": "proyecto \"{project}\"",
+    "fr_FR": "projet « {project} »"
+  },
+  "Removido do catálogo: sua cópia continua funcionando.": {
+    "en_US": "Removed from the catalog: your copy keeps working.",
+    "es_ES": "Eliminado del catálogo: tu copia sigue funcionando.",
+    "fr_FR": "Retiré du catalogue : votre copie continue de fonctionner."
+  },
+  "Atualizar para {version}": {
+    "en_US": "Update to {version}",
+    "es_ES": "Actualizar a {version}",
+    "fr_FR": "Mettre à jour vers {version}"
+  },
+  "Detalhes": {
+    "en_US": "Details",
+    "es_ES": "Detalles",
+    "fr_FR": "Détails"
+  },
+  "UI completa": {
+    "en_US": "Full UI",
+    "es_ES": "UI completa",
+    "fr_FR": "UI complète"
+  },
+  "Kit de textos": {
+    "en_US": "Text kit",
+    "es_ES": "Kit de textos",
+    "fr_FR": "Kit de textes"
+  },
+  "Ajuste parcial": {
+    "en_US": "Partial tweak",
+    "es_ES": "Ajuste parcial",
+    "fr_FR": "Ajustement partiel"
+  },
+  "Oficial": {
+    "en_US": "Official",
+    "es_ES": "Oficial",
+    "fr_FR": "Officiel"
+  },
+  "Testado": {
+    "en_US": "Tested",
+    "es_ES": "Probado",
+    "fr_FR": "Testé"
+  },
+  "Aprovado": {
+    "en_US": "Approved",
+    "es_ES": "Aprobado",
+    "fr_FR": "Approuvé"
+  },
+  "Em alta": {
+    "en_US": "Trending",
+    "es_ES": "En tendencia",
+    "fr_FR": "Tendances"
+  },
+  "Mais baixados": {
+    "en_US": "Most downloaded",
+    "es_ES": "Más descargados",
+    "fr_FR": "Les plus téléchargés"
+  },
+  "Mais curtidos": {
+    "en_US": "Most liked",
+    "es_ES": "Más gustados",
+    "fr_FR": "Les plus aimés"
+  },
+  "Mais recentes": {
+    "en_US": "Newest",
+    "es_ES": "Más recientes",
+    "fr_FR": "Plus récents"
+  },
+  "Recusado": {
+    "en_US": "Rejected",
+    "es_ES": "Rechazado",
+    "fr_FR": "Refusé"
+  },
+  "Removido": {
+    "en_US": "Removed",
+    "es_ES": "Eliminado",
+    "fr_FR": "Retiré"
+  },
+  "Enviando": {
+    "en_US": "Uploading",
+    "es_ES": "Enviando",
+    "fr_FR": "Envoi en cours"
+  },
+  "Na fila": {
+    "en_US": "In queue",
+    "es_ES": "En cola",
+    "fr_FR": "En file d'attente"
+  },
+  "Sem conexão com o catálogo. Confira a internet e tente de novo.": {
+    "en_US": "Can't reach the catalog. Check your internet connection and try again.",
+    "es_ES": "Sin conexión con el catálogo. Revisa internet e inténtalo de nuevo.",
+    "fr_FR": "Impossible de joindre le catalogue. Vérifiez votre connexion et réessayez."
+  },
+  "Este pacote não está mais no catálogo.": {
+    "en_US": "This package is no longer in the catalog.",
+    "es_ES": "Este paquete ya no está en el catálogo.",
+    "fr_FR": "Ce paquet n'est plus dans le catalogue."
+  },
+  "Não deu para saber o idioma do jogo (Launcher.ini).": {
+    "en_US": "Couldn't tell the game language (Launcher.ini).",
+    "es_ES": "No se pudo saber el idioma del juego (Launcher.ini).",
+    "fr_FR": "Impossible de déterminer la langue du jeu (Launcher.ini)."
+  },
+  "O GameDataFileList.txt do jogo não foi encontrado: sem ele não dá para restaurar a UI oficial.": {
+    "en_US": "The game's GameDataFileList.txt was not found: without it the official UI can't be restored.",
+    "es_ES": "No se encontró el GameDataFileList.txt del juego: sin él no se puede restaurar la UI oficial.",
+    "fr_FR": "Le GameDataFileList.txt du jeu est introuvable : sans lui, impossible de restaurer l'UI officielle."
+  },
+  "Nenhum arquivo da UI oficial está disponível para servir de base.": {
+    "en_US": "No official UI file is available to use as a base.",
+    "es_ES": "Ningún archivo de la UI oficial está disponible como base.",
+    "fr_FR": "Aucun fichier de l'UI officielle n'est disponible comme base."
+  },
+  "Um texto do kit não tem o mesmo número de campos do jogo ({place}).": {
+    "en_US": "A kit text doesn't have the same number of fields as the game ({place}).",
+    "es_ES": "Un texto del kit no tiene el mismo número de campos que el juego ({place}).",
+    "fr_FR": "Un texte du kit n'a pas le même nombre de champs que le jeu ({place})."
+  },
+  "O arquivo baixado não confere com o catálogo. Nada foi instalado.": {
+    "en_US": "The downloaded file doesn't match the catalog. Nothing was installed.",
+    "es_ES": "El archivo descargado no coincide con el catálogo. No se instaló nada.",
+    "fr_FR": "Le fichier téléchargé ne correspond pas au catalogue. Rien n'a été installé."
+  },
+  "Nada do projeto difere da UI oficial: não há o que enviar.": {
+    "en_US": "Nothing in the project differs from the official UI: there's nothing to submit.",
+    "es_ES": "Nada del proyecto difiere de la UI oficial: no hay nada que enviar.",
+    "fr_FR": "Rien dans le projet ne diffère de l'UI officielle : il n'y a rien à envoyer."
+  },
+  "Escolha o idioma do kit de textos.": {
+    "en_US": "Choose the language of the text kit.",
+    "es_ES": "Elige el idioma del kit de textos.",
+    "fr_FR": "Choisissez la langue du kit de textes."
+  },
+  "Entre com o Discord para continuar.": {
+    "en_US": "Sign in with Discord to continue.",
+    "es_ES": "Inicia sesión con Discord para continuar.",
+    "fr_FR": "Connectez-vous avec Discord pour continuer."
+  },
+  "Só quem instalou o pacote pode curtir.": {
+    "en_US": "Only people who installed the package can like it.",
+    "es_ES": "Solo quien instaló el paquete puede darle me gusta.",
+    "fr_FR": "Seules les personnes qui ont installé le paquet peuvent l'aimer."
+  },
+  "Você chegou ao limite de envios de hoje.": {
+    "en_US": "You've reached today's submission limit.",
+    "es_ES": "Llegaste al límite de envíos de hoy.",
+    "fr_FR": "Vous avez atteint la limite d'envois d'aujourd'hui."
+  },
+  "Aceite os termos de envio para continuar.": {
+    "en_US": "Accept the submission terms to continue.",
+    "es_ES": "Acepta los términos de envío para continuar.",
+    "fr_FR": "Acceptez les conditions d'envoi pour continuer."
+  },
+  "Não deu para gerar a capa.": {
+    "en_US": "Couldn't generate the cover.",
+    "es_ES": "No se pudo generar la portada.",
+    "fr_FR": "Impossible de générer la couverture."
+  },
+  "Imagem inválida ou grande demais.": {
+    "en_US": "Invalid or too large image.",
+    "es_ES": "Imagen no válida o demasiado grande.",
+    "fr_FR": "Image invalide ou trop grande."
+  },
+  "No máximo 4 capturas.": {
+    "en_US": "At most 4 screenshots.",
+    "es_ES": "Como máximo 4 capturas.",
+    "fr_FR": "4 captures au maximum."
+  },
+  "Abra um projeto para enviar.": {
+    "en_US": "Open a project to submit.",
+    "es_ES": "Abre un proyecto para enviar.",
+    "fr_FR": "Ouvrez un projet pour l'envoyer."
+  },
+  "O pacote não passou na verificação de segurança ({code}).": {
+    "en_US": "The package failed the security check ({code}).",
+    "es_ES": "El paquete no pasó la verificación de seguridad ({code}).",
+    "fr_FR": "Le paquet n'a pas passé la vérification de sécurité ({code})."
+  },
+  "O catálogo respondeu com um erro ({code}).": {
+    "en_US": "The catalog answered with an error ({code}).",
+    "es_ES": "El catálogo respondió con un error ({code}).",
+    "fr_FR": "Le catalogue a répondu avec une erreur ({code})."
+  },
+  "Sua conta precisa estar no servidor do Discord da Violet.": {
+    "en_US": "Your account must be in the Violet Discord server.",
+    "es_ES": "Tu cuenta tiene que estar en el servidor de Discord de Violet.",
+    "fr_FR": "Votre compte doit être sur le serveur Discord de Violet."
+  },
+  "Sua conta do Discord é nova demais para enviar. Tente de novo em alguns dias.": {
+    "en_US": "Your Discord account is too new to submit. Try again in a few days.",
+    "es_ES": "Tu cuenta de Discord es demasiado nueva para enviar. Inténtalo en unos días.",
+    "fr_FR": "Votre compte Discord est trop récent pour envoyer. Réessayez dans quelques jours."
+  },
+  "Esta conta não pode enviar ao catálogo.": {
+    "en_US": "This account can't submit to the catalog.",
+    "es_ES": "Esta cuenta no puede enviar al catálogo.",
+    "fr_FR": "Ce compte ne peut pas envoyer au catalogue."
+  },
+  "O login não foi aceito.": {
+    "en_US": "The sign-in was not accepted.",
+    "es_ES": "No se aceptó el inicio de sesión.",
+    "fr_FR": "La connexion n'a pas été acceptée."
+  },
+  "Entre com o Discord para enviar": {
+    "en_US": "Sign in with Discord to submit",
+    "es_ES": "Inicia sesión con Discord para enviar",
+    "fr_FR": "Connectez-vous avec Discord pour envoyer"
+  },
+  "Baixar e instalar não precisam de login. Para enviar, curtir e denunciar, entre com sua conta do Discord. O login abre no seu navegador; o editor não vê sua senha.": {
+    "en_US": "Downloading and installing don't need an account. To submit, like and report, sign in with your Discord account. Sign-in opens in your browser; the editor never sees your password.",
+    "es_ES": "Descargar e instalar no requieren cuenta. Para enviar, dar me gusta y denunciar, inicia sesión con tu cuenta de Discord. El inicio de sesión se abre en tu navegador; el editor no ve tu contraseña.",
+    "fr_FR": "Télécharger et installer ne demandent pas de compte. Pour envoyer, aimer et signaler, connectez-vous avec votre compte Discord. La connexion s'ouvre dans votre navigateur ; l'éditeur ne voit jamais votre mot de passe."
+  },
+  "Esperando o login no navegador…": {
+    "en_US": "Waiting for sign-in in the browser…",
+    "es_ES": "Esperando el inicio de sesión en el navegador…",
+    "fr_FR": "En attente de la connexion dans le navigateur…"
+  },
+  "Entrar com o Discord": {
+    "en_US": "Sign in with Discord",
+    "es_ES": "Iniciar sesión con Discord",
+    "fr_FR": "Se connecter avec Discord"
+  },
+  "Meus envios": {
+    "en_US": "My submissions",
+    "es_ES": "Mis envíos",
+    "fr_FR": "Mes envois"
+  },
+  "Motivo: {reason}": {
+    "en_US": "Reason: {reason}",
+    "es_ES": "Motivo: {reason}",
+    "fr_FR": "Motif : {reason}"
+  },
+  "Conectado como {name}": {
+    "en_US": "Signed in as {name}",
+    "es_ES": "Conectado como {name}",
+    "fr_FR": "Connecté en tant que {name}"
+  },
+  "Conectado": {
+    "en_US": "Signed in",
+    "es_ES": "Conectado",
+    "fr_FR": "Connecté"
+  },
+  "Sair": {
+    "en_US": "Sign out",
+    "es_ES": "Cerrar sesión",
+    "fr_FR": "Se déconnecter"
+  },
+  "Abra o projeto da UI que você quer enviar.": {
+    "en_US": "Open the project of the UI you want to submit.",
+    "es_ES": "Abre el proyecto de la UI que quieres enviar.",
+    "fr_FR": "Ouvrez le projet de l'UI que vous voulez envoyer."
+  },
+  "Nome com até 60 letras, sem / \\ : * ? \" < > |": {
+    "en_US": "Name up to 60 characters, without / \\ : * ? \" < > |",
+    "es_ES": "Nombre de hasta 60 caracteres, sin / \\ : * ? \" < > |",
+    "fr_FR": "Nom de 60 caractères max., sans / \\ : * ? \" < > |"
+  },
+  "Versão no formato 1.0.0": {
+    "en_US": "Version in the 1.0.0 format",
+    "es_ES": "Versión con el formato 1.0.0",
+    "fr_FR": "Version au format 1.0.0"
+  },
+  "Resumo com até 200 letras": {
+    "en_US": "Summary up to 200 characters",
+    "es_ES": "Resumen de hasta 200 caracteres",
+    "fr_FR": "Résumé de 200 caractères max."
+  },
+  "Descrição com até 4000 letras": {
+    "en_US": "Description up to 4000 characters",
+    "es_ES": "Descripción de hasta 4000 caracteres",
+    "fr_FR": "Description de 4000 caractères max."
+  },
+  "O projeto não tem textos editados.": {
+    "en_US": "The project has no edited texts.",
+    "es_ES": "El proyecto no tiene textos editados.",
+    "fr_FR": "Le projet n'a pas de textes modifiés."
+  },
+  "Gerando a capa…": {
+    "en_US": "Generating the cover…",
+    "es_ES": "Generando la portada…",
+    "fr_FR": "Génération de la couverture…"
+  },
+  "Enviando ao catálogo…": {
+    "en_US": "Uploading to the catalog…",
+    "es_ES": "Enviando al catálogo…",
+    "fr_FR": "Envoi au catalogue…"
+  },
+  "Enviado para revisão": {
+    "en_US": "Sent for review",
+    "es_ES": "Enviado a revisión",
+    "fr_FR": "Envoyé pour vérification"
+  },
+  "\"{name}\" entrou na fila de revisão. Nada fica público antes de ser aprovado; você vê o resultado em Meus envios.": {
+    "en_US": "\"{name}\" is in the review queue. Nothing goes public before approval; you'll see the result in My submissions.",
+    "es_ES": "\"{name}\" entró en la cola de revisión. Nada se publica antes de aprobarse; verás el resultado en Mis envíos.",
+    "fr_FR": "« {name} » est dans la file de vérification. Rien n'est public avant l'approbation ; vous verrez le résultat dans Mes envois."
+  },
+  "Obrigatório em kit de textos": {
+    "en_US": "Required for text kits",
+    "es_ES": "Obligatorio en kits de textos",
+    "fr_FR": "Obligatoire pour les kits de textes"
+  },
+  "Só se tiver texto nos XML ou DDS": {
+    "en_US": "Only if the XML or DDS have text",
+    "es_ES": "Solo si hay texto en los XML o DDS",
+    "fr_FR": "Seulement s'il y a du texte dans les XML ou DDS"
+  },
+  "Nenhum": {
+    "en_US": "None",
+    "es_ES": "Ninguno",
+    "fr_FR": "Aucune"
+  },
+  "Resumo": {
+    "en_US": "Summary",
+    "es_ES": "Resumen",
+    "fr_FR": "Résumé"
+  },
+  "Descrição": {
+    "en_US": "Description",
+    "es_ES": "Descripción",
+    "fr_FR": "Description"
+  },
+  "Texto simples: links e formatação aparecem como texto.": {
+    "en_US": "Plain text: links and formatting show as text.",
+    "es_ES": "Texto simple: los enlaces y el formato aparecen como texto.",
+    "fr_FR": "Texte brut : les liens et la mise en forme s'affichent comme du texte."
+  },
+  "Baseada em (ID do pacote, opcional)": {
+    "en_US": "Based on (package ID, optional)",
+    "es_ES": "Basada en (ID del paquete, opcional)",
+    "fr_FR": "Basée sur (ID du paquet, facultatif)"
+  },
+  "Nova versão de um pacote seu": {
+    "en_US": "New version of your package",
+    "es_ES": "Nueva versión de un paquete tuyo",
+    "fr_FR": "Nouvelle version de votre paquet"
+  },
+  "Permitir que outras pessoas publiquem UIs baseadas nesta": {
+    "en_US": "Let other people publish UIs based on this one",
+    "es_ES": "Permitir que otras personas publiquen UIs basadas en esta",
+    "fr_FR": "Autoriser d'autres personnes à publier des UI basées sur celle-ci"
+  },
+  "Vai no pacote: {xml} XML, {dds} texturas, {texts} textos (só o que difere do oficial).": {
+    "en_US": "In the package: {xml} XML, {dds} textures, {texts} texts (only what differs from official).",
+    "es_ES": "En el paquete: {xml} XML, {dds} texturas, {texts} textos (solo lo que difiere de la oficial).",
+    "fr_FR": "Dans le paquet : {xml} XML, {dds} textures, {texts} textes (seulement ce qui diffère de l'officiel)."
+  },
+  "Ficam de fora (o formato não leva subpastas nem outros tipos): {items}": {
+    "en_US": "Left out (the format has no subfolders or other file types): {items}",
+    "es_ES": "Quedan fuera (el formato no admite subcarpetas ni otros tipos): {items}",
+    "fr_FR": "Exclus (le format n'accepte ni sous-dossiers ni autres types) : {items}"
+  },
+  "Capa (gerada pelo editor)": {
+    "en_US": "Cover (generated by the editor)",
+    "es_ES": "Portada (generada por el editor)",
+    "fr_FR": "Couverture (générée par l'éditeur)"
+  },
+  "Capturas (opcional, até 4)": {
+    "en_US": "Screenshots (optional, up to 4)",
+    "es_ES": "Capturas (opcional, hasta 4)",
+    "fr_FR": "Captures (facultatif, jusqu'à 4)"
+  },
+  "Remover": {
+    "en_US": "Remove",
+    "es_ES": "Quitar",
+    "fr_FR": "Retirer"
+  },
+  "Adicionar": {
+    "en_US": "Add",
+    "es_ES": "Añadir",
+    "fr_FR": "Ajouter"
+  },
+  "As capturas são reduzidas e regravadas antes de enviar (sem dados escondidos). Passam pela revisão como a capa.": {
+    "en_US": "Screenshots are resized and re-encoded before upload (no hidden data). They're reviewed like the cover.",
+    "es_ES": "Las capturas se reducen y se vuelven a guardar antes de enviar (sin datos ocultos). Pasan por la revisión como la portada.",
+    "fr_FR": "Les captures sont réduites et réenregistrées avant l'envoi (sans données cachées). Elles sont vérifiées comme la couverture."
+  },
+  "Só entra o que poderia aparecer no próprio jogo. É proibido: nudez ou conteúdo sexual; violência gráfica, ódio ou ofensa; arte de terceiros sem permissão; golpes e propaganda; dados pessoais de alguém.": {
+    "en_US": "Only what could appear in the game itself is allowed. Forbidden: nudity or sexual content; graphic violence, hate or insults; third-party art without permission; scams and advertising; anyone's personal data.",
+    "es_ES": "Solo entra lo que podría aparecer en el propio juego. Está prohibido: desnudos o contenido sexual; violencia gráfica, odio u ofensas; arte de terceros sin permiso; estafas y publicidad; datos personales de alguien.",
+    "fr_FR": "Seul ce qui pourrait apparaître dans le jeu lui-même est accepté. Interdit : nudité ou contenu sexuel ; violence graphique, haine ou insultes ; art de tiers sans permission ; arnaques et publicité ; données personnelles de quelqu'un."
+  },
+  "Li e aceito os termos de envio. A UI é minha ou tenho permissão para publicá-la.": {
+    "en_US": "I have read and accept the submission terms. The UI is mine or I have permission to publish it.",
+    "es_ES": "Leí y acepto los términos de envío. La UI es mía o tengo permiso para publicarla.",
+    "fr_FR": "J'ai lu et j'accepte les conditions d'envoi. L'UI est à moi ou j'ai la permission de la publier."
+  },
+  "Enviar para revisão": {
+    "en_US": "Send for review",
+    "es_ES": "Enviar a revisión",
+    "fr_FR": "Envoyer pour vérification"
+  },
+  "O que muda": {
+    "en_US": "What changes",
+    "es_ES": "Qué cambia",
+    "fr_FR": "Ce qui change"
+  },
+  "{file} · {count} textos": {
+    "en_US": "{file} · {count} texts",
+    "es_ES": "{file} · {count} textos",
+    "fr_FR": "{file} · {count} textes"
+  },
+  "Antes": {
+    "en_US": "Before",
+    "es_ES": "Antes",
+    "fr_FR": "Avant"
+  },
+  "+{count} arquivos": {
+    "en_US": "+{count} files",
+    "es_ES": "+{count} archivos",
+    "fr_FR": "+{count} fichiers"
+  },
+  "Descartar o envio em andamento?": {
+    "en_US": "Discard the submission in progress?",
+    "es_ES": "¿Descartar el envío en curso?",
+    "fr_FR": "Abandonner l'envoi en cours ?"
+  },
+  "O formulário de \"Enviar UI\" tem coisas preenchidas. Fechar o catálogo agora descarta o que você escreveu, as capturas e as escolhas da capa.": {
+    "en_US": "The \"Submit UI\" form has things filled in. Closing the catalog now discards what you wrote, the screenshots and the cover choices.",
+    "es_ES": "El formulario de \"Enviar UI\" tiene datos. Cerrar el catálogo ahora descarta lo que escribiste, las capturas y lo elegido para la portada.",
+    "fr_FR": "Le formulaire « Envoyer une UI » est rempli. Fermer le catalogue maintenant abandonne ce que vous avez écrit, les captures et les choix de la couverture."
+  },
+  "Continuar editando": {
+    "en_US": "Keep editing",
+    "es_ES": "Seguir editando",
+    "fr_FR": "Continuer"
+  },
+  "A interface inteira do projeto (todas as janelas e texturas que você mudou). Instalar troca a UI do jogo por esta.": {
+    "en_US": "The project's whole interface (every window and texture you changed). Installing replaces the game UI with this one.",
+    "es_ES": "La interfaz entera del proyecto (todas las ventanas y texturas que cambiaste). Instalarla reemplaza la UI del juego por esta.",
+    "fr_FR": "L'interface entière du projet (toutes les fenêtres et textures modifiées). L'installer remplace l'UI du jeu par celle-ci."
+  },
+  "Só textos do jogo (data/Translate), como descrições e nomes. Não muda nenhuma janela. Tem idioma.": {
+    "en_US": "Only game texts (data/Translate), such as descriptions and names. Changes no window. Has a language.",
+    "es_ES": "Solo textos del juego (data/Translate), como descripciones y nombres. No cambia ninguna ventana. Tiene idioma.",
+    "fr_FR": "Seulement des textes du jeu (data/Translate), comme descriptions et noms. Ne change aucune fenêtre. A une langue."
+  },
+  "Poucas janelas ou texturas para usar por cima de qualquer UI (ex.: só a Mesa de Encantamentos maior).": {
+    "en_US": "A few windows or textures to use on top of any UI (e.g. just a bigger Enchanting Table).",
+    "es_ES": "Pocas ventanas o texturas para usar sobre cualquier UI (ej.: solo la Mesa de Encantamientos más grande).",
+    "fr_FR": "Quelques fenêtres ou textures à utiliser par-dessus n'importe quelle UI (ex. : seulement la Table d'enchantement agrandie)."
+  },
+  "Sair da conta": {
+    "en_US": "Sign out",
+    "es_ES": "Cerrar sesión",
+    "fr_FR": "Se déconnecter"
+  },
+  "Sair da conta do Discord neste editor? Você continua podendo instalar pacotes; para enviar, curtir ou denunciar, entre de novo.": {
+    "en_US": "Sign out of your Discord account in this editor? You can still install packages; to submit, like or report, sign in again.",
+    "es_ES": "¿Cerrar la sesión de Discord en este editor? Puedes seguir instalando paquetes; para enviar, dar me gusta o denunciar, vuelve a entrar.",
+    "fr_FR": "Se déconnecter du compte Discord dans cet éditeur ? Vous pouvez toujours installer des paquets ; pour envoyer, aimer ou signaler, reconnectez-vous."
+  },
+  "Janelas na capa": {
+    "en_US": "Windows on the cover",
+    "es_ES": "Ventanas en la portada",
+    "fr_FR": "Fenêtres sur la couverture"
+  },
+  "Cada janela aparece onde o jogo a põe, em 1280×768. Marque até {count}.": {
+    "en_US": "Each window appears where the game puts it, at 1280×768. Pick up to {count}.",
+    "es_ES": "Cada ventana aparece donde el juego la pone, en 1280×768. Marca hasta {count}.",
+    "fr_FR": "Chaque fenêtre apparaît là où le jeu la place, en 1280×768. Cochez-en jusqu'à {count}."
+  },
+  "alterada": {
+    "en_US": "changed",
+    "es_ES": "modificada",
+    "fr_FR": "modifiée"
+  },
+  "sugestão": {
+    "en_US": "suggested",
+    "es_ES": "sugerida",
+    "fr_FR": "suggérée"
+  },
+  "Exemplos antes → depois": {
+    "en_US": "Before → after examples",
+    "es_ES": "Ejemplos antes → después",
+    "fr_FR": "Exemples avant → après"
+  },
+  "A capa mostra os {cover} primeiros marcados; o catálogo mostra até {count} no detalhe.": {
+    "en_US": "The cover shows the first {cover} checked; the catalog shows up to {count} in the details.",
+    "es_ES": "La portada muestra los {cover} primeros marcados; el catálogo muestra hasta {count} en el detalle.",
+    "fr_FR": "La couverture montre les {cover} premiers cochés ; le catalogue en montre jusqu'à {count} dans le détail."
+  },
+  "Arquivos que vão no pacote ({chosen} de {total})": {
+    "en_US": "Files in the package ({chosen} of {total})",
+    "es_ES": "Archivos que van en el paquete ({chosen} de {total})",
+    "fr_FR": "Fichiers du paquet ({chosen} sur {total})"
+  },
+  "Marcar todos": {
+    "en_US": "Check all",
+    "es_ES": "Marcar todos",
+    "fr_FR": "Tout cocher"
+  },
+  "Marque pelo menos um arquivo para o ajuste parcial.": {
+    "en_US": "Check at least one file for the partial tweak.",
+    "es_ES": "Marca al menos un archivo para el ajuste parcial.",
+    "fr_FR": "Cochez au moins un fichier pour l'ajustement partiel."
+  },
+  "Os ícones do pacote são gravados na pasta UI/skillicon do jogo, por cima da UI em uso. A UI escolhida no launcher não muda e nenhum projeto é criado.\n\nPara desfazer, use Remover em Instalados.": {
+    "en_US": "The package icons are written to the game's UI/skillicon folder, on top of the UI in use. The UI chosen in the launcher does not change and no project is created.\n\nTo undo, use Remove in Installed.",
+    "es_ES": "Los íconos del paquete se graban en la carpeta UI/skillicon del juego, encima de la UI en uso. La UI elegida en el lanzador no cambia y no se crea ningún proyecto.\n\nPara deshacer, usa Quitar en Instalados.",
+    "fr_FR": "Les icônes du paquet sont écrites dans le dossier UI/skillicon du jeu, par-dessus l'UI utilisée. L'UI choisie dans le lanceur ne change pas et aucun projet n'est créé.\n\nPour annuler, utilisez Retirer dans Installés."
+  },
+  "\"{name}\": {count} ícones de skill instalados.": {
+    "en_US": "\"{name}\": {count} skill icons installed.",
+    "es_ES": "\"{name}\": {count} íconos de habilidad instalados.",
+    "fr_FR": "« {name} » : {count} icônes de compétence installées."
+  },
+  "Remover \"{name}\"?": {
+    "en_US": "Remove \"{name}\"?",
+    "es_ES": "¿Quitar \"{name}\"?",
+    "fr_FR": "Retirer « {name} » ?"
+  },
+  "Os ícones deste pacote saem da pasta UI/skillicon do jogo e voltam a ser os que estavam antes.": {
+    "en_US": "This package's icons leave the game's UI/skillicon folder and go back to the ones that were there before.",
+    "es_ES": "Los íconos de este paquete salen de la carpeta UI/skillicon del juego y vuelven a ser los que había antes.",
+    "fr_FR": "Les icônes de ce paquet quittent le dossier UI/skillicon du jeu et redeviennent celles d'avant."
+  },
+  "Falha ao remover": {
+    "en_US": "Could not remove",
+    "es_ES": "No se pudo quitar",
+    "fr_FR": "Échec du retrait"
+  },
+  "\"{name}\" removido.": {
+    "en_US": "\"{name}\" removed.",
+    "es_ES": "\"{name}\" quitado.",
+    "fr_FR": "« {name} » retiré."
+  },
+  "Os ícones da versão nova são gravados na pasta UI/skillicon do jogo; os que saíram do pacote voltam a ser os de antes.": {
+    "en_US": "The new version's icons are written to the game's UI/skillicon folder; the ones that left the package go back to the previous ones.",
+    "es_ES": "Los íconos de la versión nueva se graban en la carpeta UI/skillicon del juego; los que salieron del paquete vuelven a ser los de antes.",
+    "fr_FR": "Les icônes de la nouvelle version sont écrites dans le dossier UI/skillicon du jeu ; celles qui ont quitté le paquet redeviennent celles d'avant."
+  },
+  "{count} ícones de skill": {
+    "en_US": "{count} skill icons",
+    "es_ES": "{count} íconos de habilidad",
+    "fr_FR": "{count} icônes de compétence"
+  },
+  "Instalado {version} por cima da UI (pasta UI/skillicon).": {
+    "en_US": "Installed {version} on top of the UI (UI/skillicon folder).",
+    "es_ES": "Instalado {version} encima de la UI (carpeta UI/skillicon).",
+    "fr_FR": "{version} installée par-dessus l'UI (dossier UI/skillicon)."
+  },
+  "Ícones de skill": {
+    "en_US": "Skill icons",
+    "es_ES": "Íconos de habilidad",
+    "fr_FR": "Icônes de compétence"
+  },
+  "{count} ícones": {
+    "en_US": "{count} icons",
+    "es_ES": "{count} íconos",
+    "fr_FR": "{count} icônes"
+  },
+  "+{count} ícones": {
+    "en_US": "+{count} icons",
+    "es_ES": "+{count} íconos",
+    "fr_FR": "+{count} icônes"
+  },
+  "Vai por cima de qualquer UI": {
+    "en_US": "Goes on top of any UI",
+    "es_ES": "Va encima de cualquier UI",
+    "fr_FR": "S'ajoute par-dessus n'importe quelle UI"
+  },
+  "Ver os ícones novos": {
+    "en_US": "Show the new icons",
+    "es_ES": "Ver los íconos nuevos",
+    "fr_FR": "Voir les nouvelles icônes"
+  },
+  "Baixa o pacote só para mostrar (não instala nada).": {
+    "en_US": "Downloads the package just to show it (installs nothing).",
+    "es_ES": "Descarga el paquete solo para mostrarlo (no instala nada).",
+    "fr_FR": "Télécharge le paquet juste pour l'afficher (n'installe rien)."
+  },
+  "Ver todos ({count})": {
+    "en_US": "Show all ({count})",
+    "es_ES": "Ver todos ({count})",
+    "fr_FR": "Tout voir ({count})"
+  },
+  "Anterior": {
+    "en_US": "Previous",
+    "es_ES": "Anterior",
+    "fr_FR": "Précédente"
+  },
+  "Próxima": {
+    "en_US": "Next",
+    "es_ES": "Siguiente",
+    "fr_FR": "Suivante"
+  },
+  "Ver maior": {
+    "en_US": "View larger",
+    "es_ES": "Ver más grande",
+    "fr_FR": "Agrandir"
+  },
+  "{count} ícones, por cima da UI": {
+    "en_US": "{count} icons, on top of the UI",
+    "es_ES": "{count} íconos, encima de la UI",
+    "fr_FR": "{count} icônes, par-dessus l'UI"
+  },
+  "Troca ícones de habilidades (pasta UI/skillicon), por exemplo para diferenciar skills com ícones parecidos. Vai por cima de qualquer UI.": {
+    "en_US": "Replaces skill icons (UI/skillicon folder), for example to tell apart skills with similar icons. Goes on top of any UI.",
+    "es_ES": "Cambia íconos de habilidades (carpeta UI/skillicon), por ejemplo para diferenciar habilidades con íconos parecidos. Va encima de cualquier UI.",
+    "fr_FR": "Remplace des icônes de compétences (dossier UI/skillicon), par exemple pour distinguer des compétences aux icônes semblables. S'ajoute par-dessus n'importe quelle UI."
+  },
+  "Um ícone do pacote é grande demais (até 128×128).": {
+    "en_US": "An icon in the package is too large (up to 128×128).",
+    "es_ES": "Un ícono del paquete es demasiado grande (hasta 128×128).",
+    "fr_FR": "Une icône du paquet est trop grande (128×128 au maximum)."
+  },
+  "O pacote mistura tipos: ícones de skill vão num pacote só de ícones.": {
+    "en_US": "The package mixes types: skill icons go in an icons-only package.",
+    "es_ES": "El paquete mezcla tipos: los íconos de habilidad van en un paquete solo de íconos.",
+    "fr_FR": "Le paquet mélange les types : les icônes de compétence vont dans un paquet d'icônes uniquement."
+  },
+  "Pacote de ícones não vira projeto: use Instalar.": {
+    "en_US": "An icons package does not become a project: use Install.",
+    "es_ES": "Un paquete de íconos no se convierte en proyecto: usa Instalar.",
+    "fr_FR": "Un paquet d'icônes ne devient pas un projet : utilisez Installer."
+  },
+  "Este pacote de ícones não está instalado neste jogo.": {
+    "en_US": "This icons package is not installed in this game.",
+    "es_ES": "Este paquete de íconos no está instalado en este juego.",
+    "fr_FR": "Ce paquet d'icônes n'est pas installé dans ce jeu."
+  },
+  "Ícones na capa": {
+    "en_US": "Icons on the cover",
+    "es_ES": "Íconos en la portada",
+    "fr_FR": "Icônes sur la couverture"
+  },
+  "A capa mostra o ícone oficial ao lado do novo. Marque até {count} ({chosen} marcados).": {
+    "en_US": "The cover shows the official icon next to the new one. Check up to {count} ({chosen} checked).",
+    "es_ES": "La portada muestra el ícono oficial junto al nuevo. Marca hasta {count} ({chosen} marcados).",
+    "fr_FR": "La couverture montre l'icône officielle à côté de la nouvelle. Cochez-en jusqu'à {count} ({chosen} cochées)."
+  },
+  "Mostrar mais ({count})": {
+    "en_US": "Show more ({count})",
+    "es_ES": "Mostrar más ({count})",
+    "fr_FR": "Afficher plus ({count})"
+  },
+  "Nenhum ícone de skill do projeto difere do oficial (pasta ui/skillicon).": {
+    "en_US": "No skill icon in the project differs from the official one (ui/skillicon folder).",
+    "es_ES": "Ningún ícono de habilidad del proyecto difiere del oficial (carpeta ui/skillicon).",
+    "fr_FR": "Aucune icône de compétence du projet ne diffère de l'officielle (dossier ui/skillicon)."
+  },
+  "Vai no pacote: {count} ícones de skill (só os que diferem do oficial). XML, texturas e textos ficam de fora.": {
+    "en_US": "Goes in the package: {count} skill icons (only those that differ from the official ones). XML, textures and texts are left out.",
+    "es_ES": "Va en el paquete: {count} íconos de habilidad (solo los que difieren del oficial). XML, texturas y textos quedan fuera.",
+    "fr_FR": "Dans le paquet : {count} icônes de compétence (seulement celles qui diffèrent de l'officiel). XML, textures et textes restent dehors."
+  },
+  "+{count} idiomas": {
+    "en_US": "+{count} languages",
+    "es_ES": "+{count} idiomas",
+    "fr_FR": "+{count} langues"
+  },
+  "Mostrando cada pacote no idioma principal dele.": {
+    "en_US": "Showing each package in its main language.",
+    "es_ES": "Se muestra cada paquete en su idioma principal.",
+    "fr_FR": "Chaque paquet est affiché dans sa langue principale."
+  },
+  "Mostrando os pacotes em {language} (o idioma do jogo), quando houver.": {
+    "en_US": "Showing packages in {language} (the game language) when available.",
+    "es_ES": "Se muestran los paquetes en {language} (el idioma del juego) cuando existen.",
+    "fr_FR": "Les paquets sont affichés en {language} (la langue du jeu) quand ils existent."
+  },
+  "Todos os idiomas": {
+    "en_US": "All languages",
+    "es_ES": "Todos los idiomas",
+    "fr_FR": "Toutes les langues"
+  },
+  "Este kit é em {kit} e o launcher está em {game}. Instale a versão em {game}.": {
+    "en_US": "This kit is in {kit} and the launcher is in {game}. Install the {game} version.",
+    "es_ES": "Este kit está en {kit} y el lanzador está en {game}. Instala la versión en {game}.",
+    "fr_FR": "Ce kit est en {kit} et le launcher est en {game}. Installez la version en {game}."
+  },
+  "Este kit é em {kit} e o launcher está em {game}, e ainda não há versão em {game}. Troque o idioma no launcher para instalar.": {
+    "en_US": "This kit is in {kit} and the launcher is in {game}, and there is no {game} version yet. Change the launcher language to install it.",
+    "es_ES": "Este kit está en {kit} y el lanzador está en {game}, y todavía no hay versión en {game}. Cambia el idioma en el lanzador para instalarlo.",
+    "fr_FR": "Ce kit est en {kit} et le launcher est en {game}, et il n'existe pas encore de version en {game}. Changez la langue du launcher pour l'installer."
+  },
+  "Instalar a versão em {language}": {
+    "en_US": "Install the {language} version",
+    "es_ES": "Instalar la versión en {language}",
+    "fr_FR": "Installer la version en {language}"
+  },
+  "Idiomas deste pacote": {
+    "en_US": "Languages of this package",
+    "es_ES": "Idiomas de este paquete",
+    "fr_FR": "Langues de ce paquet"
+  },
+  "{language} (idioma do jogo)": {
+    "en_US": "{language} (game language)",
+    "es_ES": "{language} (idioma del juego)",
+    "fr_FR": "{language} (langue du jeu)"
+  },
+  "idioma do jogo": {
+    "en_US": "game language",
+    "es_ES": "idioma del juego",
+    "fr_FR": "langue du jeu"
+  },
+  "Kit em {kit}; o launcher está em {game}. As edições em {kit} ficam guardadas e voltam quando o launcher voltar para {kit}.": {
+    "en_US": "Kit in {kit}; the launcher is in {game}. The {kit} edits are kept and come back when the launcher switches back to {kit}.",
+    "es_ES": "Kit en {kit}; el lanzador está en {game}. Las ediciones en {kit} se guardan y vuelven cuando el lanzador vuelva a {kit}.",
+    "fr_FR": "Kit en {kit} ; le launcher est en {game}. Les modifications en {kit} sont conservées et reviennent quand le launcher repasse en {kit}."
+  },
+  "Kit em {kit}; o launcher está em {game} e ainda não há versão deste kit em {game}. As edições em {kit} ficam guardadas e voltam quando o launcher voltar para {kit}.": {
+    "en_US": "Kit in {kit}; the launcher is in {game} and this kit has no {game} version yet. The {kit} edits are kept and come back when the launcher switches back to {kit}.",
+    "es_ES": "Kit en {kit}; el lanzador está en {game} y este kit todavía no tiene versión en {game}. Las ediciones en {kit} se guardan y vuelven cuando el lanzador vuelva a {kit}.",
+    "fr_FR": "Kit en {kit} ; le launcher est en {game} et ce kit n'a pas encore de version en {game}. Les modifications en {kit} sont conservées et reviennent quand le launcher repasse en {kit}."
+  },
+  "Variante de outro pacote meu": {
+    "en_US": "Variant of another package of mine",
+    "es_ES": "Variante de otro paquete mío",
+    "fr_FR": "Variante d'un autre de mes paquets"
+  },
+  "Esse pacote já tem a versão em {language}. Escolha outro idioma ou envie como nova versão dele.": {
+    "en_US": "That package already has a {language} version. Pick another language or send it as a new version of that one.",
+    "es_ES": "Ese paquete ya tiene la versión en {language}. Elige otro idioma o envíalo como nueva versión de ese.",
+    "fr_FR": "Ce paquet a déjà une version en {language}. Choisissez une autre langue ou envoyez-le comme nouvelle version de celui-ci."
+  },
+  "Para o mesmo kit em outro idioma: aparece junto do original no catálogo, e cada um instala no idioma do launcher.": {
+    "en_US": "For the same kit in another language: it appears with the original in the catalog, and each one installs in the launcher language.",
+    "es_ES": "Para el mismo kit en otro idioma: aparece junto al original en el catálogo, y cada uno se instala en el idioma del lanzador.",
+    "fr_FR": "Pour le même kit dans une autre langue : il apparaît avec l'original dans le catalogue, et chacun s'installe dans la langue du launcher."
+  },
+  "Não: é um pacote novo": {
+    "en_US": "No: it's a new package",
+    "es_ES": "No: es un paquete nuevo",
+    "fr_FR": "Non : c'est un nouveau paquet"
+  },
+  "Esse pacote já tem a versão em {language}.": {
+    "en_US": "That package already has a {language} version.",
+    "es_ES": "Ese paquete ya tiene la versión en {language}.",
+    "fr_FR": "Ce paquet a déjà une version en {language}."
+  },
+  "Recursos em teste": {
+    "en_US": "Features in testing",
+    "es_ES": "Funciones en prueba",
+    "fr_FR": "Fonctions en test"
+  },
+  "Catálogo de UIs (prévia)": {
+    "en_US": "UI catalog (preview)",
+    "es_ES": "Catálogo de UIs (vista previa)",
+    "fr_FR": "Catalogue d'UI (aperçu)"
+  },
+  "Mostra o catálogo de UIs na barra da esquerda antes do lançamento. Ainda em teste: pode mudar ou sair do ar.": {
+    "en_US": "Shows the UI catalog in the left bar before launch. Still in testing: it may change or go offline.",
+    "es_ES": "Muestra el catálogo de UIs en la barra izquierda antes del lanzamiento. Todavía en prueba: puede cambiar o dejar de funcionar.",
+    "fr_FR": "Affiche le catalogue d'UI dans la barre de gauche avant le lancement. Encore en test : il peut changer ou être hors ligne."
+  },
+  "Os textos do kit são gravados nos arquivos de data/Translate do jogo. A UI não muda e nenhum projeto é criado.\n\nSe uma atualização do jogo desfizer o kit, use Reaplicar em Instalados (o F5 de um projeto também reaplica). Para desfazer, use Remover.": {
+    "en_US": "The kit's texts are written to the game's data/Translate files. The UI doesn't change and no project is created.\n\nIf a game update undoes the kit, use Reapply in Installed (a project's F5 also reapplies it). To undo, use Remove.",
+    "es_ES": "Los textos del kit se escriben en los archivos de data/Translate del juego. La UI no cambia y no se crea ningún proyecto.\n\nSi una actualización del juego deshace el kit, usa Volver a aplicar en Instalados (el F5 de un proyecto también lo vuelve a aplicar). Para deshacerlo, usa Quitar.",
+    "fr_FR": "Les textes du kit sont écrits dans les fichiers data/Translate du jeu. L'interface ne change pas et aucun projet n'est créé.\n\nSi une mise à jour du jeu annule le kit, utilisez Réappliquer dans Installés (le F5 d'un projet le réapplique aussi). Pour l'annuler, utilisez Retirer."
+  },
+  "\"{name}\": {count} textos instalados no jogo.": {
+    "en_US": "\"{name}\": {count} texts installed in the game.",
+    "es_ES": "\"{name}\": {count} textos instalados en el juego.",
+    "fr_FR": "« {name} » : {count} textes installés dans le jeu."
+  },
+  "Os textos deste kit saem dos arquivos de data/Translate do jogo e voltam a ser os que estavam antes.": {
+    "en_US": "This kit's texts leave the game's data/Translate files and go back to what was there before.",
+    "es_ES": "Los textos de este kit salen de los archivos de data/Translate del juego y vuelven a ser los de antes.",
+    "fr_FR": "Les textes de ce kit quittent les fichiers data/Translate du jeu et redeviennent ceux d'avant."
+  },
+  "Falha ao reaplicar": {
+    "en_US": "Couldn't reapply",
+    "es_ES": "Error al volver a aplicar",
+    "fr_FR": "Échec de la réapplication"
+  },
+  "{count} textos dos kits gravados de novo no jogo.": {
+    "en_US": "{count} kit texts written to the game again.",
+    "es_ES": "{count} textos de los kits escritos de nuevo en el juego.",
+    "fr_FR": "{count} textes des kits réécrits dans le jeu."
+  },
+  "Os textos da versão nova são gravados em data/Translate do jogo; os que saíram do kit voltam a ser os de antes.": {
+    "en_US": "The new version's texts are written to the game's data/Translate; the ones removed from the kit go back to what they were.",
+    "es_ES": "Los textos de la versión nueva se escriben en data/Translate del juego; los que salieron del kit vuelven a ser los de antes.",
+    "fr_FR": "Les textes de la nouvelle version sont écrits dans data/Translate du jeu ; ceux retirés du kit redeviennent ceux d'avant."
+  },
+  "Instalado {version} direto no jogo (data/Translate).": {
+    "en_US": "Installed {version} directly in the game (data/Translate).",
+    "es_ES": "Instalado {version} directamente en el juego (data/Translate).",
+    "fr_FR": "{version} installée directement dans le jeu (data/Translate)."
+  },
+  "{count} textos, direto no jogo": {
+    "en_US": "{count} texts, directly in the game",
+    "es_ES": "{count} textos, directamente en el juego",
+    "fr_FR": "{count} textes, directement dans le jeu"
+  },
+  "O jogo atualizou e desfez {count} textos deste kit.": {
+    "en_US": "The game updated and undid {count} texts from this kit.",
+    "es_ES": "El juego se actualizó y deshizo {count} textos de este kit.",
+    "fr_FR": "Le jeu s'est mis à jour et a annulé {count} textes de ce kit."
+  },
+  "Reaplicar": {
+    "en_US": "Reapply",
+    "es_ES": "Volver a aplicar",
+    "fr_FR": "Réappliquer"
+  },
+  "Kit de textos não vira projeto: use Instalar.": {
+    "en_US": "A text kit doesn't become a project: use Install.",
+    "es_ES": "Un kit de textos no se convierte en proyecto: usa Instalar.",
+    "fr_FR": "Un kit de textes ne devient pas un projet : utilisez Installer."
+  },
+  "Este kit de textos não está instalado neste jogo.": {
+    "en_US": "This text kit isn't installed in this game.",
+    "es_ES": "Este kit de textos no está instalado en este juego.",
+    "fr_FR": "Ce kit de textes n'est pas installé dans ce jeu."
   }
 }

@@ -4195,6 +4195,26 @@ Los IDs que no están en los archivos importados mantienen el texto del juego.</
         <source>{count} substituem edições que você já tinha.</source>
         <translation>{count} reemplazan ediciones que ya tenías.</translation>
     </message>
+    <message>
+        <location filename="../texts_panel.py" line="221"/>
+        <source>Edições guardadas em outros idiomas: {count}.</source>
+        <translation>Ediciones guardadas en otros idiomas: {count}.</translation>
+    </message>
+    <message>
+        <location filename="../texts_panel.py" line="335"/>
+        <source>Editar texto</source>
+        <translation>Editar texto</translation>
+    </message>
+    <message>
+        <location filename="../texts_panel.py" line="335"/>
+        <source>O idioma do jogo mudou. Abra o texto novamente.</source>
+        <translation>El idioma del juego ha cambiado. Vuelve a abrir el texto.</translation>
+    </message>
+    <message>
+        <location filename="../texts_panel.py" line="311"/>
+        <source>O idioma do jogo mudou. Faça a importação novamente.</source>
+        <translation>El idioma del juego ha cambiado. Vuelve a iniciar la importación.</translation>
+    </message>
 </context>
 <context>
     <name>TexturePreviewDialog</name>

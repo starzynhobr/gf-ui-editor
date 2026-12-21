@@ -14,6 +14,7 @@ const rows: TextResults = {
   summary: 'count',
   values: { total: 4 },
   updates: 1,
+  other_language_count: 0,
   limit: 500,
 }
 
@@ -25,6 +26,7 @@ const record: OpenText = {
   can_restore: true,
   encoding: 'cp1252',
   newline: '\r\n',
+  language: 'pt',
 }
 
 const plan: ImportPlan = { count: 2, missing_ids: 1, unsupported: 0, unknown_files: [], replaced: 0, per_file: [['T_Item.ini', 2]], folder: 'C:\\old' }
@@ -127,7 +129,7 @@ describe('tela de Textos', () => {
     expect(screen.getByText('O jogo usa "|" para separar as colunas, então ele não pode aparecer no texto.')).toBeTruthy()
     fireEvent.change(document.querySelector('textarea[name=text-column-0]')!, { target: { value: 'Runa Brilhante' } })
     fireEvent.click(screen.getByTestId('text-save'))
-    await waitFor(() => expect(fake.save).toHaveBeenCalledWith('T_Item.ini', '539', ['Runa Brilhante', 'Uma runa.']))
+    await waitFor(() => expect(fake.save).toHaveBeenCalledWith('T_Item.ini', '539', ['Runa Brilhante', 'Uma runa.'], 'pt'))
     await waitFor(() => expect(changed).toHaveBeenCalled())
     expect(screen.queryByTestId('text-editor')).toBeNull()
     window.removeEventListener('gf:text-edits-changed', changed)
@@ -146,7 +148,7 @@ describe('tela de Textos', () => {
     const restore = screen.getByText('Voltar ao texto original')
     expect(restore.getAttribute('title')).toBe('Runa | Uma runa.')
     fireEvent.click(restore)
-    await waitFor(() => expect(fake.restore).toHaveBeenCalledWith('T_Item.ini', '539'))
+    await waitFor(() => expect(fake.restore).toHaveBeenCalledWith('T_Item.ini', '539', 'pt'))
   })
 
   it('sem original diferente não oferece "Voltar ao texto original"', async () => {

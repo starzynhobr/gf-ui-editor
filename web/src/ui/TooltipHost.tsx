@@ -1,6 +1,7 @@
 // Tooltips no tema do app para qualquer elemento com `title` (o nativo é a caixinha do Windows).
 // Ao passar o mouse, o title vira data-gf-title (o navegador não mostra o dele) e este host
-// desenha o balão depois de um respiro, acima ou abaixo do elemento.
+// desenha o balão depois de um respiro, acima ou abaixo do elemento. Com `data-gf-tip="right"`
+// (ou dentro de um elemento com ele, como a barra lateral), o balão abre à direita.
 import { useEffect, useState } from 'react'
 
 const DELAY = 450
@@ -10,6 +11,7 @@ interface Tip {
   x: number
   y: number
   below: boolean
+  right: boolean
 }
 
 export function TooltipHost() {
@@ -38,8 +40,12 @@ export function TooltipHost() {
       timer = window.setTimeout(() => {
         if (current !== target || !target.isConnected) return
         const rect = target.getBoundingClientRect()
+        if (target.closest('[data-gf-tip="right"]')) {
+          setTip({ text, x: rect.right + 8, y: rect.top + rect.height / 2, below: false, right: true })
+          return
+        }
         const below = rect.top < 60
-        setTip({ text, x: rect.left + rect.width / 2, y: below ? rect.bottom + 8 : rect.top - 8, below })
+        setTip({ text, x: rect.left + rect.width / 2, y: below ? rect.bottom + 8 : rect.top - 8, below, right: false })
       }, DELAY)
     }
     window.addEventListener('pointerover', over)
@@ -55,11 +61,11 @@ export function TooltipHost() {
     }
   }, [])
   if (!tip) return null
-  const left = Math.min(window.innerWidth - 16, Math.max(16, tip.x))
+  const left = tip.right ? tip.x : Math.min(window.innerWidth - 16, Math.max(16, tip.x))
   return (
     <div
       role="tooltip"
-      className={`gf-tooltip ${tip.below ? 'is-below' : ''}`}
+      className={`gf-tooltip ${tip.below ? 'is-below' : ''} ${tip.right ? 'is-right' : ''}`}
       style={{ left, top: tip.y }}
     >
       {tip.text}

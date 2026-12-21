@@ -1,0 +1,289 @@
+// Chamadas do catálogo (web_api/catalog.py) e tipos do contrato (vault/catalogo-api.md).
+// Tudo que vem do servidor é dado de terceiros: mostrar só como texto (nada de HTML/Markdown).
+import { call, type CanvasDocument } from '../bridge'
+
+export type PackageType = 'ui' | 'texts' | 'partial' | 'icons'
+export type Badge = 'official' | 'approved' | 'tested'
+export type Sort = 'recent' | 'trending' | 'downloads' | 'likes'
+
+export interface Author {
+  id: string
+  name: string
+  avatar_url: string | null
+}
+
+export interface InstalledRow {
+  root: string
+  project: string | null
+  package_id: string
+  name: string | null
+  version: string | null
+  type: PackageType | null
+  language: string | null
+  installed_at: string | null
+  sent: boolean
+  update?: { version: string } | null
+  removed?: boolean
+  /** Pacote de ícones ou kit de textos (instalados direto no jogo, sem projeto): quantos ícones ou textos. */
+  count?: number
+  /** Kit de textos: registros que o jogo perdeu (atualização) e Reaplicar grava de novo. */
+  pending?: number
+  /** Kit de textos de outro idioma (o launcher trocou depois de instalar). */
+  other_language?: boolean
+  game_language?: string | null
+  /** Variante da mesma família no idioma atual do jogo, se houver. */
+  variant?: Variant | null
+}
+
+/** Uma variante de idioma da família de um pacote. */
+export interface Variant {
+  id: string
+  language: string | null
+}
+
+export interface PackageSummary {
+  id: string
+  slug: string
+  name: string
+  type: PackageType
+  badges: Badge[]
+  author: Author
+  summary: string
+  language: string | null
+  version: string
+  cover_url: string | null
+  changes: { xml: number; dds: number; texts: number; icons?: number }
+  stats: { downloads: number; downloads_30d: number; likes: number }
+  updated_at: string
+  installed?: InstalledRow[]
+  /** Família de variantes por idioma (id do principal) e quantas variantes ativas ela tem. */
+  family?: string
+  variant_count?: number
+}
+
+/** Exemplo "antes → depois" de um kit de textos (texto puro, sem os códigos $NN$). */
+export interface TextSample {
+  file: string
+  id: string
+  before: string
+  after: string
+}
+
+export interface PackageDetail extends PackageSummary {
+  description: string
+  screenshots: string[]
+  /** `icons`: nomes dentro de UI/skillicon (pacote de ícones). */
+  files: { xml: string[]; dds: string[]; texts: Record<string, number>; icons?: string[] }
+  game: { ui_list_crc: string | null; texts_list_crc: string | null; built_at?: string | null }
+  based_on: { id: string; name: string } | null
+  allows_derivatives: boolean
+  download: { version: string; sha256: string; size: number }
+  liked_by_me?: boolean
+  /** Kit de textos: até 5 exemplos do que muda (manifesto `samples`). */
+  text_samples?: TextSample[]
+  /** Todas as variantes ativas da família, inclusive esta. */
+  variants?: Variant[]
+}
+
+export interface CatalogUser {
+  id: string
+  name: string
+  avatar_url: string | null
+  role: 'user' | 'moderator'
+}
+
+export interface CatalogState {
+  base: string
+  files_base: string
+  logged_in: boolean
+  user: CatalogUser | null
+  game_language: string | null
+  has_game: boolean
+  enabled?: boolean
+}
+
+/** Se o catálogo aparece: manifesto remoto (`enabled_features`/`disabled_features`) e prévia local. */
+export interface CatalogVisibility {
+  visible: boolean
+  remote: boolean
+  blocked: boolean
+  preview: boolean
+}
+
+/** Pacote meu do mesmo tipo, para mandar uma variante de idioma. */
+export interface VariantParent {
+  id: string
+  name: string
+  language: string | null
+  languages: string[]
+}
+
+export interface CatalogError {
+  error: string
+  message?: string
+  detail?: string
+  details?: Record<string, unknown>
+  status?: number
+}
+
+export type Result<T> = T | CatalogError
+
+export function isError(value: unknown): value is CatalogError {
+  return typeof value === 'object' && value !== null && 'error' in value && typeof (value as CatalogError).error === 'string'
+}
+
+export interface InstallResult {
+  ok: true
+  root: string
+  name: string
+  published: boolean
+  copied: number
+  texts_changed: number
+  missing_official: string[]
+  missing_count: number
+  text_warnings: string[]
+  select_in_launcher: boolean
+  custom_name: string
+  state: import('../api').ShellState
+}
+
+/** Kit de textos instalado (direto em data/Translate; não cria projeto nem mexe na UI). */
+export interface TextsInstallResult {
+  ok: true
+  texts: true
+  name: string
+  version: string
+  count: number
+  changed: number
+  updated: boolean
+  text_warnings: string[]
+}
+
+/** Pacote de ícones instalado (por cima da pasta UI do jogo; não cria projeto). */
+export interface IconsInstallResult {
+  ok: true
+  icons: true
+  name: string
+  version: string
+  copied: number
+  count: number
+  updated: boolean
+}
+
+/** Um ícone de skill lado a lado: oficial (antes) e novo (depois), PNG 32×32 em data URL. */
+export interface IconPair {
+  name: string
+  skill: string | null
+  before: string | null
+  after: string | null
+}
+
+export interface SubmitInfo {
+  name: string
+  xml: string[]
+  dds: string[]
+  skipped: string[]
+  texts: number
+  text_sample: { file: string; id: string; fields: string[] } | null
+  /** Registros por arquivo do kit (T_*.ini → quantidade). */
+  text_files: Record<string, number>
+  /** Candidatos a exemplo "antes → depois" (um por registro, alternando os arquivos). */
+  text_samples: TextSample[]
+  /** XMLs que dá para marcar na capa: sugestões fixas no topo, depois as alteradas. */
+  cover_files: string[]
+  cover_suggestions: string[]
+  /** Marcadas de início (as alteradas boas de mostrar, até 4). */
+  cover_default: string[]
+  game_language: string | null
+  origin: { package_id: string | null; version: string | null; name: string | null } | null
+  cover_size: [number, number]
+  /** Ícones de skill do projeto (ui/skillicon) que diferem do oficial. */
+  icons?: string[]
+  /** Nome da skill de cada ícone, quando o jogo diz (C_Spell + T_Spell). */
+  icon_skills?: Record<string, string>
+}
+
+export interface CoverScene {
+  name: string
+  base: string
+  scene: CanvasDocument
+}
+
+export interface Screenshot {
+  token: string
+  thumb: string
+  size: number
+  name: string
+}
+
+export interface SubmitForm {
+  name: string
+  type: PackageType
+  version: string
+  summary: string
+  description: string
+  language: string | null
+  based_on: string | null
+  allows_derivatives: boolean
+  terms: boolean
+  package_id: string | null
+  /** Variante de idioma de outro pacote meu (só ao criar). */
+  variant_of?: string | null
+  /** Ajuste parcial: só estes arquivos alterados vão no pacote. */
+  files?: string[]
+  /** Exemplos "antes → depois" que vão no manifesto (até 5). */
+  samples?: TextSample[]
+}
+
+export interface MySubmission {
+  submission_id?: string
+  id?: string
+  name: string
+  version: string
+  status: 'uploading' | 'queued' | 'approved' | 'rejected' | 'removed'
+  reason?: string | null
+}
+
+export const catalogApi = {
+  state: () => call<CatalogState>('catalog_state'),
+  visibility: () => call<CatalogVisibility>('catalog_visibility'),
+  variantParents: (type: PackageType) => call<Result<{ items: VariantParent[] }>>('catalog_variant_parents', type),
+  list: (query: { type?: string; q?: string; lang?: string; sort?: Sort; cursor?: string | null }) =>
+    call<Result<{ items: PackageSummary[]; next: string | null }>>('catalog_list', query),
+  detail: (id: string) => call<Result<PackageDetail & { installed: InstalledRow[] }>>('catalog_detail', id),
+  install: (id: string, mode: 'install' | 'edit') => call<Result<InstallResult | IconsInstallResult | TextsInstallResult>>('catalog_install', id, mode),
+  removeIcons: (id: string) => call<Result<{ ok: true; restored: number }>>('catalog_remove_icons', id),
+  removeTexts: (id: string) => call<Result<{ ok: true; restored: number }>>('catalog_remove_texts', id),
+  reapplyTexts: () => call<Result<{ ok: true; count: number }>>('catalog_reapply_texts'),
+  /** `source`: 'project' (envio), 'game' (só o oficial) ou 'package:<id>' (baixado para ver). */
+  iconImages: (names: string[], source: string) => call<IconPair[]>('catalog_icon_images', names, source),
+  iconPreview: (id: string) => call<Result<{ ok: true; icons: string[] }>>('catalog_icon_preview', id),
+  /** Captura escolhida no envio, inteira (para ver maior). */
+  screenshotImage: (token: string) => call<string | null>('catalog_screenshot_image', token),
+  installed: () => call<{ items: InstalledRow[]; offline: boolean }>('catalog_installed'),
+  update: (root: string, force = false) =>
+    call<Result<{ ok: true; version: string; published: boolean; backup: string | null; text_warnings: string[]; state: import('../api').ShellState }>>(
+      'catalog_update', root, force,
+    ),
+  openLink: (url: string) => call<void>('catalog_open_link', url),
+  login: () => call<{ status: string }>('catalog_login'),
+  loginCancel: () => call<void>('catalog_login_cancel'),
+  me: () => call<Result<{ user: CatalogUser }>>('catalog_me'),
+  logout: () => call<void>('catalog_logout'),
+  like: (id: string, liked: boolean) => call<Result<{ likes: number; liked_by_me: boolean }>>('catalog_like', id, liked),
+  report: (id: string, category: string, text: string) => call<Result<{ ok: true }>>('catalog_report', id, category, text),
+  myPackages: () => call<Result<{ items: MySubmission[] }>>('catalog_my_packages'),
+  submitInfo: () => call<Result<SubmitInfo>>('catalog_submit_info'),
+  coverScenes: (files: string[]) => call<CoverScene[]>('catalog_cover_scenes', files),
+  pickScreenshot: () => call<Result<Screenshot> | null>('catalog_pick_screenshot'),
+  removeScreenshot: (token: string) => call<void>('catalog_remove_screenshot', token),
+  submit: (form: SubmitForm, cover: string, screenshots: string[]) =>
+    call<Result<{ ok: true; submission_id: string; status: string }>>('catalog_submit', form, cover, screenshots),
+}
+
+/** Imagem do catálogo só se vier da base dele (/v1/files/); qualquer outra vira null. */
+export function catalogImage(url: string | null | undefined, filesBase: string | undefined): string | null {
+  if (!url || !filesBase) return null
+  if (!url.startsWith(filesBase) || url.includes('..') || /[\s"'<>\\]/.test(url)) return null
+  return url
+}

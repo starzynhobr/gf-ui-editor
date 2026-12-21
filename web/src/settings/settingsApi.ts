@@ -21,6 +21,8 @@ export interface SettingsValues {
   game_dir: string
   game_resolution: string
   background_mode: BackgroundMode
+  /** Recursos em teste: catálogo de UIs antes do lançamento. */
+  catalog_preview: boolean
 }
 
 export type SettingName = keyof SettingsValues
@@ -67,6 +69,14 @@ export interface ManifestNotices {
   disabled: string[]
 }
 
+/** Controle por agentes de código (web_api/agent.py): canal local + trechos de configuração do MCP. */
+export interface AgentControlState {
+  enabled: boolean
+  running: boolean
+  error: string | null
+  config: { command: string; args: string[]; json: string; claude: string; codex: string }
+}
+
 export const settingsApi = {
   state: () => call<SettingsState>('settings_state'),
   set: <K extends SettingName>(name: K, value: SettingsValues[K]) => call<SettingsState>('settings_set', name, value),
@@ -79,4 +89,6 @@ export const settingsApi = {
   updateInstall: (version: string) => call<{ opened_page?: boolean; installing?: boolean }>('update_install', version),
   manifestNotices: () => call<ManifestNotices | null>('manifest_notices'),
   manifestMarkSeen: (id: string) => call<void>('manifest_mark_seen', id),
+  agentState: () => call<AgentControlState>('agent_control_state'),
+  agentSet: (enabled: boolean) => call<AgentControlState>('agent_control_set', enabled),
 }

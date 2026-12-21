@@ -57,6 +57,9 @@ GAME_ASSET_FOLDERS = {"itemicon", "skillicon", "uiicon", "loadingframe", "loadin
 MAP_FOLDER = "map"
 
 
+_RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL"} | {f"{prefix}{number}" for prefix in ("COM", "LPT") for number in range(1, 10)}
+
+
 def is_backup_file(name: str) -> bool:
     return any(pattern.search(name) for pattern in _BACKUP_PATTERNS)
 
@@ -64,6 +67,9 @@ def is_backup_file(name: str) -> bool:
 def safe_name(name: str) -> str:
     """Nome usado na pasta do projeto, no UICustom e no .zip."""
     cleaned = re.sub(r"[^\w\- ]+", "", name, flags=re.UNICODE).strip().replace(" ", "-")
+    # CON, NUL, COM1… não podem ser pasta no Windows (o nome pode vir de um pacote do catálogo).
+    if cleaned.split(".", 1)[0].upper() in _RESERVED_NAMES:
+        cleaned = f"UI-{cleaned}"
     return cleaned or "UI-Projeto"
 
 
@@ -615,6 +621,9 @@ class Project:
         sent = game_sync.load_sent(self.game_dir) if copy_to_ui else {}
         sent_now: dict[str, str] = {}
         backups: list[tuple[str, Path]] = []
+        # Ícones de skill de um pacote do catálogo ficam por cima da pasta UI: o F5 não devolve
+        # o oficial por cima deles (só um ícone que o próprio projeto mudou vence).
+        icon_overlay = _icon_overlay(self.game_dir) if copy_to_ui and self.include_assets else set()
         custom_dir.mkdir(parents=True, exist_ok=True)
         for done, relative in enumerate(files, 1):
             source = self.resolve(relative)
@@ -625,7 +634,7 @@ class Project:
                     on_copy(target, source)
             # A pasta UI recebe o projeto inteiro (só o que difere do que está lá): ela pode ter
             # arquivos de outra UI aplicada antes, e o jogo tem de ficar igual ao editor.
-            if copy_to_ui:
+            if copy_to_ui and not (key.lower() in icon_overlay and key.lower() not in wanted):
                 target = ui_dir / relative
                 # Proteção sem atrito: o que foi editado fora do editor ganha uma cópia antes.
                 if target.is_file() and not _same_content(source, target) and game_sync.edited_outside(
@@ -684,6 +693,15 @@ class Project:
             except OSError:
                 pending.add(key)
         return pending
+
+
+def _icon_overlay(game_dir: Path) -> set[str]:
+    try:
+        from .catalog_icons import overlay_keys
+
+        return overlay_keys(game_dir)
+    except Exception:  # noqa: BLE001 - registro ilegível não impede o F5
+        return set()
 
 
 def _same_content(source: Path, target: Path) -> bool:

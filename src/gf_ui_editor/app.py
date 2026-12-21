@@ -2138,6 +2138,7 @@ class EditorWindow(QMainWindow):
         self.side_tabs.addWidget(elements_page)
         self.texts_panel = TextsPanel()
         self.texts_panel.edits_changed.connect(self._text_edits_changed)
+        QApplication.instance().applicationStateChanged.connect(self._refresh_text_language)
         self._text_overrides_version = 0
         self.side_tabs.addWidget(self.texts_panel)
         self.side_tabs.currentChanged.connect(lambda _index: self._sync_side_rail())
@@ -3775,6 +3776,10 @@ class EditorWindow(QMainWindow):
         if self.project is None:
             return {}
         return text_data.text_index_overrides(self.project.root)
+
+    def _refresh_text_language(self, state: Qt.ApplicationState) -> None:
+        if state == Qt.ApplicationState.ApplicationActive and self.texts_panel.refresh_game_language():
+            self._text_edits_changed()
 
     def _text_edits_changed(self) -> None:
         # Edição salva na aba Textos: o canvas e as camadas mostram o texto novo na hora.
@@ -8092,7 +8097,7 @@ class EditorWindow(QMainWindow):
             return
         if self._feature_disabled(remote_manifest.EXPORT_TEXTS):
             return
-        edits = text_data.load_edits(project.root)
+        edits = text_data.load_edits(project.root, text_data.current_language(project.game_dir))
         if not any(edits.values()):
             QMessageBox.information(
                 self, self.tr("Exportar textos"), self.tr("Este projeto ainda não tem textos editados para exportar.")

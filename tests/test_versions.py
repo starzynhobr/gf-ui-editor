@@ -45,6 +45,7 @@ def test_restore_brings_back_files_reverts_official_and_removes_new(tmp_path: Pa
     radar, menu = project.ui_dir / "Radar.xml", project.ui_dir / "Menu.xml"
     radar.write_text("<b/>", encoding="utf-8")
     text_data.save_edits(project.root, {"T_TextIndex.ini": {"10": text_data.TextEdit(["Sair"], ["Fechar"])}})
+    text_data.save_edits(project.root, {"T_TextIndex.ini": {"10": text_data.TextEdit(["Exit"], ["Close"], "en")}})
     checkpoint = versions.save_version(project, "boa")
 
     # Depois da versão: mexe no Radar de novo, no Menu (era oficial) e cria um arquivo.
@@ -53,6 +54,7 @@ def test_restore_brings_back_files_reverts_official_and_removes_new(tmp_path: Pa
     menu.write_text("<menu mudado/>", encoding="utf-8")
     (project.ui_dir / "Novo.xml").write_text("<novo/>", encoding="utf-8")
     text_data.save_edits(project.root, {})
+    text_data.save_edits(project.root, {}, language="en")
 
     result = versions.restore_version(project, checkpoint)
     assert radar.read_text(encoding="utf-8") == "<b/>"
@@ -60,6 +62,7 @@ def test_restore_brings_back_files_reverts_official_and_removes_new(tmp_path: Pa
     assert not (project.ui_dir / "Novo.xml").exists()
     assert (result.written, result.reverted, result.removed, result.unresolved) == (1, 1, 1, [])
     assert text_data.load_edits(project.root)["T_TextIndex.ini"]["10"].fields == ["Sair"]
+    assert text_data.load_edits(project.root, "en")["T_TextIndex.ini"]["10"].fields == ["Exit"]
     # O estado de antes de restaurar ficou guardado como versão.
     assert [v.label for v in versions.list_versions(project)] == ["antes de restaurar", "boa"]
     # E o que foi trocado/removido está no histórico.

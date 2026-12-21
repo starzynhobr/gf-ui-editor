@@ -18,6 +18,7 @@ export interface TextResults {
   summary: 'no_game' | 'type_to_search' | 'nothing_edited' | 'changed' | 'limited' | 'count'
   values: { total?: number; shown?: number }
   updates: number
+  other_language_count: number
   limit: number
 }
 
@@ -29,6 +30,7 @@ export interface OpenText {
   can_restore: boolean
   encoding: string
   newline: string
+  language: string
 }
 
 export interface ImportPlan {
@@ -42,16 +44,17 @@ export interface ImportPlan {
 }
 
 export const textsApi = {
-  state: () => call<{ available: boolean; can_import: boolean; index_ready: boolean }>('texts_state'),
+  state: () => call<{ available: boolean; can_import: boolean; index_ready: boolean; other_language_count: number }>('texts_state'),
   search: (query: string, editedOnly: boolean) => call<TextResults>('texts_search', query, editedOnly),
   open: (name: string, id: string) => call<OpenText | null>('texts_open', name, id),
-  save: (name: string, id: string, values: string[]) =>
-    call<{ saved?: true; error?: 'pipe' | 'encoding'; encoding?: string }>('texts_save', name, id, values),
-  restore: (name: string, id: string) => call<{ saved: true }>('texts_restore', name, id),
+  save: (name: string, id: string, values: string[], language: string) =>
+    call<{ saved?: true; error?: 'pipe' | 'encoding' | 'language'; encoding?: string }>('texts_save', name, id, values, language),
+  restore: (name: string, id: string, language: string) =>
+    call<{ saved?: true; error?: 'language' }>('texts_restore', name, id, language),
   reload: () => call<void>('texts_reload'),
   pickImport: () => call<string | null>('texts_pick_import'),
   planImport: (folder: string) => call<ImportPlan>('texts_plan_import', folder),
-  applyImport: () => call<number>('texts_apply_import'),
+  applyImport: () => call<number | { error: 'language' }>('texts_apply_import'),
 }
 
 /** Uma linha só, como a lista da clássica (quebras viram ⏎). */

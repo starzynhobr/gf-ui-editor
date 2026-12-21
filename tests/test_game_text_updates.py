@@ -147,3 +147,51 @@ def test_bridge_reports_update_and_reverted_edits_until_acknowledged(tmp_path: P
     api.text_updates_acknowledge()
     still = api.text_updates_check()
     assert still["update"] is None and still["reverted"]  # visto, mas a edição continua a reenviar
+
+
+def test_launcher_language_switch_keeps_edits_for_when_it_switches_back(tmp_path: Path, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from gf_ui_editor import project as project_module, publishing, text_data
+    from gf_ui_editor.web_api.text_updates import TextUpdatesApi
+
+    game, projects, root = tmp_path / "game", tmp_path / "projects", tmp_path / "proj"
+    name = "T_Item.ini"
+    path = game / TRANSLATE_DIR / name
+    launcher = game / "Launcher.ini"
+    project = SimpleNamespace(root=root, game_dir=game, history_dir=root / ".history")
+    monkeypatch.setattr(project_module, "PROJECTS_ROOT", projects)
+    api = TextUpdatesApi()
+    api._project = project
+    _write_game(game, {name: V1})
+    launcher.write_text("[Config]\nLanguage=pt\n")
+    assert api.text_updates_check() is None
+    edits = {name: {"1": TextEdit(["Minha Espada"], ["Espada"]), "2": TextEdit(["Escudo"], ["Escudo"])}}
+    text_data.save_edits(root, edits)
+
+    _write_game(game, {name: "1|Sword|\r\n2|Shield|\r\n3|Helmet|\r\n"})
+    launcher.write_text("[Config]\nLanguage=en\n")
+    report = api.text_updates_check()
+    assert report["game_language"] == "en" and report["previous_language"] == "pt"
+    assert report["other_languages"] == {"pt": 2}
+    assert report["update"] is None and report["reverted"] == report["official_changed"] == []
+    assert updates.project_impact(game, edits).reverted == []
+    assert updates.TextSnapshots(projects).has(name, updates.official_crcs(game)[name])
+    api.text_updates_acknowledge()
+    assert api.text_updates_check()["other_languages"] == {"pt": 2}
+
+    english = path.read_bytes()
+    assert publishing.publish_texts(project, texts_disabled=False).changed == 0
+    assert publish_edits(game, edits) == (0, [])
+    assert text_data.patched_files(game, edits) == ({}, [])
+    export = tmp_path / "texts.zip"
+    assert text_data.export_texts_zip(game, edits, export) == ([], [])
+    assert path.read_bytes() == english and not export.exists() and not project.history_dir.exists()
+    assert text_data.load_edits(root, "pt") == edits
+
+    _write_game(game, {name: V1})
+    launcher.write_text("[Config]\nLanguage=pt\n")
+    assert text_data.export_texts_zip(game, edits, export) == ([name], [])
+    assert publishing.publish_texts(project, texts_disabled=False).changed == 1
+    assert b"Minha Espada" in path.read_bytes()
+    assert text_data.load_edits(root, "pt") == {name: {"1": edits[name]["1"]}}

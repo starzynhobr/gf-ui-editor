@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from gf_ui_editor import game_updates, project as project_module, storage, text_data
 from gf_ui_editor.project import Project
 
@@ -42,6 +44,41 @@ def test_schema_version_is_recorded_so_future_migrations_can_run(tmp_path: Path)
     storage.close_all()
     # Abrir de novo não reaplica as migrações já feitas.
     assert storage.project_database(tmp_path).query("PRAGMA user_version")[0][0] == len(storage.PROJECT_MIGRATIONS)
+
+
+PT_EDIT = "Você não tem espaço para o item da sua bolsa. " * 30
+EN_BACKUP = "You do not have space for the item in your bag."
+
+
+@pytest.mark.parametrize(("edit_text", "game_language", "expected"), [
+    # O texto das edições decide (no STZ-UI o backup oficial mais antigo estava em inglês e as edições em português).
+    (PT_EDIT, "en", "pt"),
+    # Texto curto demais para dizer: idioma atual do jogo.
+    ("Editado", "fr", "fr"),
+    ("Editado", None, "pt"),
+])
+def test_text_language_migration(tmp_path: Path, edit_text: str, game_language: str | None, expected: str) -> None:
+    root, game = tmp_path / "project", tmp_path / "game"
+    game.mkdir()
+    if game_language:
+        (game / "Launcher.ini").write_text(f"[Config]\nLanguage={game_language}\n")
+    backup = root / ".history" / "data" / "20261026-111316"
+    backup.mkdir(parents=True)
+    (backup / "T_Item.ini").write_bytes("".join(f"{i}|{EN_BACKUP}|\r\n" for i in range(30)).encode("cp1252"))
+    database = storage.Database(root / storage.PROJECT_DB, storage.PROJECT_MIGRATIONS[:1])
+    with database.transaction() as connection:
+        connection.execute("INSERT INTO settings VALUES ('game_dir', ?)", (json.dumps(str(game)),))
+        connection.execute(
+            "INSERT INTO text_edits VALUES ('T_Item.ini', '1', ?, '[\"Oficial\"]', '2026-10-26')", (json.dumps([edit_text]),)
+        )
+    database.close()
+
+    store = storage.ProjectStore(root)
+    assert store.text_edit_counts() == {expected: 1}
+    assert store.db.query("SELECT fields, original, updated_at, language FROM text_edits") == [
+        (json.dumps([edit_text]), '["Oficial"]', "2026-10-26", expected)
+    ]
+    assert text_data.load_edits(root, expected)["T_Item.ini"]["1"].language == expected
 
 
 def test_official_versions_move_from_versions_json_to_the_shared_database(tmp_path: Path, monkeypatch) -> None:

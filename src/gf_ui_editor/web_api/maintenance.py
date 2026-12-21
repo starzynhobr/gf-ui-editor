@@ -298,7 +298,7 @@ class MaintenanceApi:
         manifest = getattr(self, "_manifest", None)
         if project is None or project.game_dir is None:
             return {"available": False, "has_edits": False, "disabled": False}
-        edits = text_data.load_edits(project.root)
+        edits = text_data.load_edits(project.root, text_data.current_language(project.game_dir))
         return {
             "available": True,
             "has_edits": any(edits.values()),
@@ -319,7 +319,8 @@ class MaintenanceApi:
         project = getattr(self, "_project", None)
         if project is None or project.game_dir is None:
             raise ValueError("Sem projeto ou sem pasta do jogo.")
-        names, warnings = text_data.export_texts_zip(project.game_dir, text_data.load_edits(project.root), Path(target))
+        edits = text_data.load_edits(project.root, text_data.current_language(project.game_dir))
+        names, warnings = text_data.export_texts_zip(project.game_dir, edits, Path(target))
         return {"path": target, "names": names, "warnings": warnings[:20]}
 
     def _ask_path(self, *args, **kwargs):  # ProjectsApi implementa

@@ -21,6 +21,7 @@ build = ["pyinstaller>=6,<7"]
 
 [project.scripts]
 gf-ui-editor = "gf_ui_editor.app:main"
+gf-ui-editor-mcp = "gf_ui_editor.mcp:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
