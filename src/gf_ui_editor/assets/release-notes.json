@@ -1,81 +1,159 @@
 {
-  "version": "0.9.0-beta.2",
+  "version": "0.9.0-beta.3",
   "date": "2026-12-22",
   "notes": {
     "pt_BR": {
       "new": [
         [
-          "Atualização dos controles da UI em um clique.",
-          "Ao abrir uma UI desatualizada, um aviso no topo e a seção DESATUALIZADOS no topo da lista de XMLs destacam os arquivos sem os novos controles do jogo e permitem corrigir todos de uma vez, com backup automático em Versões e preservando controles removidos de propósito pela UI."
+          "Estúdio de Temas.",
+          "Gerador de temas integrado ao editor (acessível pela Home ou dentro de um projeto) com bases Moderna (UI Violet), Oficial (arabescos) e Projeto atual (preservando a geometria de UIs customizadas), 7 presets rápidos, acabamentos Clean / Suave / Tátil 3D, harmonização de barras HP/MP, preview 1:1 com zoom no cursor e ferramenta Proteger área para mascarar ícones e detalhes."
+        ],
+        [
+          "Modo cirúrgico para UIs externas.",
+          "Puxe a paleta de uma UI customizada com um clique e gere apenas as texturas faltantes ou ainda no padrão oficial, sem sobrescrever a arte original."
         ]
       ],
       "fixed": [
         [
-          "Criar projeto a partir de um arquivo .zip.",
-          "Corrigido o filtro do seletor de arquivos que impedia abrir um .zip ao criar um novo projeto."
-        ],
-        [
-          "Avisos de atualização sincronizados ao salvar.",
-          "O aviso no topo e o contador +N agora atualizam imediatamente após salvar um XML corrigido, sem precisar reabrir o projeto."
+          "Precisão nas texturas e textos gerados.",
+          "Proteção automática das barras de preenchimento (HP, MP, EXP e Sprite), remoção de halos cinzas nos cantos arredondados ao comprimir para DXT5, ajuste automático de textos pretos no modo escuro preservando avisos em vermelho e laranja, e isolamento entre bases para não misturar arquivos de projetos diferentes."
         ]
       ]
     },
     "en_US": {
       "new": [
         [
-          "One-click UI controls update.",
-          "When opening an outdated UI, a banner at the top and an OUTDATED section at the top of the XML list highlight files missing new game controls and let you fix them all at once, with an automatic backup in Versions while preserving controls intentionally removed by the UI."
+          "Theme Studio.",
+          "Built-in theme generator (accessible from Home or inside a project) with Modern (UI Violet), Official (ornate) and Current Project (preserving custom UI geometry) bases, 7 quick presets, Clean / Soft / Tactile 3D finishes, HP/MP bar harmonization, 1:1 preview with zoom-to-cursor, and a Protect area tool to mask icons and details."
+        ],
+        [
+          "Surgical mode for external UIs.",
+          "Sample the palette from a custom UI in one click and generate only missing or still-official textures without overwriting original artwork."
         ]
       ],
       "fixed": [
         [
-          "Creating a project from a .zip file.",
-          "Fixed the file picker filter that prevented opening a .zip when creating a new project."
-        ],
-        [
-          "Update warnings synced on save.",
-          "The banner and +N counter now refresh immediately after saving a fixed XML, without needing to reopen the project."
+          "Accuracy in generated textures and text.",
+          "Automatic protection for fill bars (HP, MP, EXP and Sprite), removal of gray halos on rounded corners during DXT5 compression, automatic adjustment of black text in dark mode while preserving red and orange alerts, and base isolation to prevent mixing files across different projects."
         ]
       ]
     },
     "es_ES": {
       "new": [
         [
-          "Actualización de controles de la UI en un clic.",
-          "Al abrir una UI desactualizada, un aviso en la parte superior y la sección DESACTUALIZADOS arriba en la lista de XMLs destacan los archivos a los que les faltan nuevos controles del juego y te permiten corregirlos todos de una vez, con copia automática en Versiones y conservando los controles eliminados a propósito por la UI."
+          "Estudio de Temas.",
+          "Generador de temas integrado en el editor (accesible desde Inicio o dentro de un proyecto) con bases Moderna (UI Violet), Oficial (arabescos) y Proyecto actual (conservando la geometría de UIs personalizadas), 7 preajustes rápidos, acabados Clean / Suave / Táctil 3D, armonización de barras HP/MP, vista previa 1:1 con zoom al cursor y herramienta Proteger área para enmascarar iconos y detalles."
+        ],
+        [
+          "Modo quirúrgico para UIs externas.",
+          "Extrae la paleta de una UI personalizada en un clic y genera solo las texturas que faltan o siguen en el diseño oficial, sin sobrescribir el arte original."
         ]
       ],
       "fixed": [
         [
-          "Crear un proyecto desde un archivo .zip.",
-          "Corregido el filtro del selector de archivos que impedía abrir un .zip al crear un proyecto nuevo."
-        ],
-        [
-          "Avisos de actualización sincronizados al guardar.",
-          "El aviso superior y el contador +N ahora se actualizan de inmediato tras guardar un XML corregido, sin necesidad de volver a abrir el proyecto."
+          "Precisión en las texturas y textos generados.",
+          "Protección automática de las barras de relleno (HP, MP, EXP y Sprite), eliminación de halos grises en esquinas redondeadas al comprimir en DXT5, ajuste automático de textos negros en modo oscuro conservando avisos en rojo y naranja, y aislamiento entre bases para no mezclar archivos de proyectos distintos."
         ]
       ]
     },
     "fr_FR": {
       "new": [
         [
-          "Mise à jour des contrôles de l'UI en un clic.",
-          "À l'ouverture d'une UI obsolète, un bandeau en haut et la section OBSOLÈTES en haut de la liste des XML mettent en évidence les fichiers auxquels il manque de nouveaux contrôles du jeu et permettent de tous les corriger d'un coup, avec une sauvegarde automatique dans Versions tout en conservant les contrôles retirés volontairement par l'UI."
+          "Studio de Thèmes.",
+          "Générateur de thèmes intégré à l'éditeur (accessible depuis l'Accueil ou dans un projet) avec les bases Moderne (UI Violet), Officielle (arabesques) et Projet actuel (en préservant la géométrie des UIs personnalisées), 7 préréglages rapides, finitions Clean / Douce / Tactile 3D, harmonisation des barres HP/MP, aperçu 1:1 avec zoom sur le curseur et outil Protéger la zone pour masquer icônes et détails."
+        ],
+        [
+          "Mode chirurgical pour les UIs externes.",
+          "Récupérez la palette d'une UI personnalisée en un clic et générez uniquement les textures manquantes ou encore officielles, sans écraser l'art d'origine."
         ]
       ],
       "fixed": [
         [
-          "Créer un projet à partir d'un fichier .zip.",
-          "Correction du filtre du sélecteur de fichiers qui empêchait d'ouvrir un .zip lors de la création d'un nouveau projet."
-        ],
-        [
-          "Avertissements de mise à jour synchronisés à l'enregistrement.",
-          "Le bandeau et le compteur +N se mettent désormais à jour immédiatement après l'enregistrement d'un XML corrigé, sans avoir à rouvrir le projet."
+          "Précision des textures et textes générés.",
+          "Protection automatique des barres de remplissage (HP, MP, EXP et Sprite), suppression des halos gris dans les coins arrondis lors de la compression DXT5, ajustement automatique des textes noirs en mode sombre tout en préservant les alertes rouges et orange, et isolation des bases pour éviter de mélanger des fichiers entre différents projets."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.0-beta.2",
+      "date": "2026-12-22",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Atualização dos controles da UI em um clique.",
+              "Ao abrir uma UI desatualizada, um aviso no topo e a seção DESATUALIZADOS no topo da lista de XMLs destacam os arquivos sem os novos controles do jogo e permitem corrigir todos de uma vez, com backup automático em Versões e preservando controles removidos de propósito pela UI."
+            ]
+          ],
+          "fixed": [
+            [
+              "Criar projeto a partir de um arquivo .zip.",
+              "Corrigido o filtro do seletor de arquivos que impedia abrir um .zip ao criar um novo projeto."
+            ],
+            [
+              "Avisos de atualização sincronizados ao salvar.",
+              "O aviso no topo e o contador +N agora atualizam imediatamente após salvar um XML corrigido, sem precisar reabrir o projeto."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "One-click UI controls update.",
+              "When opening an outdated UI, a banner at the top and an OUTDATED section at the top of the XML list highlight files missing new game controls and let you fix them all at once, with an automatic backup in Versions while preserving controls intentionally removed by the UI."
+            ]
+          ],
+          "fixed": [
+            [
+              "Creating a project from a .zip file.",
+              "Fixed the file picker filter that prevented opening a .zip when creating a new project."
+            ],
+            [
+              "Update warnings synced on save.",
+              "The banner and +N counter now refresh immediately after saving a fixed XML, without needing to reopen the project."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Actualización de controles de la UI en un clic.",
+              "Al abrir una UI desactualizada, un aviso en la parte superior y la sección DESACTUALIZADOS arriba en la lista de XMLs destacan los archivos a los que les faltan nuevos controles del juego y te permiten corregirlos todos de una vez, con copia automática en Versiones y conservando los controles eliminados a propósito por la UI."
+            ]
+          ],
+          "fixed": [
+            [
+              "Crear un proyecto desde un archivo .zip.",
+              "Corregido el filtro del selector de archivos que impedía abrir un .zip al crear un proyecto nuevo."
+            ],
+            [
+              "Avisos de actualización sincronizados al guardar.",
+              "El aviso superior y el contador +N ahora se actualizan de inmediato tras guardar un XML corregido, sin necesidad de volver a abrir el proyecto."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Mise à jour des contrôles de l'UI en un clic.",
+              "À l'ouverture d'une UI obsolète, un bandeau en haut et la section OBSOLÈTES en haut de la liste des XML mettent en évidence les fichiers auxquels il manque de nouveaux contrôles du jeu et permettent de tous les corriger d'un coup, avec une sauvegarde automatique dans Versions tout en conservant les contrôles retirés volontairement par l'UI."
+            ]
+          ],
+          "fixed": [
+            [
+              "Créer un projet à partir d'un fichier .zip.",
+              "Correction du filtre du sélecteur de fichiers qui empêchait d'ouvrir un .zip lors de la création d'un nouveau projet."
+            ],
+            [
+              "Avertissements de mise à jour synchronisés à l'enregistrement.",
+              "Le bandeau et le compteur +N se mettent désormais à jour immédiatement après l'enregistrement d'un XML corrigé, sans avoir à rouvrir le projet."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.0-beta.1",
       "date": "2026-12-21",
