@@ -1,81 +1,139 @@
 {
-  "version": "0.9.0-beta.3",
+  "version": "0.9.0-beta.4",
   "date": "2026-12-22",
   "notes": {
     "pt_BR": {
-      "new": [
-        [
-          "Estúdio de Temas.",
-          "Gerador de temas integrado ao editor (acessível pela Home ou dentro de um projeto) com bases Moderna (UI Violet), Oficial (arabescos) e Projeto atual (preservando a geometria de UIs customizadas), 7 presets rápidos, acabamentos Clean / Suave / Tátil 3D, harmonização de barras HP/MP, preview 1:1 com zoom no cursor e ferramenta Proteger área para mascarar ícones e detalhes."
-        ],
-        [
-          "Modo cirúrgico para UIs externas.",
-          "Puxe a paleta de uma UI customizada com um clique e gere apenas as texturas faltantes ou ainda no padrão oficial, sem sobrescrever a arte original."
-        ]
-      ],
+      "new": [],
       "fixed": [
         [
-          "Precisão nas texturas e textos gerados.",
-          "Proteção automática das barras de preenchimento (HP, MP, EXP e Sprite), remoção de halos cinzas nos cantos arredondados ao comprimir para DXT5, ajuste automático de textos pretos no modo escuro preservando avisos em vermelho e laranja, e isolamento entre bases para não misturar arquivos de projetos diferentes."
+          "Polimento visual no Estúdio de Temas.",
+          "Removidos artefatos nos cantos de botões desativados e barras de progresso, corrigido o vazamento de cor na borda do BasicChar, ajustada a cor do marcador de checkbox em temas claros e escurecido o fundo do Buscador de Quests em temas claros para manter os textos legíveis."
+        ],
+        [
+          "Mensagens de erro claras no Catálogo de UIs.",
+          "Erros retornados pelo servidor agora exibem o motivo detalhado em vez de apenas o código genérico, o campo Resumo passou a ser opcional no envio e o formulário valida nome, versão e ID de origem antes de subir o pacote."
         ]
       ]
     },
     "en_US": {
-      "new": [
-        [
-          "Theme Studio.",
-          "Built-in theme generator (accessible from Home or inside a project) with Modern (UI Violet), Official (ornate) and Current Project (preserving custom UI geometry) bases, 7 quick presets, Clean / Soft / Tactile 3D finishes, HP/MP bar harmonization, 1:1 preview with zoom-to-cursor, and a Protect area tool to mask icons and details."
-        ],
-        [
-          "Surgical mode for external UIs.",
-          "Sample the palette from a custom UI in one click and generate only missing or still-official textures without overwriting original artwork."
-        ]
-      ],
+      "new": [],
       "fixed": [
         [
-          "Accuracy in generated textures and text.",
-          "Automatic protection for fill bars (HP, MP, EXP and Sprite), removal of gray halos on rounded corners during DXT5 compression, automatic adjustment of black text in dark mode while preserving red and orange alerts, and base isolation to prevent mixing files across different projects."
+          "Visual polish in Theme Studio.",
+          "Removed corner artifacts on disabled buttons and progress bars, fixed color bleed along the BasicChar edge, adjusted the checkbox checkmark color on light themes, and darkened the Quest Tracker background on light themes to keep text readable."
+        ],
+        [
+          "Clearer error messages in the UI Catalog.",
+          "Server errors now display the detailed reason instead of only the generic error code, the Summary field is now optional when submitting, and the form validates name, version and source ID before uploading the package."
         ]
       ]
     },
     "es_ES": {
-      "new": [
-        [
-          "Estudio de Temas.",
-          "Generador de temas integrado en el editor (accesible desde Inicio o dentro de un proyecto) con bases Moderna (UI Violet), Oficial (arabescos) y Proyecto actual (conservando la geometría de UIs personalizadas), 7 preajustes rápidos, acabados Clean / Suave / Táctil 3D, armonización de barras HP/MP, vista previa 1:1 con zoom al cursor y herramienta Proteger área para enmascarar iconos y detalles."
-        ],
-        [
-          "Modo quirúrgico para UIs externas.",
-          "Extrae la paleta de una UI personalizada en un clic y genera solo las texturas que faltan o siguen en el diseño oficial, sin sobrescribir el arte original."
-        ]
-      ],
+      "new": [],
       "fixed": [
         [
-          "Precisión en las texturas y textos generados.",
-          "Protección automática de las barras de relleno (HP, MP, EXP y Sprite), eliminación de halos grises en esquinas redondeadas al comprimir en DXT5, ajuste automático de textos negros en modo oscuro conservando avisos en rojo y naranja, y aislamiento entre bases para no mezclar archivos de proyectos distintos."
+          "Pulido visual en el Estudio de Temas.",
+          "Se eliminaron artefactos en las esquinas de botones desactivados y barras de progreso, se corrigió el desbordamiento de color en el borde de BasicChar, se ajustó el color de la marca de casilla en temas claros y se oscureció el fondo del Buscador de misiones en temas claros para mantener la legibilidad."
+        ],
+        [
+          "Mensajes de error más claros en el Catálogo de UIs.",
+          "Los errores devueltos por el servidor ahora muestran el motivo detallado en lugar de solo el código genérico, el campo Resumen pasó a ser opcional al enviar y el formulario valida nombre, versión e ID de origen antes de subir el paquete."
         ]
       ]
     },
     "fr_FR": {
-      "new": [
-        [
-          "Studio de Thèmes.",
-          "Générateur de thèmes intégré à l'éditeur (accessible depuis l'Accueil ou dans un projet) avec les bases Moderne (UI Violet), Officielle (arabesques) et Projet actuel (en préservant la géométrie des UIs personnalisées), 7 préréglages rapides, finitions Clean / Douce / Tactile 3D, harmonisation des barres HP/MP, aperçu 1:1 avec zoom sur le curseur et outil Protéger la zone pour masquer icônes et détails."
-        ],
-        [
-          "Mode chirurgical pour les UIs externes.",
-          "Récupérez la palette d'une UI personnalisée en un clic et générez uniquement les textures manquantes ou encore officielles, sans écraser l'art d'origine."
-        ]
-      ],
+      "new": [],
       "fixed": [
         [
-          "Précision des textures et textes générés.",
-          "Protection automatique des barres de remplissage (HP, MP, EXP et Sprite), suppression des halos gris dans les coins arrondis lors de la compression DXT5, ajustement automatique des textes noirs en mode sombre tout en préservant les alertes rouges et orange, et isolation des bases pour éviter de mélanger des fichiers entre différents projets."
+          "Finitions visuelles dans le Studio de Thèmes.",
+          "Suppression des artefacts dans les coins des boutons désactivés et barres de progression, correction du débordement de couleur sur le bord de BasicChar, ajustement de la couleur de la coche des cases à cocher sur les thèmes clairs et assombrissement du fond du Suivi de quêtes sur les thèmes clairs pour préserver la lisibilité."
+        ],
+        [
+          "Messages d'erreur plus clairs dans le Catalogue d'UIs.",
+          "Les erreurs renvoyées par le serveur affichent désormais le motif détaillé au lieu du seul code générique, le champ Résumé est maintenant facultatif lors de l'envoi et le formulaire valide le nom, la version et l'ID source avant l'envoi du paquet."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.0-beta.3",
+      "date": "2026-12-22",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Estúdio de Temas.",
+              "Gerador de temas integrado ao editor (acessível pela Home ou dentro de um projeto) com bases Moderna (UI Violet), Oficial (arabescos) e Projeto atual (preservando a geometria de UIs customizadas), 7 presets rápidos, acabamentos Clean / Suave / Tátil 3D, harmonização de barras HP/MP, preview 1:1 com zoom no cursor e ferramenta Proteger área para mascarar ícones e detalhes."
+            ],
+            [
+              "Modo cirúrgico para UIs externas.",
+              "Puxe a paleta de uma UI customizada com um clique e gere apenas as texturas faltantes ou ainda no padrão oficial, sem sobrescrever a arte original."
+            ]
+          ],
+          "fixed": [
+            [
+              "Precisão nas texturas e textos gerados.",
+              "Proteção automática das barras de preenchimento (HP, MP, EXP e Sprite), remoção de halos cinzas nos cantos arredondados ao comprimir para DXT5, ajuste automático de textos pretos no modo escuro preservando avisos em vermelho e laranja, e isolamento entre bases para não misturar arquivos de projetos diferentes."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "Theme Studio.",
+              "Built-in theme generator (accessible from Home or inside a project) with Modern (UI Violet), Official (ornate) and Current Project (preserving custom UI geometry) bases, 7 quick presets, Clean / Soft / Tactile 3D finishes, HP/MP bar harmonization, 1:1 preview with zoom-to-cursor, and a Protect area tool to mask icons and details."
+            ],
+            [
+              "Surgical mode for external UIs.",
+              "Sample the palette from a custom UI in one click and generate only missing or still-official textures without overwriting original artwork."
+            ]
+          ],
+          "fixed": [
+            [
+              "Accuracy in generated textures and text.",
+              "Automatic protection for fill bars (HP, MP, EXP and Sprite), removal of gray halos on rounded corners during DXT5 compression, automatic adjustment of black text in dark mode while preserving red and orange alerts, and base isolation to prevent mixing files across different projects."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Estudio de Temas.",
+              "Generador de temas integrado en el editor (accesible desde Inicio o dentro de un proyecto) con bases Moderna (UI Violet), Oficial (arabescos) y Proyecto actual (conservando la geometría de UIs personalizadas), 7 preajustes rápidos, acabados Clean / Suave / Táctil 3D, armonización de barras HP/MP, vista previa 1:1 con zoom al cursor y herramienta Proteger área para enmascarar iconos y detalles."
+            ],
+            [
+              "Modo quirúrgico para UIs externas.",
+              "Extrae la paleta de una UI personalizada en un clic y genera solo las texturas que faltan o siguen en el diseño oficial, sin sobrescribir el arte original."
+            ]
+          ],
+          "fixed": [
+            [
+              "Precisión en las texturas y textos generados.",
+              "Protección automática de las barras de relleno (HP, MP, EXP y Sprite), eliminación de halos grises en esquinas redondeadas al comprimir en DXT5, ajuste automático de textos negros en modo oscuro conservando avisos en rojo y naranja, y aislamiento entre bases para no mezclar archivos de proyectos distintos."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Studio de Thèmes.",
+              "Générateur de thèmes intégré à l'éditeur (accessible depuis l'Accueil ou dans un projet) avec les bases Moderne (UI Violet), Officielle (arabesques) et Projet actuel (en préservant la géométrie des UIs personnalisées), 7 préréglages rapides, finitions Clean / Douce / Tactile 3D, harmonisation des barres HP/MP, aperçu 1:1 avec zoom sur le curseur et outil Protéger la zone pour masquer icônes et détails."
+            ],
+            [
+              "Mode chirurgical pour les UIs externes.",
+              "Récupérez la palette d'une UI personnalisée en un clic et générez uniquement les textures manquantes ou encore officielles, sans écraser l'art d'origine."
+            ]
+          ],
+          "fixed": [
+            [
+              "Précision des textures et textes générés.",
+              "Protection automatique des barres de remplissage (HP, MP, EXP et Sprite), suppression des halos gris dans les coins arrondis lors de la compression DXT5, ajustement automatique des textes noirs en mode sombre tout en préservant les alertes rouges et orange, et isolation des bases pour éviter de mélanger des fichiers entre différents projets."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.0-beta.2",
       "date": "2026-12-22",
