@@ -1,129 +1,187 @@
 {
-  "version": "0.9.0",
+  "version": "0.9.1-beta.1",
   "date": "2026-12-22",
   "notes": {
     "pt_BR": {
-      "new": [
-        [
-          "Estúdio de Temas.",
-          "Gerador de temas integrado ao editor (acessível pela Home ou dentro de um projeto) com bases Moderna (UI Violet), Oficial (arabescos) e Projeto atual (preservando a geometria de UIs customizadas), 7 presets rápidos, acabamentos Clean / Suave / Tátil 3D, harmonização de barras HP/MP, preview 1:1 com zoom no cursor, ferramenta Proteger área para mascarar ícones e modo cirúrgico para puxar a paleta de UIs externas sem sobrescrever a arte original."
-        ],
-        [
-          "Atualização dos controles da UI em um clique.",
-          "Ao abrir uma UI desatualizada, um aviso no topo e a seção DESATUALIZADOS na lista de XMLs destacam os arquivos sem os novos controles do jogo e permitem corrigir todos de uma vez, com backup automático em Versões e preservando controles removidos de propósito pela UI."
-        ],
-        [
-          "Catálogo de UIs da comunidade.",
-          "Explore, instale e envie UIs direto de qualquer projeto da pasta (com capa personalizada e resumo opcional), além de revisão em paralelo para moderadores."
-        ]
-      ],
+      "new": [],
       "fixed": [
         [
-          "Criação de projeto a partir de .zip e avisos sem travamento.",
-          "Corrigido o filtro do seletor de arquivos .zip e removida a barra de progresso antes de exibir o aviso de projeto já existente ou erros de criação, evitando que o botão OK ficasse bloqueado atrás dela."
+          "Correção automática para UIs mais antigas.",
+          "Lista de controles conhecidos ampliada para 30 arquivos XML exigidos pelo Grand Fantasia Violet — incluindo SystemWnd.xml (2050), ItemMallHot.xml (204), Inventory.xml (8000), Option_ui.xml, Collection.xml, Equipment.xml, ElfUI.xml e Territory.xml — corrigindo UIs antigas em um clique sem falsos positivos nas UIs atuais."
         ],
         [
-          "Precisão nas texturas e textos do Estúdio de Temas.",
-          "Proteção automática das barras de preenchimento (HP, MP, EXP e Sprite), remoção de halos cinzas nos cantos DXT5 e de artefatos em botões desativados e bordas do BasicChar, marcador de checkbox e fundo do Buscador de Quests legíveis em temas claros, ajuste de textos escuros no modo escuro preservando avisos vermelhos e laranjas, e isolamento entre bases."
-        ],
-        [
-          "Envio para o jogo mais estável e erros mais claros.",
-          "Novas tentativas automáticas em bloqueios rápidos de arquivo do Windows ao copiar para o jogo, atualização imediata dos avisos de controles desatualizados ao salvar e mensagens detalhadas para erros retornados pelo servidor do catálogo."
+          "Prevenção de crash ao inserir controles com painel-pai removido.",
+          "Ao inserir controles da UI oficial em uma UI customizada que removeu o painel-pai original, o editor agora limpa automaticamente referências de ParentNode inexistentes ou fora de ordem, evitando travamentos silenciosos durante o carregamento do jogo."
         ]
       ]
     },
     "en_US": {
-      "new": [
-        [
-          "Theme Studio.",
-          "Built-in theme generator (accessible from Home or inside a project) with Modern (UI Violet), Official (ornate) and Current Project (preserving custom UI geometry) bases, 7 quick presets, Clean / Soft / Tactile 3D finishes, HP/MP bar harmonization, 1:1 preview with zoom-to-cursor, Protect area masking tool, and surgical palette sampling for custom UIs without overwriting original artwork."
-        ],
-        [
-          "One-click UI controls update.",
-          "When opening an outdated UI, a banner at the top and an OUTDATED section in the XML list highlight files missing new game controls and let you fix them all at once, with an automatic backup in Versions while preserving controls intentionally removed by the UI."
-        ],
-        [
-          "Community UI Catalog.",
-          "Browse, install and submit UIs directly from any project in your folder (with custom cover and optional summary), plus fast parallel review for moderators."
-        ]
-      ],
+      "new": [],
       "fixed": [
         [
-          "Creating projects from .zip and non-blocking error dialogs.",
-          "Fixed the .zip file picker filter and cleared the progress overlay before showing the project-already-exists warning or creation errors, so the OK button is never blocked behind it."
+          "Automatic repair for older UIs.",
+          "Expanded the list of known required controls to 30 XML files needed by Grand Fantasia Violet — including SystemWnd.xml (2050), ItemMallHot.xml (204), Inventory.xml (8000), Option_ui.xml, Collection.xml, Equipment.xml, ElfUI.xml and Territory.xml — fixing older UIs in one click with zero false positives on current UIs."
         ],
         [
-          "Accuracy in Theme Studio textures and text.",
-          "Automatic fill bar protection (HP, MP, EXP and Sprite), removal of gray DXT5 corner halos and artifacts on disabled buttons and BasicChar edges, readable checkmarks and Quest Tracker background on light themes, dark-mode text adjustment preserving red and orange alerts, and base isolation."
-        ],
-        [
-          "More resilient game publishing and clearer errors.",
-          "Automatic retries on transient Windows file locks when copying to the game, immediate sync of outdated-control counters on save, and detailed error messages from the catalog server."
+          "Crash prevention when inserting controls whose parent panel was removed.",
+          "When inserting official UI controls into a custom UI that removed the original parent panel, the editor now automatically strips missing or out-of-order ParentNode references, preventing silent freezes during game loading."
         ]
       ]
     },
     "es_ES": {
-      "new": [
-        [
-          "Estudio de Temas.",
-          "Generador de temas integrado en el editor (accesible desde Inicio o dentro de un proyecto) con bases Moderna (UI Violet), Oficial (arabescos) y Proyecto actual (conservando la geometría de UIs personalizadas), 7 preajustes rápidos, acabados Clean / Suave / Táctil 3D, armonización de barras HP/MP, vista previa 1:1 con zoom al cursor, herramienta Proteger área para enmascarar iconos y modo quirúrgico para extraer la paleta de UIs externas sin sobrescribir el arte original."
-        ],
-        [
-          "Actualización de controles de la UI en un clic.",
-          "Al abrir una UI desactualizada, un aviso superior y la sección DESACTUALIZADOS en la lista de XML destacan los archivos sin los nuevos controles del juego y permiten corregirlos todos a la vez, con copia de seguridad automática en Versiones y conservando los controles eliminados a propósito."
-        ],
-        [
-          "Catálogo de UIs de la comunidad.",
-          "Explora, instala y envía UIs directamente desde cualquier proyecto de tu carpeta (con portada personalizada y resumen opcional), además de revisión rápida en paralelo para moderadores."
-        ]
-      ],
+      "new": [],
       "fixed": [
         [
-          "Creación de proyecto desde .zip y avisos sin bloqueo.",
-          "Se corrigió el filtro del selector de archivos .zip y se limpió la barra de progreso antes de mostrar el aviso de proyecto ya existente o errores de creación, evitando que el botón Aceptar quede bloqueado detrás de ella."
+          "Corrección automática para UIs más antiguas.",
+          "Lista de controles conocidos ampliada a 30 archivos XML exigidos por Grand Fantasia Violet — incluyendo SystemWnd.xml (2050), ItemMallHot.xml (204), Inventory.xml (8000), Option_ui.xml, Collection.xml, Equipment.xml, ElfUI.xml y Territory.xml — corrigiendo UIs antiguas en un clic sin falsos positivos en las UIs actuales."
         ],
         [
-          "Precisión en texturas y textos del Estudio de Temas.",
-          "Protección automática de barras de relleno (HP, MP, EXP y Sprite), eliminación de halos grises DXT5 en esquinas y artefactos en botones desactivados y bordes de BasicChar, marca de casilla y fondo del Buscador de misiones legibles en temas claros, ajuste de textos en modo oscuro conservando alertas rojas y naranjas, y aislamiento entre bases."
-        ],
-        [
-          "Publicación en el juego más estable y errores más claros.",
-          "Reintentos automáticos ante bloqueos temporales de archivos en Windows al copiar al juego, actualización inmediata de los avisos de controles desactualizados al guardar y mensajes detallados para errores del servidor del catálogo."
+          "Prevención de cierres al insertar controles con panel padre eliminado.",
+          "Al insertar controles de la UI oficial en una UI personalizada que eliminó el panel padre original, el editor ahora elimina automáticamente referencias ParentNode inexistentes o fuera de orden, evitando bloqueos silenciosos al cargar el juego."
         ]
       ]
     },
     "fr_FR": {
-      "new": [
-        [
-          "Studio de Thèmes.",
-          "Générateur de thèmes intégré à l'éditeur (accessible depuis l'Accueil ou dans un projet) avec les bases Moderne (UI Violet), Officielle (arabesques) et Projet actuel (en préservant la géométrie des UIs personnalisées), 7 préréglages rapides, finitions Clean / Douce / Tactile 3D, harmonisation des barres HP/MP, aperçu 1:1 avec zoom sur le curseur, outil Protéger la zone pour masquer les icônes et mode chirurgical pour récupérer la palette d'UIs externes sans écraser l'art d'origine."
-        ],
-        [
-          "Mise à jour des contrôles de l'UI en un clic.",
-          "Lors de l'ouverture d'une UI obsolète, un bandeau en haut et la section OBSOLÈTES dans la liste XML signalent les fichiers sans les nouveaux contrôles du jeu et permettent de tout corriger d'un coup, avec sauvegarde automatique dans Versions et préservation des contrôles supprimés volontairement."
-        ],
-        [
-          "Catalogue d'UIs de la communauté.",
-          "Parcourez, installez et envoyez des UIs directement depuis n'importe quel projet du dossier (avec couverture personnalisée et résumé facultatif), ainsi qu'une modération rapide en parallèle."
-        ]
-      ],
+      "new": [],
       "fixed": [
         [
-          "Création de projet depuis un .zip et alertes sans blocage.",
-          "Correction du filtre du sélecteur de fichiers .zip et fermeture de la barre de progression avant d'afficher l'avertissement de projet déjà existant ou les erreurs de création, pour ne plus bloquer le bouton OK derrière."
+          "Correction automatique pour les anciennes UIs.",
+          "Liste des contrôles connus étendue à 30 fichiers XML requis par Grand Fantasia Violet — dont SystemWnd.xml (2050), ItemMallHot.xml (204), Inventory.xml (8000), Option_ui.xml, Collection.xml, Equipment.xml, ElfUI.xml et Territory.xml — corrigeant les anciennes UIs en un clic sans faux positifs sur les UIs actuelles."
         ],
         [
-          "Précision des textures et textes du Studio de Thèmes.",
-          "Protection automatique des barres de remplissage (HP, MP, EXP et Sprite), suppression des halos gris DXT5 dans les coins et artefacts sur les boutons désactivés et bords de BasicChar, coche de case et fond du Suivi de quêtes lisibles sur les thèmes clairs, ajustement des textes sombres en mode sombre tout en préservant les alertes rouges et orange, et isolation des bases."
-        ],
-        [
-          "Envoi vers le jeu plus fiable et erreurs plus claires.",
-          "Nouvelles tentatives automatiques en cas de verrouillage temporaire de fichier Windows lors de la copie vers le jeu, synchronisation immédiate des compteurs obsolètes à l'enregistrement et messages détaillés pour les erreurs du serveur du catalogue."
+          "Prévention de crash lors de l'insertion de contrôles dont le panneau parent a été supprimé.",
+          "Lors de l'insertion de contrôles de l'UI officielle dans une UI personnalisée ayant supprimé le panneau parent d'origine, l'éditeur nettoie désormais automatiquement les références ParentNode manquantes ou désordonnées, évitant les blocages silencieux au chargement du jeu."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.0",
+      "date": "2026-12-22",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Estúdio de Temas.",
+              "Gerador de temas integrado ao editor (acessível pela Home ou dentro de um projeto) com bases Moderna (UI Violet), Oficial (arabescos) e Projeto atual (preservando a geometria de UIs customizadas), 7 presets rápidos, acabamentos Clean / Suave / Tátil 3D, harmonização de barras HP/MP, preview 1:1 com zoom no cursor, ferramenta Proteger área para mascarar ícones e modo cirúrgico para puxar a paleta de UIs externas sem sobrescrever a arte original."
+            ],
+            [
+              "Atualização dos controles da UI em um clique.",
+              "Ao abrir uma UI desatualizada, um aviso no topo e a seção DESATUALIZADOS na lista de XMLs destacam os arquivos sem os novos controles do jogo e permitem corrigir todos de uma vez, com backup automático em Versões e preservando controles removidos de propósito pela UI."
+            ],
+            [
+              "Catálogo de UIs da comunidade.",
+              "Explore, instale e envie UIs direto de qualquer projeto da pasta (com capa personalizada e resumo opcional), além de revisão em paralelo para moderadores."
+            ]
+          ],
+          "fixed": [
+            [
+              "Criação de projeto a partir de .zip e avisos sem travamento.",
+              "Corrigido o filtro do seletor de arquivos .zip e removida a barra de progresso antes de exibir o aviso de projeto já existente ou erros de criação, evitando que o botão OK ficasse bloqueado atrás dela."
+            ],
+            [
+              "Precisão nas texturas e textos do Estúdio de Temas.",
+              "Proteção automática das barras de preenchimento (HP, MP, EXP e Sprite), remoção de halos cinzas nos cantos DXT5 e de artefatos em botões desativados e bordas do BasicChar, marcador de checkbox e fundo do Buscador de Quests legíveis em temas claros, ajuste de textos escuros no modo escuro preservando avisos vermelhos e laranjas, e isolamento entre bases."
+            ],
+            [
+              "Envio para o jogo mais estável e erros mais claros.",
+              "Novas tentativas automáticas em bloqueios rápidos de arquivo do Windows ao copiar para o jogo, atualização imediata dos avisos de controles desatualizados ao salvar e mensagens detalhadas para erros retornados pelo servidor do catálogo."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "Theme Studio.",
+              "Built-in theme generator (accessible from Home or inside a project) with Modern (UI Violet), Official (ornate) and Current Project (preserving custom UI geometry) bases, 7 quick presets, Clean / Soft / Tactile 3D finishes, HP/MP bar harmonization, 1:1 preview with zoom-to-cursor, Protect area masking tool, and surgical palette sampling for custom UIs without overwriting original artwork."
+            ],
+            [
+              "One-click UI controls update.",
+              "When opening an outdated UI, a banner at the top and an OUTDATED section in the XML list highlight files missing new game controls and let you fix them all at once, with an automatic backup in Versions while preserving controls intentionally removed by the UI."
+            ],
+            [
+              "Community UI Catalog.",
+              "Browse, install and submit UIs directly from any project in your folder (with custom cover and optional summary), plus fast parallel review for moderators."
+            ]
+          ],
+          "fixed": [
+            [
+              "Creating projects from .zip and non-blocking error dialogs.",
+              "Fixed the .zip file picker filter and cleared the progress overlay before showing the project-already-exists warning or creation errors, so the OK button is never blocked behind it."
+            ],
+            [
+              "Accuracy in Theme Studio textures and text.",
+              "Automatic fill bar protection (HP, MP, EXP and Sprite), removal of gray DXT5 corner halos and artifacts on disabled buttons and BasicChar edges, readable checkmarks and Quest Tracker background on light themes, dark-mode text adjustment preserving red and orange alerts, and base isolation."
+            ],
+            [
+              "More resilient game publishing and clearer errors.",
+              "Automatic retries on transient Windows file locks when copying to the game, immediate sync of outdated-control counters on save, and detailed error messages from the catalog server."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Estudio de Temas.",
+              "Generador de temas integrado en el editor (accesible desde Inicio o dentro de un proyecto) con bases Moderna (UI Violet), Oficial (arabescos) y Proyecto actual (conservando la geometría de UIs personalizadas), 7 preajustes rápidos, acabados Clean / Suave / Táctil 3D, armonización de barras HP/MP, vista previa 1:1 con zoom al cursor, herramienta Proteger área para enmascarar iconos y modo quirúrgico para extraer la paleta de UIs externas sin sobrescribir el arte original."
+            ],
+            [
+              "Actualización de controles de la UI en un clic.",
+              "Al abrir una UI desactualizada, un aviso superior y la sección DESACTUALIZADOS en la lista de XML destacan los archivos sin los nuevos controles del juego y permiten corregirlos todos a la vez, con copia de seguridad automática en Versiones y conservando los controles eliminados a propósito."
+            ],
+            [
+              "Catálogo de UIs de la comunidad.",
+              "Explora, instala y envía UIs directamente desde cualquier proyecto de tu carpeta (con portada personalizada y resumen opcional), además de revisión rápida en paralelo para moderadores."
+            ]
+          ],
+          "fixed": [
+            [
+              "Creación de proyecto desde .zip y avisos sin bloqueo.",
+              "Se corrigió el filtro del selector de archivos .zip y se limpió la barra de progreso antes de mostrar el aviso de proyecto ya existente o errores de creación, evitando que el botón Aceptar quede bloqueado detrás de ella."
+            ],
+            [
+              "Precisión en texturas y textos del Estudio de Temas.",
+              "Protección automática de barras de relleno (HP, MP, EXP y Sprite), eliminación de halos grises DXT5 en esquinas y artefactos en botones desactivados y bordes de BasicChar, marca de casilla y fondo del Buscador de misiones legibles en temas claros, ajuste de textos en modo oscuro conservando alertas rojas y naranjas, y aislamiento entre bases."
+            ],
+            [
+              "Publicación en el juego más estable y errores más claros.",
+              "Reintentos automáticos ante bloqueos temporales de archivos en Windows al copiar al juego, actualización inmediata de los avisos de controles desactualizados al guardar y mensajes detallados para errores del servidor del catálogo."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Studio de Thèmes.",
+              "Générateur de thèmes intégré à l'éditeur (accessible depuis l'Accueil ou dans un projet) avec les bases Moderne (UI Violet), Officielle (arabesques) et Projet actuel (en préservant la géométrie des UIs personnalisées), 7 préréglages rapides, finitions Clean / Douce / Tactile 3D, harmonisation des barres HP/MP, aperçu 1:1 avec zoom sur le curseur, outil Protéger la zone pour masquer les icônes et mode chirurgical pour récupérer la palette d'UIs externes sans écraser l'art d'origine."
+            ],
+            [
+              "Mise à jour des contrôles de l'UI en un clic.",
+              "Lors de l'ouverture d'une UI obsolète, un bandeau en haut et la section OBSOLÈTES dans la liste XML signalent les fichiers sans les nouveaux contrôles du jeu et permettent de tout corriger d'un coup, avec sauvegarde automatique dans Versions et préservation des contrôles supprimés volontairement."
+            ],
+            [
+              "Catalogue d'UIs de la communauté.",
+              "Parcourez, installez et envoyez des UIs directement depuis n'importe quel projet du dossier (avec couverture personnalisée et résumé facultatif), ainsi qu'une modération rapide en parallèle."
+            ]
+          ],
+          "fixed": [
+            [
+              "Création de projet depuis un .zip et alertes sans blocage.",
+              "Correction du filtre du sélecteur de fichiers .zip et fermeture de la barre de progression avant d'afficher l'avertissement de projet déjà existant ou les erreurs de création, pour ne plus bloquer le bouton OK derrière."
+            ],
+            [
+              "Précision des textures et textes du Studio de Thèmes.",
+              "Protection automatique des barres de remplissage (HP, MP, EXP et Sprite), suppression des halos gris DXT5 dans les coins et artefacts sur les boutons désactivés et bords de BasicChar, coche de case et fond du Suivi de quêtes lisibles sur les thèmes clairs, ajustement des textes sombres en mode sombre tout en préservant les alertes rouges et orange, et isolation des bases."
+            ],
+            [
+              "Envoi vers le jeu plus fiable et erreurs plus claires.",
+              "Nouvelles tentatives automatiques en cas de verrouillage temporaire de fichier Windows lors de la copie vers le jeu, synchronisation immédiate des compteurs obsolètes à l'enregistrement et messages détaillés pour les erreurs du serveur du catalogue."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.0-beta.4",
       "date": "2026-12-22",
