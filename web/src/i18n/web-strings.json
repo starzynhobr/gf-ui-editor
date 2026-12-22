@@ -1889,10 +1889,15 @@
     "es_ES": "Abre el proyecto de la UI que quieres enviar.",
     "fr_FR": "Ouvrez le projet de l'UI que vous voulez envoyer."
   },
-  "Nome com até 60 letras, sem / \\ : * ? \" < > |": {
-    "en_US": "Name up to 60 characters, without / \\ : * ? \" < > |",
-    "es_ES": "Nombre de hasta 60 caracteres, sin / \\ : * ? \" < > |",
-    "fr_FR": "Nom de 60 caractères max., sans / \\ : * ? \" < > |"
+  "Nome de 2 a 60 letras, sem / \\ : * ? \" < > |": {
+    "en_US": "Name from 2 to 60 characters, without / \\ : * ? \" < > |",
+    "es_ES": "Nombre de 2 a 60 caracteres, sin / \\ : * ? \" < > |",
+    "fr_FR": "Nom de 2 à 60 caractères, sans / \\ : * ? \" < > |"
+  },
+  "ID de \"Baseada em\" inválido (use pkg_...).": {
+    "en_US": "Invalid \"Based on\" ID (use pkg_...).",
+    "es_ES": "ID de \"Basada en\" no válido (usa pkg_...).",
+    "fr_FR": "ID « Basée sur » invalide (utilisez pkg_...)."
   },
   "Versão no formato 1.0.0": {
     "en_US": "Version in the 1.0.0 format",

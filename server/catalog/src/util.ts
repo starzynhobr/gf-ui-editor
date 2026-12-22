@@ -130,7 +130,10 @@ export function str(value: unknown, field: string, max: number, { required = tru
   }
   if (typeof value !== "string") throw new HttpError(400, "invalid", `Campo inválido: ${field}.`);
   const trimmed = value.trim();
-  if (trimmed.length < min || trimmed.length > max) throw new HttpError(400, "invalid", `Tamanho inválido em ${field} (até ${max}).`);
+  if (trimmed.length < min || trimmed.length > max) {
+    const range = min > 0 ? `de ${min} a ${max}` : `até ${max}`;
+    throw new HttpError(400, "invalid", `Tamanho inválido em ${field} (${range}).`);
+  }
   // Sem caracteres de controle além de quebra de linha e tab.
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(trimmed)) throw new HttpError(400, "invalid", `Caracteres inválidos em ${field}.`);
   return trimmed;

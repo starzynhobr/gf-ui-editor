@@ -1188,6 +1188,10 @@ def apply_theme(
             if float(((sub_h >= hmin) & (sub_h <= hmax) & (sub_s >= smin)).mean()) >= 0.90 and float(sub_v.std()) < 3.0:
                 continue
             xml_prog_mask[y0:y1, x0:x1] = True
+        for bl, bt, brw, brh in (semantics.disable_rects | semantics.focus_rects | semantics.down_rects):
+            bx0, by0, bx1, by1 = max(0, bl), max(0, bt), min(w, bl + brw), min(h, bt + brh)
+            if bx1 > bx0 and by1 > by0:
+                xml_prog_mask[by0:by1, bx0:bx1] = False
 
     auto_bar_mask = _detect_multihue_horizontal_bars(opaque, hue_deg, sat, val)
     photo_mask = (
@@ -1250,12 +1254,17 @@ def apply_theme(
             break
         grad_mask |= cap_top | cap_bot
 
-    g_left_near = np.zeros_like(grad_mask)
-    g_right_near = np.zeros_like(grad_mask)
-    for k in range(1, 6):
-        g_left_near[:, k:] |= grad_mask[:, :-k]
-        g_right_near[:, :-k] |= grad_mask[:, k:]
-    grad_mask |= is_violet & ~grad_mask & g_left_near & g_right_near
+    can_bridge = is_violet & ~is_outline
+    g_left_near = grad_mask.copy()
+    g_right_near = grad_mask.copy()
+    for _ in range(5):
+        step_l = np.zeros_like(g_left_near)
+        step_l[:, 1:] = g_left_near[:, :-1]
+        g_left_near |= can_bridge & step_l
+        step_r = np.zeros_like(g_right_near)
+        step_r[:, :-1] = g_right_near[:, 1:]
+        g_right_near |= can_bridge & step_r
+    grad_mask |= can_bridge & ~grad_mask & g_left_near & g_right_near
 
     sheen_cand = opaque & ~is_outline & ~protected_bar_mask & (
         ((hue_deg >= hmin - 15) & (hue_deg <= hmax + 15) & (sat >= 0.04))
@@ -1405,7 +1414,7 @@ def apply_theme(
                         sh = hue_deg[y0:y1, x0:x1]
                         ss = sat[y0:y1, x0:x1]
                         is_red = interior & (ss >= 0.65) & ((sh <= 18.0) | (sh >= 342.0))
-                        other = interior & (ss >= 0.20) & ~is_red
+                        other = interior & (ss >= 0.20) & ~is_red & ~((sh >= hmin) & (sh <= hmax))
                         if (is_red.sum() / int_n) >= 0.50 and (other.sum() / int_n) <= 0.05:
                             out_rgb[y0:y1, x0:x1][is_red] = dis_col
                             disable_px += int(is_red.sum())
@@ -1426,6 +1435,25 @@ def apply_theme(
                 continue
             out_rgb[y0:y1, x0:x1][sub_m] = th_fill
             thumb_px += int(sub_m.sum())
+
+        if is_light:
+            cb_ink = hex_to_rgb(pal.get("scrollbar_thumb", pal["gradient_stops"][-2][1]))
+            for l, t, rw, rh in semantics.down_rects:
+                if not (10 <= rw <= 16 and 10 <= rh <= 16):
+                    continue
+                x0, y0, x1, y1 = max(0, l), max(0, t), min(w, l + rw), min(h, t + rh)
+                if x1 <= x0 or y1 <= y0:
+                    continue
+                sub_op = opaque[y0:y1, x0:x1]
+                area = float((x1 - x0) * (y1 - y0))
+                sub_h = hue_deg[y0:y1, x0:x1]
+                sub_s = sat[y0:y1, x0:x1]
+                sub_v = val[y0:y1, x0:x1]
+                white_m = sub_op & (sub_s <= 0.08) & (sub_v >= 200.0)
+                violet_m = sub_op & (sub_h >= hmin) & (sub_h <= hmax) & (sub_s >= smin)
+                if (float(white_m.sum()) / area) >= 0.15 and (float(violet_m.sum()) / area) >= 0.25:
+                    out_rgb[y0:y1, x0:x1][white_m] = cb_ink
+                    xml_themed_mask[y0:y1, x0:x1] |= white_m
 
     themed_all = is_violet | nf_mask | xml_themed_mask
     if fx.get("neumorphic_bevel", True):
@@ -2350,6 +2378,34 @@ def _encode_png(rgba: np.ndarray, max_dim: int) -> bytes:
     return buf.getvalue()
 
 
+_LIGHT_BUSCADOR_PIXELS: tuple[tuple[int, int], ...] = (
+    (598, 303), (600, 303), (602, 303),
+    (597, 304), (598, 304), (600, 304), (602, 304), (603, 304),
+    (597, 306), (598, 306), (600, 306), (602, 306), (603, 306),
+    (597, 308), (598, 308), (600, 308), (602, 308), (603, 308),
+    (598, 309), (600, 309), (602, 309),
+)
+
+
+def _apply_light_readability_overlays(atlas_key: str, rgba: np.ndarray, theme: dict) -> None:
+    """Escurece o miolo 9-slice do Buscador (`QuestTraceWnd.xml`) em temas claros para manter texto sem contorno legível."""
+    if theme.get("mode") != "light" or theme.get("base_type", "ui_violet") != "ui_violet":
+        return
+    if atlas_key.lower() != "main.dds":
+        return
+    h, w = rgba.shape[:2]
+    if h <= 310 or w <= 604:
+        return
+    pal = theme.get("palette", {})
+    accent = str(pal.get("scrollbar_thumb") or pal.get("outer_trim") or "#1487CE")
+    tint = hex_to_rgb(_oklab_mix("#141923", accent, 0.22))
+    rgb_u8 = np.clip(np.round(tint), 0, 255).astype(np.uint8)
+    for x, y in _LIGHT_BUSCADOR_PIXELS:
+        if int(rgba[y, x, 3]) >= 16 and int(rgba[y, x, :3].max()) > 18:
+            rgba[y, x, :3] = rgb_u8
+            rgba[y, x, 3] = 190
+
+
 def render_preview_png(
     source_dds: Path,
     recipe: dict,
@@ -2385,6 +2441,7 @@ def render_preview_png(
         after_rgba, _stats = apply_theme_neutral_preserve(rgba, recipe, extra_protected=extra_prot)
     else:
         after_rgba, _stats = apply_theme(rgba, recipe, sem, extra_protected=extra_prot)
+        _apply_light_readability_overlays(key, after_rgba, recipe)
     return _encode_png(rgba, max_dim), _encode_png(after_rgba, max_dim), out_w, out_h
 
 
@@ -2491,6 +2548,7 @@ def apply_theme_to_project(
             if not p_orig.exists() and p_ui.is_file():
                 shutil.copy2(p_ui, p_orig)
             new_rgba, _stats = apply_theme(rgba, recipe, uv_map.get(low), extra_protected=extra_prot)
+            _apply_light_readability_overlays(low, new_rgba, recipe)
 
         write_dds_bgra(p_ui, header, new_rgba, compress_large=True)
         processed.append(p_ui.name)

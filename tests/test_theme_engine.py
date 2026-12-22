@@ -582,3 +582,88 @@ def test_dxt5_transparent_bleed_prevents_gray_corner_artifacts(tmp_path: Path) -
     r, g, b, a = [int(v) for v in back[3, 3]]
     assert a == 255
     assert b > 200 and (b - r) > 120
+
+
+def test_gradient_bridge_does_not_cross_black_outline() -> None:
+    rgba = np.zeros((48, 80, 4), dtype=np.uint8)
+    # Dois gradientes verticais violetas separados por contorno preto (x=30), 2px de superfície plana (x=31..32) e contorno preto (x=33).
+    for y in range(4, 34):
+        t = (y - 4) / 29.0
+        col = (int(160 - 90 * t), int(90 - 60 * t), int(235 - 120 * t), 255)
+        rgba[y, 4:30] = col
+        rgba[y, 34:60] = col
+    rgba[4:34, 30] = (0, 0, 0, 255)
+    rgba[4:34, 31:33] = (87, 52, 138, 255)
+    rgba[4:34, 33] = (0, 0, 0, 255)
+
+    recipe = theme_engine.derive_theme_from_simple({
+        "base": "modern", "mode": "light", "surface": "#F5F9FC", "accent": "#1487CE", "finish": "flat",
+    })
+    after, _ = theme_engine.apply_theme(rgba, recipe)
+    main_rgb = theme_engine.hex_to_rgb(recipe["palette"]["main_surface"])
+    # Os 2px planos entre contornos pretos devem ficar com a cor da superfície, não com gradiente azul.
+    for x in (31, 32):
+        diff = np.abs(after[18, x, :3].astype(np.float32) - main_rgb).max()
+        assert diff <= 25.0, f"x={x} got {after[18, x, :3]} expected near {main_rgb}"
+
+
+def test_disabled_button_clears_progress_overlap_and_recolors_red_fill() -> None:
+    rgba = np.zeros((40, 80, 4), dtype=np.uint8)
+    # Botão desabilitado 64x18 com borda roxa [25, 0, 76] e interior vermelho #FE0000.
+    rgba[10:28, 8:72] = (25, 0, 76, 255)
+    rgba[11:27, 9:71] = (254, 0, 0, 255)
+    # Progress rect legado sobrepondo o canto esquerdo do botão.
+    sem = theme_engine.DdsUvSemantics(
+        disable_rects={(8, 10, 64, 18)},
+        progress_rects={(0, 12, 40, 8)},
+    )
+    recipe = theme_engine.derive_theme_from_simple({
+        "base": "modern", "mode": "dark", "surface": "#181B22", "accent": "#002AFF", "finish": "flat",
+    })
+    after, _ = theme_engine.apply_theme(rgba, recipe, sem)
+    dis_rgb = theme_engine.hex_to_rgb(recipe["palette"]["disabled_button"])
+    # Interior vermelho virou disabled_button.
+    assert np.allclose(after[18, 30, :3], dis_rgb, atol=2)
+    # Zero pixels roxos restantes no canto esquerdo (inclusive área do progress_rect legado).
+    sub = after[10:28, 8:72]
+    hd, sat, _ = theme_engine.rgb_to_hsv_np(sub[:, :, :3])
+    purple_left = (sub[:, :, 3] >= 16) & (hd >= 230) & (hd <= 315) & (sat >= 0.25)
+    assert int(purple_left.sum()) == 0
+
+
+def test_light_theme_tints_white_checkbox_checkmark() -> None:
+    rgba = np.zeros((32, 32, 4), dtype=np.uint8)
+    rgba[8:20, 8:20] = (92, 42, 160, 255)  # fundo violeta do checkbox 12x12
+    # Desenha um checkmark branco (>= 15% da área).
+    for i in range(6):
+        rgba[12 + i, 10 + i] = (255, 255, 255, 255)
+        rgba[11 + i, 10 + i] = (255, 255, 255, 255)
+        rgba[15 - i, 13 + i] = (255, 255, 255, 255)
+        rgba[14 - i, 13 + i] = (255, 255, 255, 255)
+    sem = theme_engine.DdsUvSemantics(down_rects={(8, 8, 12, 12)})
+
+    light = next(p["recipe"] for p in theme_engine.PRESETS if p["id"] == "frost_white")
+    dark = next(p["recipe"] for p in theme_engine.PRESETS if p["id"] == "emerald_dark")
+    after_l, _ = theme_engine.apply_theme(rgba, light, sem)
+    after_d, _ = theme_engine.apply_theme(rgba, dark, sem)
+
+    cb_ink = theme_engine.hex_to_rgb(light["palette"]["scrollbar_thumb"])
+    assert np.allclose(after_l[15, 13, :3], cb_ink, atol=2)
+    assert np.array_equal(after_d[15, 13, :3], np.array([255, 255, 255], dtype=np.uint8))
+
+
+def test_light_readability_overlay_darkens_buscador_only_on_light_mode() -> None:
+    rgba_light = np.full((320, 620, 4), (245, 249, 252, 255), dtype=np.uint8)
+    rgba_dark = rgba_light.copy()
+    light = next(p["recipe"] for p in theme_engine.PRESETS if p["id"] == "frost_white")
+    dark = next(p["recipe"] for p in theme_engine.PRESETS if p["id"] == "emerald_dark")
+
+    theme_engine._apply_light_readability_overlays("main.dds", rgba_light, light)
+    theme_engine._apply_light_readability_overlays("main.dds", rgba_dark, dark)
+
+    assert int(rgba_light[306, 600, 3]) == 190
+    assert float(rgba_light[306, 600, :3].mean()) < 80.0
+    # Separador intacto.
+    assert np.array_equal(rgba_light[305, 600], np.array([245, 249, 252, 255], dtype=np.uint8))
+    # No modo escuro não altera nada.
+    assert np.array_equal(rgba_dark[306, 600], np.array([245, 249, 252, 255], dtype=np.uint8))

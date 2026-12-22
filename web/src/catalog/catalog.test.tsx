@@ -280,6 +280,11 @@ describe('catálogo', () => {
     expect(errorMessage({ error: 'language_mismatch', details: { kit: 'en', game: 'pt' } })).toContain('English')
     expect(errorMessage({ error: 'package_xml_doctype' })).toContain('xml_doctype')
     expect(errorMessage({ error: 'offline' })).toContain('conexão')
+    const withDetail = errorMessage({ error: 'invalid', message: 'Campo obrigatório: summary.' })
+    expect(withDetail).toContain('invalid — Campo obrigatório: summary')
+    expect(withDetail.endsWith('..)')).toBe(false)
+    expect(errorMessage({ error: 'invalid' })).toContain('(invalid)')
+    expect(errorMessage({ error: 'invalid', message: 'invalid' })).not.toContain('invalid — invalid')
   })
 
   it('pills de tipo filtram na hora sem recarregar do servidor e mostram selo STZ Labs e data', async () => {

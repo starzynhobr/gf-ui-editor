@@ -126,6 +126,8 @@ export function errorMessage(error: CatalogError): string {
         const info = error.detail ? `${code.slice(8)} — ${error.detail}` : code.slice(8)
         return t('O pacote não passou na verificação de segurança ({code}).', { code: info })
       }
-      return t('O catálogo respondeu com um erro ({code}).', { code })
+      const detailText = (error.message || error.detail || '').trim().replace(/\.+$/, '')
+      const info = detailText && detailText !== code ? `${code} — ${detailText}` : code
+      return t('O catálogo respondeu com um erro ({code}).', { code: info })
   }
 }

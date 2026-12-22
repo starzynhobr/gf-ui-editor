@@ -20,7 +20,8 @@ import { ICONS_ON_COVER, renderCover } from './cover'
 import { IconPairCell, useIconPairs } from './IconGrid'
 import { ImageZoom, ZoomButton, type ZoomState } from './ImageZoom'
 
-const SEMVER = /^\d{1,6}\.\d{1,6}\.\d{1,6}(-[0-9A-Za-z.-]{1,20})?$/
+const SEMVER = /^\d{1,4}\.\d{1,4}\.\d{1,4}(-[0-9A-Za-z.-]{1,20})?$/
+const BASED_ON_ID = /^pkg_[a-z0-9]{6,20}$/
 const BAD_NAME = /[/\\:*?"<>|]/
 const COVER_MAX = 6 // janelas marcadas na capa
 const SAMPLES_MAX = 5 // exemplos no manifesto (a capa mostra os 3 primeiros)
@@ -553,10 +554,11 @@ export default function SubmitTab() {
   const shipTexts = form.type === 'ui' || iconsKind ? 0 : info.texts
   const shipIcons = iconsKind ? (info.icons?.length ?? 0) : 0
   const problems: string[] = []
-  if (!form.name.trim() || form.name.length > 60 || BAD_NAME.test(form.name)) problems.push(t('Nome com até 60 letras, sem / \\ : * ? " < > |'))
+  if (form.name.trim().length < 2 || form.name.length > 60 || BAD_NAME.test(form.name)) problems.push(t('Nome de 2 a 60 letras, sem / \\ : * ? " < > |'))
   if (!SEMVER.test(form.version)) problems.push(t('Versão no formato 1.0.0'))
   if (form.summary.length > 200) problems.push(t('Resumo com até 200 letras'))
   if (form.description.length > 4000) problems.push(t('Descrição com até 4000 letras'))
+  if (form.based_on && !BASED_ON_ID.test(form.based_on)) problems.push(t('ID de "Baseada em" inválido (use pkg_...).'))
   if (form.type === 'texts' && !form.language) problems.push(t('Escolha o idioma do kit de textos.'))
   if (form.type === 'texts' && !info.texts) problems.push(t('O projeto não tem textos editados.'))
   const variantOf = form.type === 'texts' && !form.package_id ? (form.variant_of ?? null) : null

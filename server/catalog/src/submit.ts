@@ -49,7 +49,7 @@ function validateManifest(raw: unknown, user: User) {
   if (typeof type !== "string" || !(TYPES as readonly string[]).includes(type)) throw new HttpError(400, "invalid", "type inválido.");
   const version = str(m.version, "version", 32);
   if (!/^\d{1,4}\.\d{1,4}\.\d{1,4}(-[0-9a-z.-]{1,20})?$/i.test(version)) throw new HttpError(400, "invalid", "version deve ser semver (1.2.0).");
-  const summary = str(m.summary, "summary", 200, { min: 3 });
+  const summary = str(m.summary, "summary", 200, { required: false });
   const description = str(m.description, "description", 4000, { required: false });
   let language: string | null = null;
   if (m.language !== null && m.language !== undefined) {

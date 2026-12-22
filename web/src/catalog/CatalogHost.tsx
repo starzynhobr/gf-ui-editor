@@ -84,7 +84,7 @@ function Card({ item, gameLanguage }: { item: PackageSummary; gameLanguage: stri
             </span>
           )}
         </div>
-        <p className="gf-catalog-summary">{item.summary}</p>
+        {item.summary && <p className="gf-catalog-summary">{item.summary}</p>}
         <div className="gf-catalog-card-foot">
           <Stat icon="arrow-down" value={item.stats.downloads} title={t('Downloads')} />
           <Stat icon="sparkles" value={item.stats.likes} title={t('Curtidas')} />
@@ -397,7 +397,7 @@ function Detail({ id }: { id: string }) {
               </div>
             )}
             {/* Descrição de terceiros: texto puro, quebras de linha preservadas pelo CSS. */}
-            <div className="gf-catalog-description selectable">{item.description || item.summary}</div>
+            {(item.description || item.summary) && <div className="gf-catalog-description selectable">{item.description || item.summary}</div>}
             {item.type === 'texts' && <TextChanges files={item.files.texts} samples={item.text_samples ?? []} />}
             {item.type === 'icons' && (
               <IconChanges id={item.id} names={item.files.icons ?? []} count={item.changes.icons ?? item.files.icons?.length ?? 0} />
