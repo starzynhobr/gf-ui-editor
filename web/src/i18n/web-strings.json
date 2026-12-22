@@ -3173,5 +3173,180 @@
     "en_US": "Fit",
     "es_ES": "Ajustar",
     "fr_FR": "Ajuster"
+  },
+  "Projeto \"{name}\" criado com {dds} textura(s) estilizada(s).": {
+    "en_US": "Project \"{name}\" created with {dds} styled texture(s).",
+    "es_ES": "Proyecto \"{name}\" creado con {dds} textura(s) estilizada(s).",
+    "fr_FR": "Projet « {name} » créé avec {dds} texture(s) stylisée(s)."
+  },
+  "Paleta puxada de {file}: fundo {surface}, destaque {accent}.": {
+    "en_US": "Palette sampled from {file}: surface {surface}, accent {accent}.",
+    "es_ES": "Paleta extraída de {file}: fondo {surface}, acento {accent}.",
+    "fr_FR": "Palette extraite de {file} : surface {surface}, accent {accent}."
+  },
+  "Falha ao puxar cores": {
+    "en_US": "Failed to sample colors",
+    "es_ES": "Error al extraer colores",
+    "fr_FR": "Échec de l’extraction des couleurs"
+  },
+  "Criar novo projeto": {
+    "en_US": "Create new project",
+    "es_ES": "Crear proyecto nuevo",
+    "fr_FR": "Créer un nouveau projet"
+  },
+  "Nome do novo projeto": {
+    "en_US": "New project name",
+    "es_ES": "Nombre del nuevo proyecto",
+    "fr_FR": "Nom du nouveau projet"
+  },
+  "Falha ao criar projeto": {
+    "en_US": "Failed to create project",
+    "es_ES": "Error al crear el proyecto",
+    "fr_FR": "Échec de la création du projet"
+  },
+  "Colorir só telas faltantes": {
+    "en_US": "Color missing screens only",
+    "es_ES": "Colorear solo pantallas faltantes",
+    "fr_FR": "Colorer uniquement les écrans manquants"
+  },
+  "Isso vai gerar apenas {count} arquivo(s) que faltam ou ainda estão no padrão oficial ({files}), mantendo toda a arte customizada desta UI intacta.": {
+    "en_US": "This will generate only {count} missing or still-official file(s) ({files}), keeping all custom artwork in this UI untouched.",
+    "es_ES": "Esto generará solo {count} archivo(s) faltantes o aún oficiales ({files}), manteniendo intacto todo el arte personalizado de esta UI.",
+    "fr_FR": "Cela générera uniquement {count} fichier(s) manquant(s) ou encore officiel(s) ({files}), en laissant intact tout le visuel personnalisé de cette UI."
+  },
+  "Aplicar só faltantes": {
+    "en_US": "Apply missing only",
+    "es_ES": "Aplicar solo faltantes",
+    "fr_FR": "Appliquer uniquement les manquants"
+  },
+  "Atenção: esta UI não foi criada pelo Estúdio. Substituir todas as texturas vai sobrescrever a arte original dela. Um backup automático será salvo em Versões e _theme_backup.": {
+    "en_US": "Warning: this UI was not created by Theme Studio. Replacing all textures will overwrite its original artwork. An automatic backup will be saved in Versions and _theme_backup.",
+    "es_ES": "Atención: esta UI no fue creada por el Estudio. Reemplazar todas las texturas sobrescribirá su arte original. Se guardará una copia automática en Versiones y _theme_backup.",
+    "fr_FR": "Attention : cette UI n’a pas été créée par le Studio. Remplacer toutes les textures écrasera ses visuels d’origine. Une sauvegarde automatique sera enregistrée dans Versions et _theme_backup."
+  },
+  "Isso vai atualizar as texturas deste projeto com a paleta atual. Um backup automático é salvo em Versões e os originais ficam em _theme_backup.": {
+    "en_US": "This will update this project's textures with the current palette. An automatic backup is saved in Versions and originals stay in _theme_backup.",
+    "es_ES": "Esto actualizará las texturas de este proyecto con la paleta actual. Se guarda una copia automática en Versiones y los originales quedan en _theme_backup.",
+    "fr_FR": "Cela mettra à jour les textures de ce projet avec la palette actuelle. Une sauvegarde automatique est enregistrée dans Versions et les originaux restent dans _theme_backup."
+  },
+  "Substituir todas as texturas?": {
+    "en_US": "Replace all textures?",
+    "es_ES": "¿Reemplazar todas las texturas?",
+    "fr_FR": "Remplacer toutes les textures ?"
+  },
+  "Atualizar este projeto": {
+    "en_US": "Update this project",
+    "es_ES": "Actualizar este proyecto",
+    "fr_FR": "Mettre à jour ce projet"
+  },
+  "Substituir tudo": {
+    "en_US": "Replace all",
+    "es_ES": "Reemplazar todo",
+    "fr_FR": "Tout remplacer"
+  },
+  "Atualizar agora": {
+    "en_US": "Update now",
+    "es_ES": "Actualizar ahora",
+    "fr_FR": "Mettre à jour"
+  },
+  "UI customizada externa detectada. Suas texturas originais ficam protegidas — crie um projeto novo ou colora só as telas faltantes.": {
+    "en_US": "External custom UI detected. Its original textures stay protected — create a new project or color only the missing screens.",
+    "es_ES": "UI personalizada externa detectada. Sus texturas originales quedan protegidas: crea un proyecto nuevo o colorea solo las pantallas faltantes.",
+    "fr_FR": "UI personnalisée externe détectée. Ses textures d’origine restent protégées : créez un nouveau projet ou colorez uniquement les écrans manquants."
+  },
+  "Puxar cores desta UI": {
+    "en_US": "Sample colors from this UI",
+    "es_ES": "Extraer colores de esta UI",
+    "fr_FR": "Extraire les couleurs de cette UI"
+  },
+  "Substituir todas as texturas deste projeto…": {
+    "en_US": "Replace all textures in this project…",
+    "es_ES": "Reemplazar todas las texturas de este proyecto…",
+    "fr_FR": "Remplacer toutes les textures de ce projet…"
+  },
+  "Criando projeto…": {
+    "en_US": "Creating project…",
+    "es_ES": "Creando proyecto…",
+    "fr_FR": "Création du projet…"
+  },
+  "Criar novo projeto…": {
+    "en_US": "Create new project…",
+    "es_ES": "Crear proyecto nuevo…",
+    "fr_FR": "Créer un nouveau projet…"
+  },
+  "Salvar como novo projeto…": {
+    "en_US": "Save as new project…",
+    "es_ES": "Guardar como proyecto nuevo…",
+    "fr_FR": "Enregistrer comme nouveau projet…"
+  },
+  "Colorir só telas faltantes ({count})": {
+    "en_US": "Color missing screens only ({count})",
+    "es_ES": "Colorear solo faltantes ({count})",
+    "fr_FR": "Colorer seulement les manquants ({count})"
+  },
+  "No launcher do jogo, selecione UI Violet e clique em Jogar uma vez — detectamos automaticamente.": {
+    "en_US": "In the game launcher, select UI Violet and click Play once — we will detect it automatically.",
+    "es_ES": "En el lanzador del juego, selecciona UI Violet y pulsa Jugar una vez: lo detectaremos automáticamente.",
+    "fr_FR": "Dans le lanceur du jeu, sélectionnez UI Violet et cliquez une fois sur Jouer : nous la détecterons automatiquement."
+  },
+  "Projeto atual": {
+    "en_US": "Current project",
+    "es_ES": "Proyecto actual",
+    "fr_FR": "Projet actuel"
+  },
+  "Base: desenho atual (preservado)": {
+    "en_US": "Base: current design (preserved)",
+    "es_ES": "Base: diseño actual (preservado)",
+    "fr_FR": "Base : design actuel (préservé)"
+  },
+  "Brilho": {
+    "en_US": "Brightness",
+    "es_ES": "Brillo",
+    "fr_FR": "Luminosité"
+  },
+  "Proteger área": {
+    "en_US": "Protect area",
+    "es_ES": "Proteger área",
+    "fr_FR": "Protéger une zone"
+  },
+  "Desenhe retângulos sobre áreas que o Estúdio não deve pintar": {
+    "en_US": "Draw rectangles over areas that Theme Studio should not paint",
+    "es_ES": "Dibuja rectángulos sobre áreas que el Estudio no debe pintar",
+    "fr_FR": "Dessinez des rectangles sur les zones à ne pas peindre"
+  },
+  "Remover todas as máscaras deste atlas": {
+    "en_US": "Remove all masks from this atlas",
+    "es_ES": "Eliminar todas las máscaras de este atlas",
+    "fr_FR": "Supprimer tous les masques de cet atlas"
+  },
+  "Remover máscara": {
+    "en_US": "Remove mask",
+    "es_ES": "Eliminar máscara",
+    "fr_FR": "Supprimer le masque"
+  },
+  "Limpar": {
+    "en_US": "Clear",
+    "es_ES": "Limpiar",
+    "fr_FR": "Effacer"
+  },
+  "Base UI Violet atualizada com os XMLs originais.": {
+    "en_US": "UI Violet base updated with the original XML files.",
+    "es_ES": "Base UI Violet actualizada con los XML originales.",
+    "fr_FR": "Base UI Violet mise à jour avec les XML d'origine."
+  },
+  "A base UI Violet salva ainda não tem os XMLs originais. O preview funciona, mas para criar um projeto limpo sem misturar arquivos, selecione UI Violet no launcher uma vez ou importe a pasta.": {
+    "en_US": "The saved UI Violet base is missing its original XML files. Preview works, but to create a clean project without mixing files, select UI Violet in the launcher once or import the folder.",
+    "es_ES": "A la base UI Violet guardada le faltan los XML originales. La vista previa funciona, pero para crear un proyecto limpio sin mezclar archivos, selecciona UI Violet en el launcher una vez o importa la carpeta.",
+    "fr_FR": "La base UI Violet enregistrée n'a pas encore ses XML d'origine. L'aperçu fonctionne, mais pour créer un projet propre sans mélanger de fichiers, sélectionnez UI Violet dans le launcher une fois ou importez le dossier."
+  },
+  "Criar novo projeto aqui usa a base limpa ({base}), sem misturar arquivos de \"{project}\".": {
+    "en_US": "Creating a new project here uses the clean {base} base, without mixing files from \"{project}\".",
+    "es_ES": "Crear un nuevo proyecto aquí usa la base limpia ({base}), sin mezclar archivos de \"{project}\".",
+    "fr_FR": "Créer un nouveau projet ici utilise la base propre ({base}), sans mélanger les fichiers de « {project} »."
+  },
+  "UI Padrão": {
+    "en_US": "Standard UI",
+    "es_ES": "UI Estándar",
+    "fr_FR": "UI Standard"
   }
 }

@@ -1,11 +1,14 @@
 // Ponte tipada do Estúdio de Temas (`src/gf_ui_editor/web_api/theme_studio.py`).
 import { call } from '../bridge'
 
-export type ThemeBase = 'modern' | 'official'
+export type ThemeBase = 'modern' | 'official' | 'current'
 export type ThemeMode = 'dark' | 'light'
 export type ThemeFinish = 'flat' | 'neumorphic' | 'tactile_3d'
 export type ThemeHpMode = 'default' | 'harmonize' | 'custom'
-export type ThemeBaseSource = 'official_cache' | 'project_backup' | 'project' | 'cached_violet' | null
+export type ThemeBaseSource = 'official_cache' | 'project_backup' | 'project' | 'cached_violet' | 'project_current' | null
+
+export type ThemeMaskRect = [number, number, number, number]
+export type ThemeMasksMap = Record<string, ThemeMaskRect[]>
 
 export interface ThemeSimple {
   name: string
@@ -19,6 +22,8 @@ export interface ThemeSimple {
   hp_color: string
   mp_color: string
   xml_font_sync: boolean
+  brightness?: number
+  protected_masks?: ThemeMasksMap
   bevel_highlight_strength?: number
   bevel_shadow_strength?: number
   tactile_highlight_strength?: number
@@ -34,6 +39,7 @@ export interface ThemeRecipe {
   effects?: Record<string, unknown>
   xml_font_sync?: Record<string, unknown>
   source_profile?: Record<string, unknown>
+  protected_masks?: ThemeMasksMap
 }
 
 export interface ThemePreset {
@@ -56,11 +62,30 @@ export interface ThemeBaseStatus {
   source: ThemeBaseSource
   count: number
   needs: 'violet_launcher' | 'official_launcher' | null
+  has_xmls?: boolean
+}
+
+export interface SampledPalette {
+  mode: ThemeMode
+  surface: string
+  accent: string
+  trim: string
+  swatches: [string, string, string]
+  sampled_from: string
+}
+
+export interface SavedThemeRecipe {
+  simple: ThemeSimple
+  recipe: ThemeRecipe
 }
 
 export interface ThemeStudioState {
   has_project: boolean
   project_name: string | null
+  is_studio_project: boolean
+  saved_recipe: SavedThemeRecipe | null
+  missing_atlases: string[]
+  sampled_palette: SampledPalette | null
   presets: ThemePreset[]
   atlases: ThemeAtlasOption[]
   busy: boolean
@@ -68,6 +93,7 @@ export interface ThemeStudioState {
   bases: {
     modern: ThemeBaseStatus
     official: ThemeBaseStatus
+    current?: ThemeBaseStatus
   }
 }
 
@@ -77,6 +103,12 @@ export interface ThemeImportBaseResult {
   captured?: number
   error?: string
   state?: ThemeStudioState
+}
+
+export interface ThemeSampleResult {
+  sampled: SampledPalette
+  simple: ThemeSimple
+  recipe: ThemeRecipe
 }
 
 export interface ThemePreviewResult {
@@ -99,12 +131,16 @@ export interface ThemeProgressEvent {
 
 export interface ThemeDoneEvent {
   ok: boolean
+  action?: 'create' | 'full' | 'missing_only'
+  created_root?: string
+  created_name?: string
   dds_processed?: number
   xml_updated?: number
   xml_replacements?: number
   backup?: string
   elapsed_ms?: number
   has_backup?: boolean
+  is_studio_project?: boolean
   error?: string
 }
 
@@ -113,10 +149,15 @@ export const themeApi = {
   probeBase: (base: ThemeBase) => call<ThemeStudioState>('theme_studio_probe_base', base),
   importBaseFolder: () => call<ThemeImportBaseResult>('theme_studio_import_base_folder'),
   derive: (simple: ThemeSimple) => call<{ recipe: ThemeRecipe }>('theme_studio_derive', simple),
+  sampleCurrent: () => call<ThemeSampleResult>('theme_studio_sample_current'),
   preview: (recipe: ThemeRecipe, atlas: string | null, crop = true) =>
     call<ThemePreviewResult>('theme_studio_preview', recipe, atlas, crop),
-  apply: (recipe: ThemeRecipe, options?: { only_files?: string[]; skip_xml_fonts?: boolean }) =>
-    call<{ started: boolean; reason?: string }>('theme_studio_apply', recipe, options ?? {}),
+  createProject: (name: string, recipe: ThemeRecipe, simple: ThemeSimple, options?: { inherit_layout?: boolean }) =>
+    call<{ started: boolean; reason?: string }>('theme_studio_create_project', name, recipe, simple, options ?? {}),
+  apply: (
+    recipe: ThemeRecipe,
+    options?: { mode?: 'full' | 'missing_only'; simple?: ThemeSimple; only_files?: string[]; skip_xml_fonts?: boolean },
+  ) => call<{ started: boolean; reason?: string }>('theme_studio_apply', recipe, options ?? {}),
   restoreOriginals: () =>
     call<{ restored: number; has_backup: boolean }>('theme_studio_restore_originals'),
 }

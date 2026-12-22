@@ -299,6 +299,137 @@
 
 .gf-ts-stage.is-pannable { cursor: grab; }
 .gf-ts-stage.is-panning { cursor: grabbing; }
+.gf-ts-stage.is-masking { cursor: crosshair; }
+
+.gf-ts-canvas-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-float);
+  will-change: transform;
+}
+
+.gf-ts-canvas-box.is-fit {
+  max-width: calc(100% - 8px);
+  max-height: calc(100% - 8px);
+}
+
+.gf-ts-canvas-box:not(.is-fit) {
+  flex: none;
+}
+
+.gf-ts-canvas-box .gf-ts-img {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.gf-ts-canvas-box:not(.is-fit) .gf-ts-img {
+  flex: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+
+.gf-ts-canvas-box.is-fit .gf-ts-img {
+  max-width: 100%;
+  max-height: calc(100vh - 220px);
+  width: auto;
+  height: auto;
+}
+
+.gf-ts-mask-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gf-ts-mask-rect {
+  position: absolute;
+  border: 2px dashed #ef4444;
+  background: rgba(239, 68, 68, 0.14);
+  box-sizing: border-box;
+}
+
+.gf-ts-mask-draft {
+  position: absolute;
+  border: 2px dashed #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+  box-sizing: border-box;
+}
+
+.gf-ts-mask-del {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 700;
+  pointer-events: auto;
+  cursor: pointer;
+  transform-origin: top right;
+  transform: scale(calc(1 / var(--ts-scale, 1)));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.gf-ts-mask-del:hover {
+  background: #b91c1c;
+}
+
+.gf-ts-mask-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-input);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  transition: border-color 120ms, background-color 120ms, color 120ms;
+}
+
+.gf-ts-mask-btn:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-bright);
+}
+
+.gf-ts-mask-btn.is-active {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+.gf-ts-mask-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 
 .gf-ts-pane {
   position: relative;

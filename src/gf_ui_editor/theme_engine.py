@@ -87,6 +87,13 @@ DEFAULT_OFFICIAL_SOURCE_PROFILE: dict = {
     "neutral_sat_feather": 0.05,
 }
 
+DEFAULT_NEUTRAL_PRESERVE_PROFILE: dict = {
+    "alpha_threshold": 16,
+    "neutral_sat_max": 0.32,
+    "neutral_sat_feather": 0.10,
+    "min_neutral_pct": 25.0,
+}
+
 LIGHT_FONT_COLORS_DEFAULT = frozenset({
     16777215,  # #FFFFFF
     14212588,  # #ECDDD8
@@ -114,6 +121,7 @@ OUTLINE_SKIP_DARK_TEXT: dict[str, set[str]] = {
 }
 
 BACKUP_FOLDER = "_theme_backup"
+THEME_RECIPE_FILE = "theme-recipe.json"
 THEME_BASES_FOLDER = ".theme-bases"
 MODERN_BASE_SUBDIR = "ui-violet"
 DXT5_SIZE_THRESHOLD = 4 * 1024 * 1024  # 4 MiB: compacta atlases grandes para compatibilidade com o catálogo.
@@ -420,6 +428,29 @@ def read_dds_any(path: Path) -> tuple[bytes, np.ndarray] | None:
     return make_bgra32_dds_header(w, h), rgba
 
 
+def _bleed_transparent_blocks_for_dxt5(rgba: np.ndarray) -> np.ndarray:
+    """Preenche o RGB de pixels transparentes (alpha=0) em blocos 4x4 mistos com a média opaca do bloco.
+
+    Evita que o compressor DXT5 escolha endpoints com base em (255,255,255,a=0) e gere halos cinzas
+    em cantos arredondados de janelas. O canal alpha permanece 100% intacto.
+    """
+    h, w = rgba.shape[:2]
+    blocks = rgba.reshape(h // 4, 4, w // 4, 4, 4).transpose(0, 2, 1, 3, 4).reshape(h // 4, w // 4, 16, 4)
+    op = blocks[:, :, :, 3] > 0
+    cnt = op.sum(axis=-1)
+    mixed = (cnt > 0) & (cnt < 16)
+    if not np.any(mixed):
+        return rgba
+    out = blocks.copy()
+    m_rgb = out[mixed, :, :3].astype(np.float32)
+    m_op = op[mixed]
+    mean_rgb = np.round((m_rgb * m_op[:, :, None]).sum(axis=1) / cnt[mixed, None]).astype(np.uint8)
+    m_out = out[mixed]
+    m_out[:, :, :3] = np.where(m_op[:, :, None], m_out[:, :, :3], mean_rgb[:, None, :])
+    out[mixed] = m_out
+    return out.reshape(h // 4, w // 4, 4, 4, 4).transpose(0, 2, 1, 3, 4).reshape(h, w, 4)
+
+
 def write_dds_bgra(path: Path, header: bytes, rgba: np.ndarray, *, compress_large: bool = True) -> None:
     h, w = rgba.shape[:2]
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -427,7 +458,7 @@ def write_dds_bgra(path: Path, header: bytes, rgba: np.ndarray, *, compress_larg
     if compress_large and raw_size >= DXT5_SIZE_THRESHOLD and w % 4 == 0 and h % 4 == 0:
         try:
             buf = io.BytesIO()
-            Image.fromarray(rgba, mode="RGBA").save(buf, format="DDS", pixel_format="DXT5")
+            Image.fromarray(_bleed_transparent_blocks_for_dxt5(rgba), mode="RGBA").save(buf, format="DDS", pixel_format="DXT5")
             data = buf.getvalue()
             if data[:4] == b"DDS ":
                 path.write_bytes(data)
@@ -480,6 +511,8 @@ def build_xml_uv_map(ui_dir: Path) -> dict[str, DdsUvSemantics]:
     if not ui_dir.is_dir():
         return uv_map
     for xp in sorted(ui_dir.glob("*.xml")):
+        if xp.stem.lower().endswith(("_bac", "_bak", "_old", "_backup")):
+            continue
         try:
             raw = xp.read_bytes()
         except OSError:
@@ -507,8 +540,24 @@ def build_xml_uv_map(ui_dir: Path) -> dict[str, DdsUvSemantics]:
                 nr = _uv_rect(nor, "NorUV")
                 if nr:
                     sem.nor_rects.add(nr)
-                    if elem.find("ProgressNode") is not None:
-                        sem.progress_rects.add(nr)
+                    pn = elem.find("ProgressNode")
+                    if pn is not None:
+                        added_offset = False
+                        off_uv = pn.find("OffSetUV")
+                        if off_uv is not None:
+                            for child in off_uv:
+                                if "x" in child.attrib and "y" in child.attrib:
+                                    try:
+                                        dx = int(float(child.attrib["x"]))
+                                        dy = int(float(child.attrib["y"]))
+                                    except ValueError:
+                                        continue
+                                    px, py = nr[0] + dx, nr[1] + dy
+                                    if px >= 0 and py >= 0:
+                                        sem.progress_rects.add((px, py, nr[2], nr[3]))
+                                        added_offset = True
+                        if not added_offset:
+                            sem.progress_rects.add(nr)
 
             btn = elem.find("ButtonNode")
             if btn is not None:
@@ -641,7 +690,8 @@ def sync_xml_font_colors(ui_dir: Path, xml_backup_dir: Path, theme: dict) -> tup
                 def _lin(ch: float) -> float:
                     return ch / 12.92 if ch <= 0.04045 else ((ch + 0.055) / 1.055) ** 2.4
 
-                if 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b) <= max_luma:
+                luma = 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b)
+                if (luma <= max_luma and max(r, g, b) <= 0.55) or luma <= 0.08:
                     new_tag = tag[:fc_m.start(2)] + dark_bg_ink_colorref + tag[fc_m.end(2):]
                     events.append((m.start(), m.end(), new_tag))
                     changed_here += 1
@@ -817,7 +867,39 @@ def _detect_photo_regions(
     return photo_mask
 
 
-def apply_theme_official_ornate(rgba: np.ndarray, theme: dict) -> tuple[np.ndarray, dict[str, int]]:
+def _manual_mask(shape: tuple[int, int], recipe: dict, atlas_key: str | None) -> np.ndarray | None:
+    """Constrói máscara booleana a partir de `recipe['protected_masks'][atlas_key]` (retângulos [x, y, w, h])."""
+    if not atlas_key:
+        return None
+    raw_map = recipe.get("protected_masks")
+    if not isinstance(raw_map, dict):
+        return None
+    rects = raw_map.get(atlas_key.lower())
+    if not rects:
+        return None
+    h, w = shape
+    mask = np.zeros((h, w), dtype=bool)
+    any_set = False
+    for item in rects:
+        if not isinstance(item, (list, tuple)) or len(item) != 4:
+            continue
+        try:
+            rx, ry, rw, rh = int(round(item[0])), int(round(item[1])), int(round(item[2])), int(round(item[3]))
+        except (TypeError, ValueError):
+            continue
+        if rw <= 0 or rh <= 0:
+            continue
+        x0, y0 = max(0, rx), max(0, ry)
+        x1, y1 = min(w, rx + rw), min(h, ry + rh)
+        if x1 > x0 and y1 > y0:
+            mask[y0:y1, x0:x1] = True
+            any_set = True
+    return mask if any_set else None
+
+
+def apply_theme_official_ornate(
+    rgba: np.ndarray, theme: dict, *, extra_protected: np.ndarray | None = None,
+) -> tuple[np.ndarray, dict[str, int]]:
     prof = theme.get("source_profile", DEFAULT_OFFICIAL_SOURCE_PROFILE)
     pal = theme["palette"]
     fx = theme.get("effects", {})
@@ -840,6 +922,8 @@ def apply_theme_official_ornate(rgba: np.ndarray, theme: dict) -> tuple[np.ndarr
 
     auto_bar_mask = _detect_multihue_horizontal_bars(opaque, hue_deg, sat, val)
     w_theme[auto_bar_mask] = 0.0
+    if extra_protected is not None:
+        w_theme[extra_protected] = 0.0
 
     if fx.get("protect_colorful_icons", True):
         hi_sat_thr = float(fx.get("icon_hi_sat_threshold", 0.48))
@@ -855,6 +939,65 @@ def apply_theme_official_ornate(rgba: np.ndarray, theme: dict) -> tuple[np.ndarr
     out[:, :, 3] = alpha
     return out, {
         "ornate_themed_px": int((w_theme >= 0.5).sum()),
+        "feathered_px": int(((w_theme > 0.05) & (w_theme < 0.5)).sum()),
+        "protected_bars": int(auto_bar_mask.sum()),
+    }
+
+
+def apply_theme_neutral_preserve(
+    rgba: np.ndarray, theme: dict, *, extra_protected: np.ndarray | None = None,
+) -> tuple[np.ndarray, dict[str, int]]:
+    """Remapeia a luminância OKLab de UIs customizadas neutras/escuras preservando 100% da geometria."""
+    prof = theme.get("source_profile", DEFAULT_NEUTRAL_PRESERVE_PROFILE)
+    pal = theme["palette"]
+    fx = theme.get("effects", {})
+
+    rgb_u8 = rgba[:, :, :3]
+    rgb = rgb_u8.astype(np.float32)
+    alpha = rgba[:, :, 3]
+    opaque = alpha >= int(prof.get("alpha_threshold", 16))
+
+    hue_deg, sat, val = rgb_to_hsv_np(rgb_u8)
+    L = rgb_to_oklab(rgb)[:, :, 0]
+
+    s_max = float(prof.get("neutral_sat_max", 0.32))
+    s_fth = float(prof.get("neutral_sat_feather", 0.10))
+    w_theme = np.where(opaque, np.clip((s_max + s_fth - sat) / max(0.02, s_fth), 0.0, 1.0), 0.0)
+    # Protege contornos pretos puros e glifos brancos puros.
+    w_theme[val <= 14.0] = 0.0
+    w_theme[(sat <= 0.02) & (val >= 248.0)] = 0.0
+
+    # Protege barras multi-matiz e ícones coloridos.
+    auto_bar_mask = _detect_multihue_horizontal_bars(opaque, hue_deg, sat, val)
+    w_theme[auto_bar_mask] = 0.0
+    if extra_protected is not None:
+        w_theme[extra_protected] = 0.0
+    if fx.get("protect_colorful_icons", True):
+        hi_sat_thr = float(fx.get("icon_hi_sat_threshold", 0.48))
+        dens_cut = float(fx.get("icon_density_cutoff", 0.20))
+        icon_dens = _box_mean_2d((opaque & (sat >= hi_sat_thr)).astype(np.float32), size=9)
+        w_theme *= np.clip((dens_cut - icon_dens) / max(0.05, dens_cut * 0.5), 0.0, 1.0)
+
+    # Normaliza L com base nos pixels neutros do próprio atlas para aproveitar toda a curva
+    # mesmo em UIs muito escuras (ex.: Harlem Dark onde L fica em ~0.19..0.42).
+    sample_mask = opaque & (w_theme >= 0.5)
+    if int(sample_mask.sum()) >= 32:
+        l_vals = L[sample_mask]
+        l_lo = float(np.percentile(l_vals, 2))
+        l_hi = float(np.percentile(l_vals, 98))
+        span = max(0.18, l_hi - l_lo)
+        l_norm = np.clip((L - l_lo) / span, 0.0, 1.0)
+    else:
+        l_norm = np.clip(L, 0.0, 1.0)
+
+    target_rgb = sample_gradient_oklab(pal["oklab_tone_curve"], l_norm)
+    out_rgb = rgb * (1.0 - w_theme[..., None]) + target_rgb * w_theme[..., None]
+
+    out = rgba.copy()
+    out[:, :, :3] = np.clip(np.round(out_rgb), 0, 255).astype(np.uint8)
+    out[:, :, 3] = alpha
+    return out, {
+        "neutral_themed_px": int((w_theme >= 0.5).sum()),
         "feathered_px": int(((w_theme > 0.05) & (w_theme < 0.5)).sum()),
         "protected_bars": int(auto_bar_mask.sum()),
     }
@@ -998,7 +1141,11 @@ def _paint_button_rect(
 
 
 def apply_theme(
-    rgba: np.ndarray, theme: dict, semantics: DdsUvSemantics | None = None,
+    rgba: np.ndarray,
+    theme: dict,
+    semantics: DdsUvSemantics | None = None,
+    *,
+    extra_protected: np.ndarray | None = None,
 ) -> tuple[np.ndarray, dict[str, int]]:
     prof = theme.get("source_profile", DEFAULT_MODERN_SOURCE_PROFILE)
     pal = theme["palette"]
@@ -1032,6 +1179,12 @@ def apply_theme(
             sub_v = val[y0:y1, x0:x1][sub_op]
             sub_h = hue_deg[y0:y1, x0:x1][sub_op]
             sub_s = sat[y0:y1, x0:x1][sub_op]
+            sub_int = sub_op & ~is_outline[y0:y1, x0:x1]
+            if np.any(sub_int):
+                int_h = hue_deg[y0:y1, x0:x1][sub_int]
+                int_s = sat[y0:y1, x0:x1][sub_int]
+                if float(((int_h >= 245.0) & (int_h <= hmax) & (int_s >= smin)).mean()) >= 0.90:
+                    continue
             if float(((sub_h >= hmin) & (sub_h <= hmax) & (sub_s >= smin)).mean()) >= 0.90 and float(sub_v.std()) < 3.0:
                 continue
             xml_prog_mask[y0:y1, x0:x1] = True
@@ -1043,6 +1196,8 @@ def apply_theme(
         else np.zeros((h, w), dtype=bool)
     )
     protected_bar_mask = xml_prog_mask | auto_bar_mask | photo_mask
+    if extra_protected is not None:
+        protected_bar_mask = protected_bar_mask | extra_protected
     is_violet = opaque & ~protected_bar_mask & (hue_deg >= hmin) & (hue_deg <= hmax) & (sat >= smin)
 
     v_up = np.zeros_like(val)
@@ -1359,7 +1514,8 @@ def _make_bar_stops(mid_hex: str) -> list:
 def derive_theme_from_simple(simple: dict) -> dict:
     """Gera uma receita completa de tema a partir de poucos controles visuais."""
     name = str(simple.get("name") or "Tema personalizado").strip()
-    base = "official" if simple.get("base") == "official" else "modern"
+    raw_base = simple.get("base")
+    base = raw_base if raw_base in ("official", "current") else "modern"
     mode = "light" if simple.get("mode") == "light" else "dark"
     is_light = mode == "light"
     finish = str(simple.get("finish") or "neumorphic")
@@ -1392,17 +1548,20 @@ def derive_theme_from_simple(simple: dict) -> dict:
     var_strength = float(simple.get("surface_variation_strength", 0.25 if is_light else 0.30))
     tactile_hi = float(simple.get("tactile_highlight_strength", 0.42))
     tactile_lip = float(simple.get("tactile_lip_strength", 0.85))
+    brightness = float(np.clip(simple.get("brightness", 0.0), -0.25, 0.25))
+    raw_masks = simple.get("protected_masks")
+    protected_masks = raw_masks if isinstance(raw_masks, dict) and raw_masks else None
 
     if base == "official":
         if is_light:
             tone_curve = [
-                [0.00, _oklab_mix("#1F2329", accent, 0.14)],
-                [0.24, _oklab_shift(surface, -0.22, 1.0)],
-                [0.45, _oklab_shift(surface, -0.10, 1.0)],
-                [0.64, _oklab_shift(surface, -0.02, 1.0)],
-                [0.78, trim or _oklab_mix(surface, accent, 0.32)],
-                [0.90, _oklab_shift(accent, +0.10, 0.90)],
-                [1.00, _oklab_shift(surface, +0.08, 0.5)],
+                [0.00, _oklab_shift(_oklab_mix("#1F2329", accent, 0.14), brightness)],
+                [0.24, _oklab_shift(surface, -0.22 + brightness, 1.0)],
+                [0.45, _oklab_shift(surface, -0.10 + brightness, 1.0)],
+                [0.64, _oklab_shift(surface, -0.02 + brightness, 1.0)],
+                [0.78, _oklab_shift(trim or _oklab_mix(surface, accent, 0.32), brightness)],
+                [0.90, _oklab_shift(accent, +0.10 + brightness, 0.90)],
+                [1.00, _oklab_shift(surface, +0.08 + brightness, 0.5)],
             ]
             xml_cfg = {
                 "enabled": xml_sync_enabled,
@@ -1413,17 +1572,17 @@ def derive_theme_from_simple(simple: dict) -> dict:
         else:
             gold_or_accent = trim or accent
             tone_curve = [
-                [0.00, _oklab_shift(surface, -0.12, 0.9)],
-                [0.22, _oklab_shift(surface, -0.06, 0.95)],
-                [0.38, _oklab_shift(surface, -0.02, 1.0)],
-                [0.52, surface],
-                [0.62, _oklab_shift(surface, +0.04, 1.0)],
-                [0.70, _oklab_mix(surface, gold_or_accent, 0.18)],
-                [0.78, _oklab_shift(gold_or_accent, -0.18, 0.9)],
-                [0.86, gold_or_accent],
-                [0.93, _oklab_shift(gold_or_accent, +0.12, 0.85)],
-                [0.985, _oklab_shift(gold_or_accent, +0.24, 0.55)],
-                [1.00, _oklab_shift(gold_or_accent, +0.30, 0.30)],
+                [0.00, _oklab_shift(surface, -0.12 + brightness, 0.9)],
+                [0.22, _oklab_shift(surface, -0.06 + brightness, 0.95)],
+                [0.38, _oklab_shift(surface, -0.02 + brightness, 1.0)],
+                [0.52, _oklab_shift(surface, brightness, 1.0)],
+                [0.62, _oklab_shift(surface, +0.04 + brightness, 1.0)],
+                [0.70, _oklab_shift(_oklab_mix(surface, gold_or_accent, 0.18), brightness)],
+                [0.78, _oklab_shift(gold_or_accent, -0.18 + brightness, 0.9)],
+                [0.86, _oklab_shift(gold_or_accent, brightness, 1.0)],
+                [0.93, _oklab_shift(gold_or_accent, +0.12 + brightness, 0.85)],
+                [0.985, _oklab_shift(gold_or_accent, +0.24 + brightness, 0.55)],
+                [1.00, _oklab_shift(gold_or_accent, +0.30 + brightness, 0.30)],
             ]
             xml_cfg = {
                 "enabled": xml_sync_enabled,
@@ -1431,7 +1590,7 @@ def derive_theme_from_simple(simple: dict) -> dict:
                 "dark_bg_ink_hex": _oklab_shift(gold_or_accent, +0.28, 0.25),
                 "max_luma": 0.35,
             }
-        return {
+        result_official = {
             "name": name,
             "base_type": "official_ornate",
             "mode": mode,
@@ -1448,6 +1607,64 @@ def derive_theme_from_simple(simple: dict) -> dict:
             },
             "xml_font_sync": xml_cfg,
         }
+        if protected_masks:
+            result_official["protected_masks"] = protected_masks
+        return result_official
+
+    if base == "current":
+        if is_light:
+            border_col = trim or _oklab_mix(surface, accent, 0.28)
+            tone_curve = [
+                [0.00, _oklab_shift(surface, -0.20 + brightness, 1.05)],
+                [0.22, _oklab_shift(surface, -0.10 + brightness, 1.02)],
+                [0.48, _oklab_shift(surface, -0.02 + brightness, 1.00)],
+                [0.72, _oklab_shift(surface, brightness, 1.00)],
+                [0.86, _oklab_shift(border_col, brightness, 1.00)],
+                [0.95, _oklab_shift(accent, +0.06 + brightness, 0.90)],
+                [1.00, _oklab_shift(accent, +0.18 + brightness, 0.80)],
+            ]
+            xml_cfg = {
+                "enabled": xml_sync_enabled,
+                "strategy": "outline_white",
+                "light_bg_ink_hex": _oklab_mix("#1C1D22", accent, 0.20),
+                "skip_top_max": 24,
+            }
+        else:
+            # Piso escuro levantado para manter legibilidade dos slots e linhas zebradas (ex.: Harlem Dark).
+            tone_curve = [
+                [0.00, _oklab_shift(surface, -0.045 + brightness, 0.95)],
+                [0.25, _oklab_shift(surface, +0.00 + brightness, 1.00)],
+                [0.55, _oklab_shift(surface, +0.055 + brightness, 1.02)],
+                [0.76, _oklab_shift(_oklab_mix(surface, accent, 0.35), +0.03 + brightness, 1.00)],
+                [0.90, _oklab_shift(trim or accent, +0.04 + brightness, 0.95)],
+                [1.00, _oklab_shift(accent, +0.16 + brightness, 0.85)],
+            ]
+            xml_cfg = {
+                "enabled": False,
+                "strategy": "light_ink",
+                "dark_bg_ink_hex": "#F0E8D5",
+                "max_luma": 0.35,
+            }
+        result_current = {
+            "name": name,
+            "base_type": "neutral_preserve",
+            "mode": mode,
+            "source_profile": dict(DEFAULT_NEUTRAL_PRESERVE_PROFILE),
+            "palette": {
+                "oklab_tone_curve": tone_curve,
+                "hp_gradient_stops": hp_stops,
+                "mp_gradient_stops": mp_stops,
+            },
+            "effects": {
+                "protect_colorful_icons": True,
+                "icon_hi_sat_threshold": 0.48,
+                "icon_density_cutoff": 0.20,
+            },
+            "xml_font_sync": xml_cfg,
+        }
+        if protected_masks:
+            result_current["protected_masks"] = protected_masks
+        return result_current
 
     # Base moderna (ui_violet)
     if is_light:
@@ -1516,14 +1733,14 @@ def derive_theme_from_simple(simple: dict) -> dict:
             [1.0, _oklab_shift(accent, -0.08, 1.0)],
         ]
         xml_cfg = {
-            "enabled": False,
-            "strategy": "dark_ink",
-            "light_bg_ink_hex": "#1A1A20",
-            "skip_top_max": 24,
+            "enabled": xml_sync_enabled,
+            "strategy": "light_ink",
+            "dark_bg_ink_hex": _oklab_mix("#E8EDF5", accent, 0.08),
+            "max_luma": 0.35,
         }
         recolor_outline = bool(trim)
 
-    return {
+    result_modern = {
         "name": name,
         "base_type": "ui_violet",
         "mode": mode,
@@ -1563,6 +1780,9 @@ def derive_theme_from_simple(simple: dict) -> dict:
         },
         "xml_font_sync": xml_cfg,
     }
+    if protected_masks:
+        result_modern["protected_masks"] = protected_masks
+    return result_modern
 
 
 def _preset_entry(
@@ -1758,17 +1978,31 @@ def _dds_color_stats(path: Path) -> tuple[float, float] | None:
     return v_pct, b_pct
 
 
+_dds_kind_cache: dict[str, tuple[int, int, str]] = {}
+
+
 def detect_dds_kind(path: Path) -> str:
     """Classifica um DDS como 'modern' (UI Violet), 'official' (UI Padrão bege) ou 'other'."""
+    try:
+        st = os.stat(path)
+        key = str(path)
+        cached = _dds_kind_cache.get(key)
+        if cached is not None and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+            return cached[2]
+    except OSError:
+        return "other"
     stats = _dds_color_stats(path)
     if stats is None:
         return "other"
     v_pct, b_pct = stats
-    if v_pct >= 8.0:
-        return "modern"
-    if b_pct >= 30.0:
-        return "official"
-    return "other"
+    if v_pct >= 25.0 or (v_pct >= 18.0 and v_pct > b_pct):
+        kind = "modern"
+    elif b_pct >= 30.0:
+        kind = "official"
+    else:
+        kind = "other"
+    _dds_kind_cache[key] = (st.st_mtime_ns, st.st_size, kind)
+    return kind
 
 
 def _detect_dir_kind(source_dir: Path) -> str:
@@ -1788,6 +2022,10 @@ def _detect_dir_kind(source_dir: Path) -> str:
     return "other"
 
 
+def _dir_has_xmls(folder: Path) -> bool:
+    return folder.is_dir() and any(folder.glob("*.xml"))
+
+
 def _candidate_dds_dir(folder: Path) -> Path | None:
     for sub in (folder / BACKUP_FOLDER / "dds_originals", folder / "ui", folder):
         if sub.is_dir() and any(sub.glob("*.dds")):
@@ -1796,21 +2034,36 @@ def _candidate_dds_dir(folder: Path) -> Path | None:
 
 
 def capture_modern_base_from_dir(source_dir: Path, target_dir: Path | None = None) -> int:
-    """Copia uma base limpa da UI Violet para `.theme-bases/ui-violet/`."""
+    """Copia uma base limpa e completa da UI Violet (DDSs + XMLs) para `.theme-bases/ui-violet/`."""
     dds_dir = _candidate_dds_dir(source_dir)
     if dds_dir is None or _detect_dir_kind(dds_dir) != "modern":
         return 0
     dest = target_dir or modern_base_dir()
     dest.mkdir(parents=True, exist_ok=True)
-    copied = 0
+
+    # Copia XMLs e arquivos de apoio da UI Violet para evitar misturar com outra UI.
+    xml_dir = next((sub for sub in (source_dir / "ui", source_dir, dds_dir) if _dir_has_xmls(sub)), None)
+    if xml_dir is not None:
+        for src in sorted(xml_dir.iterdir()):
+            if src.is_file() and not src.name.startswith(".") and src.suffix.lower() in (".xml", ".tga", ".ini", ".png"):
+                shutil.copy2(src, dest / src.name)
+    xml_bak = source_dir / BACKUP_FOLDER / "xml_originals"
+    if _dir_has_xmls(xml_bak):
+        for src in sorted(xml_bak.glob("*.xml")):
+            if src.is_file() and not src.name.startswith("."):
+                shutil.copy2(src, dest / src.name)
+
+    # Copia todos os DDS da pasta (suporte + recoloráveis), mas retorna só a contagem de modernos.
+    modern_count = 0
     for src in sorted(dds_dir.glob("*.dds")):
-        low = src.name.lower()
-        if low in SKIP_DDS_DEFAULT or low.startswith("mapworld"):
+        if src.name.startswith("."):
             continue
-        if low == "main.dds" or detect_dds_kind(src) == "modern":
-            shutil.copy2(src, dest / src.name)
-            copied += 1
-    return copied
+        shutil.copy2(src, dest / src.name)
+        low = src.name.lower()
+        if low not in SKIP_DDS_DEFAULT and not low.startswith("mapworld"):
+            if low == "main.dds" or detect_dds_kind(src) == "modern":
+                modern_count += 1
+    return modern_count
 
 
 def probe_modern_base_from_game(game_dir: Path | None) -> int:
@@ -1839,52 +2092,209 @@ def _official_cached_dds_map(game_dir: Path | None) -> dict[str, Path]:
     return result
 
 
-def resolve_base_sources(project: project_module.Project, base: str) -> dict:
-    """Resolve de onde vêm as texturas limpas para a base escolhida ('modern' | 'official')."""
-    base_key = "official" if base == "official" else "modern"
+def _filter_modern_files(folder: Path) -> dict[str, Path]:
+    return {
+        p.name.lower(): p for p in folder.glob("*.dds")
+        if p.name.lower() not in SKIP_DDS_DEFAULT
+        and not p.name.lower().startswith("mapworld")
+        and (p.name.lower() == "main.dds" or detect_dds_kind(p) == "modern")
+    }
+
+
+def resolve_base_sources_for_env(
+    game_dir: Path | None, base: str, project: project_module.Project | None = None,
+) -> dict:
+    """Resolve de onde vêm as texturas limpas para a base escolhida ('modern' | 'official' | 'current')."""
+    base_key = base if base in ("official", "current") else "modern"
+    eff_game_dir = (project.game_dir if project is not None and project.game_dir is not None else None) or game_dir
+
+    if base_key == "current":
+        if project is None:
+            return {"ready": False, "source": None, "count": 0, "files": {}, "needs": "project", "has_xmls": False}
+        proj_bak = backup_root_for(project) / "dds_originals"
+        src_dir = proj_bak if (proj_bak.is_dir() and any(proj_bak.glob("*.dds"))) else project.ui_dir
+        files = {
+            p.name.lower(): p for p in src_dir.glob("*.dds")
+            if p.name.lower() not in SKIP_DDS_DEFAULT and not p.name.lower().startswith("mapworld")
+        }
+        if not files:
+            return {"ready": False, "source": None, "count": 0, "files": {}, "needs": "project", "has_xmls": False}
+        return {"ready": True, "source": "project_current", "count": len(files), "files": files, "needs": None, "has_xmls": _dir_has_xmls(project.ui_dir)}
+
     if base_key == "official":
-        cached = _official_cached_dds_map(project.game_dir)
+        cached = _official_cached_dds_map(eff_game_dir)
         if len(cached) >= 10 or "uiobj02.dds" in cached:
-            return {"ready": True, "source": "official_cache", "count": len(cached), "files": cached, "needs": None}
-        if project.game_dir is not None and (project.game_dir / "UI").is_dir():
-            if _detect_dir_kind(project.game_dir / "UI") == "official":
-                game_updates.snapshot_official_ui(project.game_dir)
-                cached = _official_cached_dds_map(project.game_dir)
+            return {"ready": True, "source": "official_cache", "count": len(cached), "files": cached, "needs": None, "has_xmls": True}
+        if eff_game_dir is not None and (eff_game_dir / "UI").is_dir():
+            if _detect_dir_kind(eff_game_dir / "UI") == "official":
+                game_updates.snapshot_official_ui(eff_game_dir)
+                cached = _official_cached_dds_map(eff_game_dir)
                 if len(cached) >= 10 or "uiobj02.dds" in cached:
-                    return {"ready": True, "source": "official_cache", "count": len(cached), "files": cached, "needs": None}
-        if _detect_dir_kind(project.ui_dir) == "official":
+                    return {"ready": True, "source": "official_cache", "count": len(cached), "files": cached, "needs": None, "has_xmls": True}
+        if project is not None and _detect_dir_kind(project.ui_dir) == "official":
             files = {
                 p.name.lower(): p for p in project.ui_dir.glob("*.dds")
                 if p.name.lower() not in SKIP_DDS_DEFAULT and not p.name.lower().startswith("mapworld")
             }
-            return {"ready": True, "source": "project", "count": len(files), "files": files, "needs": None}
-        return {"ready": False, "source": None, "count": 0, "files": {}, "needs": "official_launcher"}
+            return {"ready": True, "source": "project", "count": len(files), "files": files, "needs": None, "has_xmls": True}
+        return {"ready": False, "source": None, "count": 0, "files": {}, "needs": "official_launcher", "has_xmls": False}
 
     # Base moderna (UI Violet)
-    proj_bak = backup_root_for(project) / "dds_originals"
-    if _detect_dir_kind(proj_bak) == "modern":
-        files = {
-            p.name.lower(): p for p in proj_bak.glob("*.dds")
-            if p.name.lower() not in SKIP_DDS_DEFAULT and not p.name.lower().startswith("mapworld")
-        }
-        return {"ready": True, "source": "project_backup", "count": len(files), "files": files, "needs": None}
+    if project is not None:
+        proj_bak = backup_root_for(project) / "dds_originals"
+        if _detect_dir_kind(proj_bak) == "modern":
+            files = _filter_modern_files(proj_bak)
+            return {"ready": True, "source": "project_backup", "count": len(files), "files": files, "needs": None, "has_xmls": _dir_has_xmls(project.ui_dir)}
 
-    if _detect_dir_kind(project.ui_dir) == "modern":
-        files = {
-            p.name.lower(): p for p in project.ui_dir.glob("*.dds")
-            if p.name.lower() not in SKIP_DDS_DEFAULT and not p.name.lower().startswith("mapworld")
-        }
-        return {"ready": True, "source": "project", "count": len(files), "files": files, "needs": None}
+        if _detect_dir_kind(project.ui_dir) == "modern":
+            files = _filter_modern_files(project.ui_dir)
+            return {"ready": True, "source": "project", "count": len(files), "files": files, "needs": None, "has_xmls": _dir_has_xmls(project.ui_dir)}
 
     cached_dir = modern_base_dir()
     if _detect_dir_kind(cached_dir) == "modern":
-        files = {
-            p.name.lower(): p for p in cached_dir.glob("*.dds")
-            if p.name.lower() not in SKIP_DDS_DEFAULT and not p.name.lower().startswith("mapworld")
-        }
-        return {"ready": True, "source": "cached_violet", "count": len(files), "files": files, "needs": None}
+        files = _filter_modern_files(cached_dir)
+        return {"ready": True, "source": "cached_violet", "count": len(files), "files": files, "needs": None, "has_xmls": _dir_has_xmls(cached_dir)}
 
-    return {"ready": False, "source": None, "count": 0, "files": {}, "needs": "violet_launcher"}
+    return {"ready": False, "source": None, "count": 0, "files": {}, "needs": "violet_launcher", "has_xmls": False}
+
+
+def resolve_base_sources(project: project_module.Project, base: str) -> dict:
+    return resolve_base_sources_for_env(project.game_dir, base, project=project)
+
+
+def project_recipe_path(project: project_module.Project) -> Path:
+    return project.root / THEME_RECIPE_FILE
+
+
+def load_project_recipe(project: project_module.Project) -> dict | None:
+    path = project_recipe_path(project)
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("recipe"), dict) and isinstance(data.get("simple"), dict):
+            return data
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def save_project_recipe(project: project_module.Project, simple: dict | None, recipe: dict) -> Path:
+    path = project_recipe_path(project)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "schema": 1,
+        "simple": simple or {},
+        "recipe": recipe,
+    }
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def sample_palette_from_ui(ui_dir: Path) -> dict | None:
+    """Amostra as cores estruturais dominantes de uma UI customizada (para adaptar telas faltantes)."""
+    if not ui_dir.is_dir():
+        return None
+    by_low = {p.name.lower(): p for p in ui_dir.glob("*.dds")}
+    source = next((by_low[n] for n in ("uiobj02.dds", "uiobj01.dds", "uiobj03.dds") if n in by_low), None)
+    if source is None:
+        return None
+    decoded = read_dds_any(source)
+    if decoded is None:
+        return None
+    _hdr, rgba = decoded
+    h, w = rgba.shape[:2]
+    step = max(1, max(h, w) // 512)
+    sample = rgba[::step, ::step]
+    rgb = sample[:, :, :3]
+    alpha = sample[:, :, 3]
+    cmax = rgb.max(axis=-1)
+    keep = (alpha >= 200) & (cmax > 18)
+    pixels = rgb[keep]
+    if len(pixels) < 50:
+        return None
+
+    q = (
+        ((pixels[:, 0] >> 4).astype(np.uint32) << 8)
+        | ((pixels[:, 1] >> 4).astype(np.uint32) << 4)
+        | (pixels[:, 2] >> 4).astype(np.uint32)
+    )
+    vals, cnts = np.unique(q, return_counts=True)
+    order = np.argsort(-cnts)[:20]
+
+    clusters: list[dict] = []
+    total_px = float(len(pixels))
+    for idx in order:
+        v = int(vals[idx])
+        m = q == v
+        med = np.median(pixels[m], axis=0).astype(np.float32)
+        lab = rgb_to_oklab(med)
+        weight = float(cnts[idx]) / total_px
+        merged = False
+        for cl in clusters:
+            dist = float(np.linalg.norm(lab - cl["lab"]))
+            if dist < 0.045:
+                cl["weight"] += weight
+                merged = True
+                break
+        if not merged:
+            chroma = float(np.hypot(lab[1], lab[2]))
+            clusters.append({
+                "hex": rgb_to_hex(med),
+                "lab": lab,
+                "l": float(lab[0]),
+                "chroma": chroma,
+                "weight": weight,
+            })
+
+    if not clusters:
+        return None
+    clusters.sort(key=lambda c: -c["weight"])
+    surface_cl = clusters[0]
+    surface = surface_cl["hex"]
+    mode = "light" if surface_cl["l"] >= 0.62 else "dark"
+
+    # Destaque: prefere cor com maior croma ou contraste claro em relação à superfície.
+    candidates = [c for c in clusters[1:] if c["weight"] >= 0.008]
+    def _accent_score(c: dict) -> float:
+        l_diff = abs(c["l"] - surface_cl["l"])
+        return c["chroma"] * 3.0 + l_diff * 1.4 + min(c["weight"], 0.15) * 0.4
+
+    accent_cl = max(candidates, key=_accent_score) if candidates else surface_cl
+    accent = accent_cl["hex"]
+    trim_candidates = [
+        c for c in candidates
+        if c["hex"] != accent and abs(c["l"] - surface_cl["l"]) >= 0.05
+    ]
+    trim = trim_candidates[0]["hex"] if trim_candidates else ""
+
+    swatches = [surface, accent, trim or accent]
+    return {
+        "mode": mode,
+        "surface": surface,
+        "accent": accent,
+        "trim": trim,
+        "swatches": swatches,
+        "sampled_from": source.name,
+    }
+
+
+def find_missing_or_official_atlases(project: project_module.Project, base_files: dict[str, Path]) -> list[str]:
+    """Lista os .dds da base que faltam no projeto ou ainda são idênticos ao oficial bege."""
+    if not project.ui_dir.is_dir():
+        return sorted(base_files)
+    official = gamedata.official_ui_files(project.game_dir) if project.game_dir is not None else {}
+    existing = {p.name.lower(): p for p in project.ui_dir.glob("*.dds")}
+    result: list[str] = []
+    for key in sorted(base_files):
+        if key in SKIP_DDS_DEFAULT or key.startswith("mapworld"):
+            continue
+        cur = existing.get(key)
+        if cur is None:
+            result.append(key)
+        elif official and gamedata.is_official(cur, key, official):
+            result.append(key)
+    return result
 
 
 def list_preview_atlases(source: Path | dict[str, Path]) -> list[dict]:
@@ -1967,10 +2377,14 @@ def render_preview_png(
     else:
         out_w, out_h = full_w, full_h
 
-    if recipe.get("base_type") == "official_ornate":
-        after_rgba, _stats = apply_theme_official_ornate(rgba, recipe)
+    extra_prot = _manual_mask(rgba.shape[:2], recipe, key)
+    base_type = recipe.get("base_type")
+    if base_type == "official_ornate":
+        after_rgba, _stats = apply_theme_official_ornate(rgba, recipe, extra_protected=extra_prot)
+    elif base_type == "neutral_preserve":
+        after_rgba, _stats = apply_theme_neutral_preserve(rgba, recipe, extra_protected=extra_prot)
     else:
-        after_rgba, _stats = apply_theme(rgba, recipe, sem)
+        after_rgba, _stats = apply_theme(rgba, recipe, sem, extra_protected=extra_prot)
     return _encode_png(rgba, max_dim), _encode_png(after_rgba, max_dim), out_w, out_h
 
 
@@ -1988,9 +2402,11 @@ def apply_theme_to_project(
     project: project_module.Project,
     recipe: dict,
     *,
+    simple: dict | None = None,
     only_files: list[str] | None = None,
     source_map: dict[str, Path] | None = None,
     skip_xml_fonts: bool = False,
+    create_version_backup: bool = True,
     progress: Callable[[int, int, str], None] | None = None,
 ) -> ThemeApplyResult:
     started = time.perf_counter()
@@ -1999,7 +2415,7 @@ def apply_theme_to_project(
         raise FileNotFoundError(f"Pasta ui não encontrada: {ui_dir}")
 
     name = str(recipe.get("name") or "Personalizado")
-    backup_path = versions.save_version(project, f"antes do tema: {name}")
+    backup_path = versions.save_version(project, f"antes do tema: {name}") if create_version_backup else None
 
     backup_root = backup_root_for(project)
     dds_bak_dir = backup_root / "dds_originals"
@@ -2044,6 +2460,7 @@ def apply_theme_to_project(
             continue
         hd, sat, _ = rgb_to_hsv_np(rgba[:, :, :3])
 
+        extra_prot = _manual_mask(rgba.shape[:2], recipe, low)
         if base_type == "official_ornate":
             w_hmin = float(prof.get("warm_hue_min", 12.0))
             w_hmax = float(prof.get("warm_hue_max", 72.0))
@@ -2053,7 +2470,16 @@ def apply_theme_to_project(
             p_orig = dds_bak_dir / p_ui.name
             if not p_orig.exists() and p_ui.is_file():
                 shutil.copy2(p_ui, p_orig)
-            new_rgba, _stats = apply_theme_official_ornate(rgba, recipe)
+            new_rgba, _stats = apply_theme_official_ornate(rgba, recipe, extra_protected=extra_prot)
+        elif base_type == "neutral_preserve":
+            s_max = float(prof.get("neutral_sat_max", 0.32))
+            n_pct = float((op & (sat <= s_max)).sum()) * 100.0 / op_n
+            if n_pct < float(prof.get("min_neutral_pct", 25.0)):
+                continue
+            p_orig = dds_bak_dir / p_ui.name
+            if not p_orig.exists() and p_ui.is_file():
+                shutil.copy2(p_ui, p_orig)
+            new_rgba, _stats = apply_theme_neutral_preserve(rgba, recipe, extra_protected=extra_prot)
         else:
             hmin = float(prof.get("violet_hue_min_deg", 225))
             hmax = float(prof.get("violet_hue_max_deg", 315))
@@ -2064,7 +2490,7 @@ def apply_theme_to_project(
             p_orig = dds_bak_dir / p_ui.name
             if not p_orig.exists() and p_ui.is_file():
                 shutil.copy2(p_ui, p_orig)
-            new_rgba, _stats = apply_theme(rgba, recipe, uv_map.get(low))
+            new_rgba, _stats = apply_theme(rgba, recipe, uv_map.get(low), extra_protected=extra_prot)
 
         write_dds_bgra(p_ui, header, new_rgba, compress_large=True)
         processed.append(p_ui.name)
@@ -2074,15 +2500,137 @@ def apply_theme_to_project(
     if not skip_xml_fonts:
         xml_updated, xml_replacements = sync_xml_font_colors(ui_dir, xml_bak_dir, recipe)
 
+    # Só marca o projeto como gerenciado pelo Estúdio quando aplica o tema completo (nunca no modo cirúrgico).
+    if only_files is None:
+        save_project_recipe(project, simple, recipe)
+
     project.invalidate_changes()
     return ThemeApplyResult(
         dds_processed=len(processed),
         xml_updated=xml_updated,
         xml_replacements=xml_replacements,
-        backup=str(backup_path),
+        backup=str(backup_path) if backup_path is not None else None,
         elapsed_ms=int((time.perf_counter() - started) * 1000),
         files=processed,
     )
+
+
+def _copy_official_clean_ui(game_dir: Path, ui_dir: Path) -> int:
+    """Copia apenas arquivos oficiais verificados (cache `.official-ui` ou match exato) para o novo projeto."""
+    official = gamedata.official_ui_files(game_dir)
+    game_ui = game_dir / "UI"
+    game_by_low = (
+        {p.name.lower(): p for p in game_ui.iterdir() if p.is_file()}
+        if game_ui.is_dir()
+        else {}
+    )
+    copied = 0
+    for rel_low, (_size, crc) in official.items():
+        if "/" in rel_low:
+            continue
+        dest_name = game_by_low[rel_low].name if rel_low in game_by_low else rel_low
+        cached = game_updates.cached_version(crc)
+        if cached is not None and cached.is_file():
+            shutil.copy2(cached, ui_dir / dest_name)
+            copied += 1
+        elif rel_low in game_by_low and gamedata.is_official(game_by_low[rel_low], rel_low, official):
+            shutil.copy2(game_by_low[rel_low], ui_dir / dest_name)
+            copied += 1
+    return copied
+
+
+def create_project_from_theme(
+    name: str,
+    game_dir: Path | None,
+    recipe: dict,
+    simple: dict | None,
+    base_files: dict[str, Path],
+    *,
+    base_key: str | None = None,
+    template_project: project_module.Project | None = None,
+    projects_root: Path | None = None,
+    progress: Callable[[int, int, str], None] | None = None,
+) -> tuple[project_module.Project, ThemeApplyResult]:
+    """Cria um novo projeto em `PROJECTS_ROOT` já estilizado com a receita e `theme-recipe.json`."""
+    clean_name = name.strip()
+    if not clean_name:
+        raise ValueError("Informe um nome para o novo projeto.")
+    root_base = projects_root or project_module.PROJECTS_ROOT
+    dest_root = root_base / project_module.safe_name(clean_name)
+    if dest_root.exists():
+        raise ValueError(f"Já existe um projeto chamado '{dest_root.name}'.")
+
+    if base_key in ("modern", "official", "current"):
+        eff_base_key = base_key
+    else:
+        bt = recipe.get("base_type")
+        eff_base_key = "official" if bt == "official_ornate" else ("current" if bt == "neutral_preserve" else "modern")
+
+    ui_dir = dest_root / "ui"
+    ui_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        # Copia o esqueleto limpo compatível com a base escolhida, sem misturar arquivos de outra UI.
+        if template_project is not None and template_project.ui_dir.is_dir():
+            for src in template_project.ui_dir.iterdir():
+                if src.is_file() and not src.name.startswith("."):
+                    shutil.copy2(src, ui_dir / src.name)
+            if eff_base_key == "current":
+                for sub in ("dds_originals", "xml_originals"):
+                    bak_dir = backup_root_for(template_project) / sub
+                    if bak_dir.is_dir():
+                        for src in bak_dir.iterdir():
+                            if src.is_file() and not src.name.startswith("."):
+                                shutil.copy2(src, ui_dir / src.name)
+        elif eff_base_key == "modern":
+            cached_dir = modern_base_dir()
+            if not _dir_has_xmls(cached_dir) and game_dir is not None and _detect_dir_kind(game_dir / "UI") == "modern":
+                capture_modern_base_from_dir(game_dir / "UI", cached_dir)
+            if _dir_has_xmls(cached_dir):
+                for src in cached_dir.iterdir():
+                    if src.is_file() and not src.name.startswith(".") and src.suffix.lower() in (".xml", ".dds", ".tga", ".ini", ".png"):
+                        shutil.copy2(src, ui_dir / src.name)
+            elif game_dir is not None:
+                if _detect_dir_kind(game_dir / "UI") == "modern":
+                    for src in (game_dir / "UI").iterdir():
+                        if src.is_file() and not src.name.startswith(".") and src.suffix.lower() in (".xml", ".dds", ".tga", ".ini", ".png"):
+                            shutil.copy2(src, ui_dir / src.name)
+                else:
+                    raise ValueError(
+                        "A base UI Violet salva ainda não possui os arquivos XML originais. "
+                        "Selecione UI Violet no launcher do jogo (ou importe a pasta da UI Violet) "
+                        "uma vez para evitar misturar arquivos de outra UI."
+                    )
+        elif eff_base_key == "official":
+            if game_dir is not None:
+                copied = _copy_official_clean_ui(game_dir, ui_dir)
+                if copied == 0 and _detect_dir_kind(game_dir / "UI") == "official":
+                    for src in (game_dir / "UI").iterdir():
+                        if src.is_file() and not src.name.startswith(".") and src.suffix.lower() in (".xml", ".dds", ".tga", ".ini", ".png"):
+                            shutil.copy2(src, ui_dir / src.name)
+
+        # Garante que os DDS da base escolhida estejam presentes (preservando o nome real do arquivo).
+        for key, src in base_files.items():
+            if key in SKIP_DDS_DEFAULT or key.startswith("mapworld"):
+                continue
+            target = ui_dir / key
+            if not target.exists():
+                shutil.copy2(src, target)
+
+        project = project_module.Project(root=dest_root, name=clean_name, game_dir=game_dir)
+        project.save_manifest()
+
+        result = apply_theme_to_project(
+            project,
+            recipe,
+            simple=simple,
+            source_map=base_files,
+            create_version_backup=False,
+            progress=progress,
+        )
+        return project, result
+    except Exception:
+        shutil.rmtree(dest_root, ignore_errors=True)
+        raise
 
 
 def restore_originals(project: project_module.Project) -> int:
@@ -2110,9 +2658,9 @@ def validate_recipe_json(raw: str | dict) -> dict:
     if not isinstance(data, dict) or not isinstance(data.get("palette"), dict):
         raise ValueError("Receita de tema inválida: campo 'palette' obrigatório.")
     base_type = data.get("base_type", "ui_violet")
-    if base_type == "official_ornate":
+    if base_type in ("official_ornate", "neutral_preserve"):
         if not data["palette"].get("oklab_tone_curve"):
-            raise ValueError("Receita oficial inválida: 'oklab_tone_curve' obrigatório.")
+            raise ValueError("Receita tonal inválida: 'oklab_tone_curve' obrigatório.")
     elif not data["palette"].get("gradient_stops") or "main_surface" not in data["palette"]:
         raise ValueError("Receita moderna inválida: 'main_surface' e 'gradient_stops' obrigatórios.")
     return data

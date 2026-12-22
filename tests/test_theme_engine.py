@@ -206,3 +206,379 @@ def test_render_preview_crop_mode(tmp_path: Path) -> None:
     _b2, _a2, w_full, h_full = theme_engine.render_preview_png(large, recipe, crop=False)
     assert (w_crop, h_crop) == (1080, 540)
     assert (w_full, h_full) == (1400, 700)
+
+
+def test_sample_palette_and_missing_atlases_and_create_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Simula uma UI externa escura (estilo Harlem Dark).
+    ext_root = tmp_path / "HarlemExt"
+    ext_ui = ext_root / "ui"
+    ext_ui.mkdir(parents=True)
+    dark_rgba = np.full((64, 64, 4), (0x22, 0x24, 0x30, 255), dtype=np.uint8)
+    dark_rgba[0:6, :] = (0x4B, 0x4D, 0x5A, 255)
+    theme_engine.write_dds_bgra(ext_ui / "uiobj02.dds", theme_engine.make_bgra32_dds_header(64, 64), dark_rgba, compress_large=False)
+
+    sampled = theme_engine.sample_palette_from_ui(ext_ui)
+    assert sampled is not None
+    assert sampled["mode"] == "dark"
+    assert sampled["surface"] == "#222430"
+    assert sampled["sampled_from"] == "uiobj02.dds"
+
+    # Base Violet tem uiobj02.dds + uiobj-gallery.dds; externa só tem uiobj02.dds.
+    base_dir = tmp_path / "violet_base"
+    base_dir.mkdir()
+    _write_synthetic_violet_dds(base_dir / "uiobj02.dds")
+    _write_synthetic_violet_dds(base_dir / "uiobj-gallery.dds")
+    base_files = {p.name.lower(): p for p in base_dir.glob("*.dds")}
+
+    ext_proj = project_module.Project(root=ext_root, name="HarlemExt", game_dir=None)
+    missing = theme_engine.find_missing_or_official_atlases(ext_proj, base_files)
+    assert missing == ["uiobj-gallery.dds"]
+
+    # Modo cirúrgico NÃO grava theme-recipe.json e NÃO mexe no uiobj02.dds externo.
+    orig_ext_02 = (ext_ui / "uiobj02.dds").read_bytes()
+    recipe = theme_engine.PRESETS[1]["recipe"]
+    surgical = theme_engine.apply_theme_to_project(
+        ext_proj, recipe, only_files=missing, source_map=base_files, skip_xml_fonts=True, create_version_backup=False
+    )
+    assert surgical.dds_processed == 1
+    assert (ext_ui / "uiobj-gallery.dds").is_file()
+    assert (ext_ui / "uiobj02.dds").read_bytes() == orig_ext_02
+    assert theme_engine.load_project_recipe(ext_proj) is None
+
+    # Criar novo projeto a partir da base (como na Home).
+    projects_root = tmp_path / "projects"
+    monkeypatch.setattr(project_module, "PROJECTS_ROOT", projects_root)
+    simple = {"name": "New Red", "base": "modern", "mode": "dark", "surface": "#1E1F24", "accent": "#991321", "trim": "", "finish": "neumorphic", "hp_mode": "default", "hp_color": "#D92E47", "mp_color": "#1B68DB", "xml_font_sync": False}
+    created, res = theme_engine.create_project_from_theme("New Red", None, recipe, simple, base_files, projects_root=projects_root)
+    assert res.dds_processed == 2
+    saved = theme_engine.load_project_recipe(created)
+    assert saved is not None and saved["simple"]["name"] == "New Red"
+    assert (created.ui_dir / "uiobj02.dds").is_file()
+    assert (created.ui_dir / "uiobj-gallery.dds").is_file()
+
+
+def test_theme_studio_api_home_preview_without_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    class _HomeApi(ThemeStudioApi):
+        def __init__(self) -> None:
+            self._project = None
+
+        def _game_dir(self):
+            return None
+
+        def _emit(self, _event: str, _payload=None) -> None:
+            pass
+
+    monkeypatch.setattr(project_module, "PROJECTS_ROOT", tmp_path / "projects")
+    vdir = theme_engine.modern_base_dir()
+    vdir.mkdir(parents=True)
+    _write_synthetic_violet_dds(vdir / "uiobj02.dds")
+
+    api = _HomeApi()
+    state = api.theme_studio_state("modern")
+    assert state["has_project"] is False
+    assert state["bases"]["modern"]["ready"] is True
+    assert state["atlases"][0]["file"] == "uiobj02.dds"
+    preview = api.theme_studio_preview(theme_engine.PRESETS[0]["recipe"], "uiobj02.dds")
+    assert preview["ready"] is True
+
+
+def test_detect_dds_kind_rejects_beige_with_minor_violet_slots(tmp_path: Path) -> None:
+    # Simula o uiobj012.dds (~9% violeta escuro + ~33% bege quente) — não pode virar 'modern'.
+    mixed = tmp_path / "uiobj012.dds"
+    rgba = np.zeros((100, 100, 4), dtype=np.uint8)
+    rgba[:, :] = (212, 192, 152, 255)  # bege quente (~90%)
+    rgba[0:30, 0:30] = (92, 42, 160, 255)  # 9% violeta
+    theme_engine.write_dds_bgra(mixed, theme_engine.make_bgra32_dds_header(100, 100), rgba, compress_large=False)
+    assert theme_engine.detect_dds_kind(mixed) == "official"
+
+
+def test_neutral_preserve_recolors_dark_ui_and_protects_icons(tmp_path: Path) -> None:
+    rgba = np.full((64, 64, 4), (0x22, 0x24, 0x30, 255), dtype=np.uint8)
+    rgba[0:8, :] = (0x4B, 0x4D, 0x5A, 255)  # borda/barra mais clara
+    rgba[20:44, 20:44] = (230, 80, 40, 255)  # ícone colorido saturado
+    rgba[60:64, 0:4] = (10, 10, 10, 0)  # transparente
+
+    recipe = theme_engine.derive_theme_from_simple({
+        "name": "Emerald Harlem",
+        "base": "current",
+        "mode": "dark",
+        "surface": "#181D22",
+        "accent": "#12B85E",
+        "trim": "#234034",
+    })
+    assert recipe["base_type"] == "neutral_preserve"
+    after, stats = theme_engine.apply_theme_neutral_preserve(rgba, recipe)
+    assert stats["neutral_themed_px"] > 1000
+    assert np.array_equal(after[:, :, 3], rgba[:, :, 3])
+    # Fundo escuro mudou de tom.
+    assert not np.array_equal(after[50, 50, :3], rgba[50, 50, :3])
+    # Centro do ícone colorido permanece intacto.
+    assert np.array_equal(after[32, 32, :3], rgba[32, 32, :3])
+
+
+def test_create_project_from_current_base_preserves_layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    src_root = tmp_path / "HarlemDark"
+    src_ui = src_root / "ui"
+    src_ui.mkdir(parents=True)
+    dark_rgba = np.full((64, 80, 4), (0x22, 0x24, 0x30, 255), dtype=np.uint8)
+    dark_rgba[0:8, :] = (0x4B, 0x4D, 0x5A, 255)
+    theme_engine.write_dds_bgra(src_ui / "uiobj02.dds", theme_engine.make_bgra32_dds_header(80, 64), dark_rgba, compress_large=False)
+    (src_ui / "CustomWnd.xml").write_bytes(b"<Root_Node />")
+
+    src_proj = project_module.Project(root=src_root, name="HarlemDark", game_dir=None)
+    resolved = theme_engine.resolve_base_sources_for_env(None, "current", project=src_proj)
+    assert resolved["ready"] is True and resolved["source"] == "project_current"
+
+    simple = {"name": "Harlem Gold", "base": "current", "mode": "dark", "surface": "#181B24", "accent": "#C9A660", "trim": "#6E5838"}
+    recipe = theme_engine.derive_theme_from_simple(simple)
+    projects_root = tmp_path / "projects"
+    monkeypatch.setattr(project_module, "PROJECTS_ROOT", projects_root)
+
+    created, res = theme_engine.create_project_from_theme(
+        "Harlem Gold", None, recipe, simple, resolved["files"], template_project=src_proj, projects_root=projects_root,
+    )
+    assert res.dds_processed == 1
+    assert (created.ui_dir / "CustomWnd.xml").is_file()
+    _hdr, out_rgba = theme_engine.read_dds_any(created.ui_dir / "uiobj02.dds")
+    assert out_rgba.shape[:2] == (64, 80)
+
+
+def test_protected_masks_preserve_pixels_in_all_three_engines(tmp_path: Path) -> None:
+    mask_rect = [8, 8, 24, 24]
+    masks = {"uiobj02.dds": [mask_rect]}
+
+    # 1. Modern (ui_violet)
+    v_path = tmp_path / "uiobj02.dds"
+    _write_synthetic_violet_dds(v_path)
+    _, v_rgba = theme_engine.read_dds_bgra(v_path)
+    r_mod = theme_engine.derive_theme_from_simple({"base": "modern", "mode": "dark", "surface": "#181D22", "accent": "#10A352", "protected_masks": masks})
+    _, a_png, _, _ = theme_engine.render_preview_png(v_path, r_mod, atlas_key="uiobj02.dds", max_dim=0, crop=False)
+    assert a_png.startswith(b"\x89PNG\r\n\x1a\n")
+    prot_v = theme_engine._manual_mask(v_rgba.shape[:2], r_mod, "uiobj02.dds")
+    after_v, _ = theme_engine.apply_theme(v_rgba, r_mod, extra_protected=prot_v)
+    assert np.array_equal(after_v[8:32, 8:32], v_rgba[8:32, 8:32])
+    assert not np.array_equal(after_v[40:55, 40:80, :3], v_rgba[40:55, 40:80, :3])
+
+    # 2. Official (ornate)
+    b_path = tmp_path / "beige.dds"
+    _write_synthetic_beige_dds(b_path)
+    _, b_rgba = theme_engine.read_dds_bgra(b_path)
+    r_off = theme_engine.derive_theme_from_simple({"base": "official", "mode": "dark", "surface": "#1A1D28", "accent": "#A68652", "protected_masks": masks})
+    prot_b = theme_engine._manual_mask(b_rgba.shape[:2], r_off, "uiobj02.dds")
+    after_b, _ = theme_engine.apply_theme_official_ornate(b_rgba, r_off, extra_protected=prot_b)
+    assert np.array_equal(after_b[8:32, 8:32], b_rgba[8:32, 8:32])
+
+    # 3. Current (neutral_preserve) + brightness shift
+    dark_rgba = np.full((64, 64, 4), (0x22, 0x24, 0x30, 255), dtype=np.uint8)
+    r_cur = theme_engine.derive_theme_from_simple({"base": "current", "mode": "dark", "surface": "#181D22", "accent": "#12B85E", "brightness": 0.0, "protected_masks": masks})
+    r_cur_bright = theme_engine.derive_theme_from_simple({"base": "current", "mode": "dark", "surface": "#181D22", "accent": "#12B85E", "brightness": 0.15, "protected_masks": masks})
+    prot_c = theme_engine._manual_mask(dark_rgba.shape[:2], r_cur, "uiobj02.dds")
+    after_c, _ = theme_engine.apply_theme_neutral_preserve(dark_rgba, r_cur, extra_protected=prot_c)
+    after_cb, _ = theme_engine.apply_theme_neutral_preserve(dark_rgba, r_cur_bright, extra_protected=prot_c)
+    assert np.array_equal(after_c[8:32, 8:32], dark_rgba[8:32, 8:32])
+    assert float(after_cb[50, 50, :3].mean()) > float(after_c[50, 50, :3].mean())
+
+
+def test_detect_dds_kind_accepts_violet_atlas_with_beige_background(tmp_path: Path) -> None:
+    # Simula uiobj09.dds (~40% violeta + ~53% bege) — precisa ser classificado como 'modern'.
+    atlas = tmp_path / "uiobj09.dds"
+    rgba = np.zeros((100, 100, 4), dtype=np.uint8)
+    rgba[:, :] = (212, 192, 152, 255)  # bege quente (~60%)
+    rgba[0:40, :] = (112, 48, 176, 255)  # 40% violeta
+    theme_engine.write_dds_bgra(atlas, theme_engine.make_bgra32_dds_header(100, 100), rgba, compress_large=False)
+    assert theme_engine.detect_dds_kind(atlas) == "modern"
+
+
+def test_capture_modern_base_copies_xmls_and_supporting_dds(tmp_path: Path) -> None:
+    src = tmp_path / "violet_game_ui"
+    src.mkdir()
+    _write_synthetic_violet_dds(src / "uiobj02.dds")
+    _write_synthetic_beige_dds(src / "uiobj012.dds")
+    (src / "BasicChar.xml").write_bytes(b"<Root_Node />")
+
+    dest = tmp_path / "cache_violet"
+    modern_count = theme_engine.capture_modern_base_from_dir(src, dest)
+    assert modern_count == 1
+    assert (dest / "BasicChar.xml").is_file()
+    assert (dest / "uiobj012.dds").is_file()
+    assert (dest / "uiobj02.dds").is_file()
+    # _filter_modern_files expõe somente os DDS modernos recoloráveis.
+    assert list(theme_engine._filter_modern_files(dest).keys()) == ["uiobj02.dds"]
+
+
+def test_create_modern_project_never_mixes_open_current_project_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    projects_root = tmp_path / "projects"
+    monkeypatch.setattr(project_module, "PROJECTS_ROOT", projects_root)
+
+    # Cria projeto Harlem (neutral_preserve) aberto.
+    harlem_root = projects_root / "Harlem-Emerald"
+    harlem_ui = harlem_root / "ui"
+    harlem_ui.mkdir(parents=True)
+    dark_rgba = np.full((64, 64, 4), (0x22, 0x24, 0x30, 255), dtype=np.uint8)
+    theme_engine.write_dds_bgra(harlem_ui / "uiobj02.dds", theme_engine.make_bgra32_dds_header(64, 64), dark_rgba, compress_large=False)
+    (harlem_ui / "HarlemOnly.xml").write_bytes(b"<Harlem />")
+    (harlem_ui / "uiobj042.dds").write_bytes(b"HARLEM")
+    harlem_proj = project_module.Project(root=harlem_root, name="Harlem-Emerald", game_dir=None)
+    cur_simple = {"name": "Emerald Dark", "base": "current", "mode": "dark", "surface": "#181D22", "accent": "#10A352", "trim": ""}
+    theme_engine.save_project_recipe(harlem_proj, cur_simple, theme_engine.derive_theme_from_simple(cur_simple))
+
+    # Prepara cache UI Violet completo (DDS + XML próprio).
+    vdir = theme_engine.modern_base_dir()
+    vdir.mkdir(parents=True)
+    _write_synthetic_violet_dds(vdir / "uiobj02.dds")
+    (vdir / "VioletOnly.xml").write_bytes(b"<Violet />")
+
+    events: list[tuple[str, dict]] = []
+
+    class _Api(ThemeStudioApi):
+        def __init__(self) -> None:
+            self._project = harlem_proj
+
+        def _game_dir(self):
+            return None
+
+        def _emit(self, event: str, payload=None) -> None:
+            events.append((event, payload or {}))
+
+    api = _Api()
+    mod_simple = {"name": "Cobalt Dark", "base": "modern", "mode": "dark", "surface": "#181B22", "accent": "#0022A8", "trim": "#009DFF"}
+    mod_recipe = theme_engine.derive_theme_from_simple(mod_simple)
+    resp = api.theme_studio_create_project("STZ Cobalt Dark", mod_recipe, mod_simple, {"inherit_layout": True})
+    assert resp["started"] is True
+
+    import time
+    for _ in range(100):
+        if any(name == "theme_done" for name, _ in events):
+            break
+        time.sleep(0.05)
+
+    done = next(payload for name, payload in events if name == "theme_done")
+    assert done["ok"] is True
+    created_ui = Path(done["created_root"]) / "ui"
+    assert (created_ui / "VioletOnly.xml").is_file()
+    assert not (created_ui / "HarlemOnly.xml").exists()
+    assert not (created_ui / "uiobj042.dds").exists()
+
+
+def test_create_modern_project_fails_cleanly_when_cache_lacks_xmls(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    projects_root = tmp_path / "projects"
+    monkeypatch.setattr(project_module, "PROJECTS_ROOT", projects_root)
+    vdir = theme_engine.modern_base_dir()
+    vdir.mkdir(parents=True)
+    _write_synthetic_violet_dds(vdir / "uiobj02.dds")  # sem XMLs no cache
+
+    game_dir = tmp_path / "game"
+    game_ui = game_dir / "UI"
+    game_ui.mkdir(parents=True)
+    _write_synthetic_beige_dds(game_ui / "uiobj02.dds")  # jogo não está com UI Violet
+    (game_ui / "Other.xml").write_bytes(b"<Other />")
+
+    simple = {"name": "Cobalt", "base": "modern", "mode": "dark", "surface": "#181B22", "accent": "#0022A8", "trim": ""}
+    recipe = theme_engine.derive_theme_from_simple(simple)
+    with pytest.raises(ValueError, match="XML"):
+        theme_engine.create_project_from_theme(
+            "Broken Cobalt", game_dir, recipe, simple, {"uiobj02.dds": vdir / "uiobj02.dds"}, projects_root=projects_root,
+        )
+    assert not (projects_root / "Broken-Cobalt").exists()
+
+
+def test_build_xml_uv_map_skips_backup_xmls_and_uses_progress_soffset(tmp_path: Path) -> None:
+    ui = tmp_path / "ui"
+    ui.mkdir()
+    (ui / "ElfUI_bac.xml").write_text(
+        '<Root_Node><BaseWndProperty WindowID="1">'
+        '<BackGroundMap BGmap="main.dds"><NorUV NorUVLeft="500" NorUVTop="80" NorUVWidth="70" NorUVHeight="9" /></BackGroundMap>'
+        '<ProgressNode><OffSetUV UVCnt="1"><SOffset-0 x="0" y="0" /></OffSetUV></ProgressNode>'
+        '</BaseWndProperty></Root_Node>',
+        encoding="cp950",
+    )
+    (ui / "ElfUI.xml").write_text(
+        '<Root_Node><BaseWndProperty WindowID="3002">'
+        '<BackGroundMap BGmap="uiobj14.dds"><NorUV NorUVLeft="1436" NorUVTop="648" NorUVWidth="98" NorUVHeight="4" /></BackGroundMap>'
+        '<ProgressNode><OffSetUV UVCnt="1"><SOffset-0 x="0" y="10" /></OffSetUV></ProgressNode>'
+        '</BaseWndProperty></Root_Node>',
+        encoding="cp950",
+    )
+    uv_map = theme_engine.build_xml_uv_map(ui)
+    assert "main.dds" not in uv_map
+    sem = uv_map["uiobj14.dds"]
+    assert (1436, 648, 98, 4) not in sem.progress_rects
+    assert (1436, 658, 98, 4) in sem.progress_rects
+
+
+def test_apply_theme_protects_blue_progress_tip_and_recolors_button(tmp_path: Path) -> None:
+    rgba = np.zeros((100, 140, 4), dtype=np.uint8)
+    # Botão com gradiente vertical violeta.
+    for y in range(10, 28):
+        t = (y - 10) / 17.0
+        rgba[y, 10:74] = (int(150 - 80 * t), int(80 - 50 * t), int(230 - 110 * t), 255)
+    rgba[10, 10:74] = (0, 0, 0, 255)
+    rgba[27, 10:74] = (0, 0, 0, 255)
+    # Barra azul-ciano horizontal com ponta esquerda em hue ~231°.
+    for x in range(10, 110):
+        t = (x - 10) / 99.0
+        rgba[50:55, x] = (int(55 + 80 * t), int(84 + 140 * t), 255, 255)
+    rgba[50:55, 10:20] = (55, 84, 255, 255)
+
+    sem = theme_engine.DdsUvSemantics(progress_rects={(10, 50, 100, 5), (10, 10, 32, 18)})
+    recipe = theme_engine.derive_theme_from_simple({
+        "base": "modern", "mode": "dark", "surface": "#181B22", "accent": "#002AFF", "trim": "#008AE0",
+    })
+    after, _ = theme_engine.apply_theme(rgba, recipe, sem)
+    assert np.array_equal(after[50:55, 10:110], rgba[50:55, 10:110])
+    # Botão inteiro (incluindo metade esquerda) foi recolorido — guarda de violeta puro protege contra XML antigo.
+    assert not np.array_equal(after[18, 20, :3], rgba[18, 20, :3])
+    assert not np.array_equal(after[18, 60, :3], rgba[18, 60, :3])
+
+
+def test_light_ink_fixes_black_text_and_preserves_bright_red_and_orange(tmp_path: Path) -> None:
+    ui = tmp_path / "ui"
+    bak = tmp_path / "bak"
+    ui.mkdir()
+    (ui / "Guild.xml").write_text(
+        '<Root_Node>'
+        '<BaseWndProperty WindowID="1"><BaseCtrlProperty FontColor="0" FontStyle="0" /></BaseWndProperty>'
+        '<BaseWndProperty WindowID="2"><BaseCtrlProperty FontColor="255" FontStyle="0" /></BaseWndProperty>'
+        '<BaseWndProperty WindowID="3"><BaseCtrlProperty FontColor="27391" FontStyle="0" /></BaseWndProperty>'
+        '<BaseWndProperty WindowID="4"><BaseCtrlProperty FontColor="16777215" FontStyle="0" /></BaseWndProperty>'
+        '</Root_Node>',
+        encoding="cp950",
+    )
+    recipe = theme_engine.derive_theme_from_simple({
+        "base": "modern", "mode": "dark", "surface": "#181B22", "accent": "#002AFF", "xml_font_sync": True,
+    })
+    assert recipe["xml_font_sync"]["enabled"] is True
+    assert recipe["xml_font_sync"]["strategy"] == "light_ink"
+    files_changed, reps = theme_engine.sync_xml_font_colors(ui, bak, recipe)
+    assert files_changed == 1 and reps == 1
+    out = (ui / "Guild.xml").read_bytes().decode("cp950")
+    assert 'FontColor="0"' not in out
+    assert 'FontColor="255"' in out
+    assert 'FontColor="27391"' in out
+    assert 'FontColor="16777215"' in out
+
+
+def test_dxt5_transparent_bleed_prevents_gray_corner_artifacts(tmp_path: Path) -> None:
+    rgba = np.full((1024, 1024, 4), (255, 255, 255, 0), dtype=np.uint8)
+    # Bloco 4x4 misto no canto superior esquerdo: transparente branco + borda preta + barra azul.
+    rgba[0:2, 0:2] = (255, 255, 255, 0)
+    rgba[0, 2:4] = (0, 0, 0, 255)
+    rgba[1, 1] = (0, 0, 0, 255)
+    rgba[2, 0] = (0, 0, 0, 255)
+    rgba[1:4, 2:4] = (41, 113, 255, 255)
+    rgba[2:4, 1:4] = (41, 113, 255, 255)
+    rgba[3, 0] = (41, 113, 255, 255)
+
+    out = tmp_path / "corner.dds"
+    theme_engine.write_dds_bgra(out, theme_engine.make_bgra32_dds_header(1024, 1024), rgba, compress_large=True)
+    decoded = theme_engine.read_dds_any(out)
+    assert decoded is not None
+    _hdr, back = decoded
+    assert int(back[0, 0, 3]) == 0
+    r, g, b, a = [int(v) for v in back[3, 3]]
+    assert a == 255
+    assert b > 200 and (b - r) > 120
