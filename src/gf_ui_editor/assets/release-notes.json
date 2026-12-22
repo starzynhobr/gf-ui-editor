@@ -1,61 +1,187 @@
 {
-  "version": "0.9.0-beta.4",
+  "version": "0.9.0",
   "date": "2026-12-22",
   "notes": {
     "pt_BR": {
-      "new": [],
-      "fixed": [
+      "new": [
         [
-          "Polimento visual no Estúdio de Temas.",
-          "Removidos artefatos nos cantos de botões desativados e barras de progresso, corrigido o vazamento de cor na borda do BasicChar, ajustada a cor do marcador de checkbox em temas claros e escurecido o fundo do Buscador de Quests em temas claros para manter os textos legíveis."
+          "Estúdio de Temas.",
+          "Gerador de temas integrado ao editor (acessível pela Home ou dentro de um projeto) com bases Moderna (UI Violet), Oficial (arabescos) e Projeto atual (preservando a geometria de UIs customizadas), 7 presets rápidos, acabamentos Clean / Suave / Tátil 3D, harmonização de barras HP/MP, preview 1:1 com zoom no cursor, ferramenta Proteger área para mascarar ícones e modo cirúrgico para puxar a paleta de UIs externas sem sobrescrever a arte original."
         ],
         [
-          "Mensagens de erro claras no Catálogo de UIs.",
-          "Erros retornados pelo servidor agora exibem o motivo detalhado em vez de apenas o código genérico, o campo Resumo passou a ser opcional no envio e o formulário valida nome, versão e ID de origem antes de subir o pacote."
+          "Atualização dos controles da UI em um clique.",
+          "Ao abrir uma UI desatualizada, um aviso no topo e a seção DESATUALIZADOS na lista de XMLs destacam os arquivos sem os novos controles do jogo e permitem corrigir todos de uma vez, com backup automático em Versões e preservando controles removidos de propósito pela UI."
+        ],
+        [
+          "Catálogo de UIs da comunidade.",
+          "Explore, instale e envie UIs direto de qualquer projeto da pasta (com capa personalizada e resumo opcional), além de revisão em paralelo para moderadores."
+        ]
+      ],
+      "fixed": [
+        [
+          "Criação de projeto a partir de .zip e avisos sem travamento.",
+          "Corrigido o filtro do seletor de arquivos .zip e removida a barra de progresso antes de exibir o aviso de projeto já existente ou erros de criação, evitando que o botão OK ficasse bloqueado atrás dela."
+        ],
+        [
+          "Precisão nas texturas e textos do Estúdio de Temas.",
+          "Proteção automática das barras de preenchimento (HP, MP, EXP e Sprite), remoção de halos cinzas nos cantos DXT5 e de artefatos em botões desativados e bordas do BasicChar, marcador de checkbox e fundo do Buscador de Quests legíveis em temas claros, ajuste de textos escuros no modo escuro preservando avisos vermelhos e laranjas, e isolamento entre bases."
+        ],
+        [
+          "Envio para o jogo mais estável e erros mais claros.",
+          "Novas tentativas automáticas em bloqueios rápidos de arquivo do Windows ao copiar para o jogo, atualização imediata dos avisos de controles desatualizados ao salvar e mensagens detalhadas para erros retornados pelo servidor do catálogo."
         ]
       ]
     },
     "en_US": {
-      "new": [],
-      "fixed": [
+      "new": [
         [
-          "Visual polish in Theme Studio.",
-          "Removed corner artifacts on disabled buttons and progress bars, fixed color bleed along the BasicChar edge, adjusted the checkbox checkmark color on light themes, and darkened the Quest Tracker background on light themes to keep text readable."
+          "Theme Studio.",
+          "Built-in theme generator (accessible from Home or inside a project) with Modern (UI Violet), Official (ornate) and Current Project (preserving custom UI geometry) bases, 7 quick presets, Clean / Soft / Tactile 3D finishes, HP/MP bar harmonization, 1:1 preview with zoom-to-cursor, Protect area masking tool, and surgical palette sampling for custom UIs without overwriting original artwork."
         ],
         [
-          "Clearer error messages in the UI Catalog.",
-          "Server errors now display the detailed reason instead of only the generic error code, the Summary field is now optional when submitting, and the form validates name, version and source ID before uploading the package."
+          "One-click UI controls update.",
+          "When opening an outdated UI, a banner at the top and an OUTDATED section in the XML list highlight files missing new game controls and let you fix them all at once, with an automatic backup in Versions while preserving controls intentionally removed by the UI."
+        ],
+        [
+          "Community UI Catalog.",
+          "Browse, install and submit UIs directly from any project in your folder (with custom cover and optional summary), plus fast parallel review for moderators."
+        ]
+      ],
+      "fixed": [
+        [
+          "Creating projects from .zip and non-blocking error dialogs.",
+          "Fixed the .zip file picker filter and cleared the progress overlay before showing the project-already-exists warning or creation errors, so the OK button is never blocked behind it."
+        ],
+        [
+          "Accuracy in Theme Studio textures and text.",
+          "Automatic fill bar protection (HP, MP, EXP and Sprite), removal of gray DXT5 corner halos and artifacts on disabled buttons and BasicChar edges, readable checkmarks and Quest Tracker background on light themes, dark-mode text adjustment preserving red and orange alerts, and base isolation."
+        ],
+        [
+          "More resilient game publishing and clearer errors.",
+          "Automatic retries on transient Windows file locks when copying to the game, immediate sync of outdated-control counters on save, and detailed error messages from the catalog server."
         ]
       ]
     },
     "es_ES": {
-      "new": [],
-      "fixed": [
+      "new": [
         [
-          "Pulido visual en el Estudio de Temas.",
-          "Se eliminaron artefactos en las esquinas de botones desactivados y barras de progreso, se corrigió el desbordamiento de color en el borde de BasicChar, se ajustó el color de la marca de casilla en temas claros y se oscureció el fondo del Buscador de misiones en temas claros para mantener la legibilidad."
+          "Estudio de Temas.",
+          "Generador de temas integrado en el editor (accesible desde Inicio o dentro de un proyecto) con bases Moderna (UI Violet), Oficial (arabescos) y Proyecto actual (conservando la geometría de UIs personalizadas), 7 preajustes rápidos, acabados Clean / Suave / Táctil 3D, armonización de barras HP/MP, vista previa 1:1 con zoom al cursor, herramienta Proteger área para enmascarar iconos y modo quirúrgico para extraer la paleta de UIs externas sin sobrescribir el arte original."
         ],
         [
-          "Mensajes de error más claros en el Catálogo de UIs.",
-          "Los errores devueltos por el servidor ahora muestran el motivo detallado en lugar de solo el código genérico, el campo Resumen pasó a ser opcional al enviar y el formulario valida nombre, versión e ID de origen antes de subir el paquete."
+          "Actualización de controles de la UI en un clic.",
+          "Al abrir una UI desactualizada, un aviso superior y la sección DESACTUALIZADOS en la lista de XML destacan los archivos sin los nuevos controles del juego y permiten corregirlos todos a la vez, con copia de seguridad automática en Versiones y conservando los controles eliminados a propósito."
+        ],
+        [
+          "Catálogo de UIs de la comunidad.",
+          "Explora, instala y envía UIs directamente desde cualquier proyecto de tu carpeta (con portada personalizada y resumen opcional), además de revisión rápida en paralelo para moderadores."
+        ]
+      ],
+      "fixed": [
+        [
+          "Creación de proyecto desde .zip y avisos sin bloqueo.",
+          "Se corrigió el filtro del selector de archivos .zip y se limpió la barra de progreso antes de mostrar el aviso de proyecto ya existente o errores de creación, evitando que el botón Aceptar quede bloqueado detrás de ella."
+        ],
+        [
+          "Precisión en texturas y textos del Estudio de Temas.",
+          "Protección automática de barras de relleno (HP, MP, EXP y Sprite), eliminación de halos grises DXT5 en esquinas y artefactos en botones desactivados y bordes de BasicChar, marca de casilla y fondo del Buscador de misiones legibles en temas claros, ajuste de textos en modo oscuro conservando alertas rojas y naranjas, y aislamiento entre bases."
+        ],
+        [
+          "Publicación en el juego más estable y errores más claros.",
+          "Reintentos automáticos ante bloqueos temporales de archivos en Windows al copiar al juego, actualización inmediata de los avisos de controles desactualizados al guardar y mensajes detallados para errores del servidor del catálogo."
         ]
       ]
     },
     "fr_FR": {
-      "new": [],
-      "fixed": [
+      "new": [
         [
-          "Finitions visuelles dans le Studio de Thèmes.",
-          "Suppression des artefacts dans les coins des boutons désactivés et barres de progression, correction du débordement de couleur sur le bord de BasicChar, ajustement de la couleur de la coche des cases à cocher sur les thèmes clairs et assombrissement du fond du Suivi de quêtes sur les thèmes clairs pour préserver la lisibilité."
+          "Studio de Thèmes.",
+          "Générateur de thèmes intégré à l'éditeur (accessible depuis l'Accueil ou dans un projet) avec les bases Moderne (UI Violet), Officielle (arabesques) et Projet actuel (en préservant la géométrie des UIs personnalisées), 7 préréglages rapides, finitions Clean / Douce / Tactile 3D, harmonisation des barres HP/MP, aperçu 1:1 avec zoom sur le curseur, outil Protéger la zone pour masquer les icônes et mode chirurgical pour récupérer la palette d'UIs externes sans écraser l'art d'origine."
         ],
         [
-          "Messages d'erreur plus clairs dans le Catalogue d'UIs.",
-          "Les erreurs renvoyées par le serveur affichent désormais le motif détaillé au lieu du seul code générique, le champ Résumé est maintenant facultatif lors de l'envoi et le formulaire valide le nom, la version et l'ID source avant l'envoi du paquet."
+          "Mise à jour des contrôles de l'UI en un clic.",
+          "Lors de l'ouverture d'une UI obsolète, un bandeau en haut et la section OBSOLÈTES dans la liste XML signalent les fichiers sans les nouveaux contrôles du jeu et permettent de tout corriger d'un coup, avec sauvegarde automatique dans Versions et préservation des contrôles supprimés volontairement."
+        ],
+        [
+          "Catalogue d'UIs de la communauté.",
+          "Parcourez, installez et envoyez des UIs directement depuis n'importe quel projet du dossier (avec couverture personnalisée et résumé facultatif), ainsi qu'une modération rapide en parallèle."
+        ]
+      ],
+      "fixed": [
+        [
+          "Création de projet depuis un .zip et alertes sans blocage.",
+          "Correction du filtre du sélecteur de fichiers .zip et fermeture de la barre de progression avant d'afficher l'avertissement de projet déjà existant ou les erreurs de création, pour ne plus bloquer le bouton OK derrière."
+        ],
+        [
+          "Précision des textures et textes du Studio de Thèmes.",
+          "Protection automatique des barres de remplissage (HP, MP, EXP et Sprite), suppression des halos gris DXT5 dans les coins et artefacts sur les boutons désactivés et bords de BasicChar, coche de case et fond du Suivi de quêtes lisibles sur les thèmes clairs, ajustement des textes sombres en mode sombre tout en préservant les alertes rouges et orange, et isolation des bases."
+        ],
+        [
+          "Envoi vers le jeu plus fiable et erreurs plus claires.",
+          "Nouvelles tentatives automatiques en cas de verrouillage temporaire de fichier Windows lors de la copie vers le jeu, synchronisation immédiate des compteurs obsolètes à l'enregistrement et messages détaillés pour les erreurs du serveur du catalogue."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.0-beta.4",
+      "date": "2026-12-22",
+      "notes": {
+        "pt_BR": {
+          "new": [],
+          "fixed": [
+            [
+              "Polimento visual no Estúdio de Temas.",
+              "Removidos artefatos nos cantos de botões desativados e barras de progresso, corrigido o vazamento de cor na borda do BasicChar, ajustada a cor do marcador de checkbox em temas claros e escurecido o fundo do Buscador de Quests em temas claros para manter os textos legíveis."
+            ],
+            [
+              "Mensagens de erro claras no Catálogo de UIs.",
+              "Erros retornados pelo servidor agora exibem o motivo detalhado em vez de apenas o código genérico, o campo Resumo passou a ser opcional no envio e o formulário valida nome, versão e ID de origem antes de subir o pacote."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [],
+          "fixed": [
+            [
+              "Visual polish in Theme Studio.",
+              "Removed corner artifacts on disabled buttons and progress bars, fixed color bleed along the BasicChar edge, adjusted the checkbox checkmark color on light themes, and darkened the Quest Tracker background on light themes to keep text readable."
+            ],
+            [
+              "Clearer error messages in the UI Catalog.",
+              "Server errors now display the detailed reason instead of only the generic error code, the Summary field is now optional when submitting, and the form validates name, version and source ID before uploading the package."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [],
+          "fixed": [
+            [
+              "Pulido visual en el Estudio de Temas.",
+              "Se eliminaron artefactos en las esquinas de botones desactivados y barras de progreso, se corrigió el desbordamiento de color en el borde de BasicChar, se ajustó el color de la marca de casilla en temas claros y se oscureció el fondo del Buscador de misiones en temas claros para mantener la legibilidad."
+            ],
+            [
+              "Mensajes de error más claros en el Catálogo de UIs.",
+              "Los errores devueltos por el servidor ahora muestran el motivo detallado en lugar de solo el código genérico, el campo Resumen pasó a ser opcional al enviar y el formulario valida nombre, versión e ID de origen antes de subir el paquete."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [],
+          "fixed": [
+            [
+              "Finitions visuelles dans le Studio de Thèmes.",
+              "Suppression des artefacts dans les coins des boutons désactivés et barres de progression, correction du débordement de couleur sur le bord de BasicChar, ajustement de la couleur de la coche des cases à cocher sur les thèmes clairs et assombrissement du fond du Suivi de quêtes sur les thèmes clairs pour préserver la lisibilité."
+            ],
+            [
+              "Messages d'erreur plus clairs dans le Catalogue d'UIs.",
+              "Les erreurs renvoyées par le serveur affichent désormais le motif détaillé au lieu du seul code générique, le champ Résumé est maintenant facultatif lors de l'envoi et le formulaire valide le nom, la version et l'ID source avant l'envoi du paquet."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.0-beta.3",
       "date": "2026-12-22",
