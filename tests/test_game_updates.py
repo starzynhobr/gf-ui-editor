@@ -265,3 +265,79 @@ def test_basicchar_5130_stays_visible_on_insert() -> None:
     text, inserted = insert_controls(CUSTOM, official_bc, {"5130"}, relative="BasicChar.xml")
     assert inserted == ["5130"]
     assert 'WindowID="5130" WindowLeft="9" WindowTop="3" WindowHeight="20" WindowWidth="8" Visible="1"' in text
+
+
+def test_insert_controls_strips_dangling_parent_node() -> None:
+    official = """<Root_Node>
+    <BaseWndProperty WindowID="1">
+        <Container_Node Child_Cnt="2">
+            <Style CtrlType="1" />
+            <BaseWndProperty WindowID="1003" />
+            <Style ParentNode="1003" CtrlType="262144" />
+            <BaseWndProperty WindowID="2050" />
+        </Container_Node>
+    </BaseWndProperty>
+</Root_Node>"""
+    custom = """<Root_Node>
+    <BaseWndProperty WindowID="1">
+        <Container_Node Child_Cnt="0">
+        </Container_Node>
+    </BaseWndProperty>
+</Root_Node>"""
+    text, inserted = insert_controls(custom, official, {"2050"})
+    assert inserted == ["2050"]
+    assert '<Style CtrlType="262144" />' in text
+    assert 'ParentNode="1003"' not in text
+
+
+def test_insert_controls_preserves_existing_root_parent_node() -> None:
+    official = """<Root_Node>
+    <BaseWndProperty WindowID="1">
+        <Container_Node Child_Cnt="1">
+            <Style ParentNode="1" CtrlType="262144" />
+            <BaseWndProperty WindowID="2050" />
+        </Container_Node>
+    </BaseWndProperty>
+</Root_Node>"""
+    custom = """<Root_Node>
+    <BaseWndProperty WindowID="1">
+        <Container_Node Child_Cnt="0">
+        </Container_Node>
+    </BaseWndProperty>
+</Root_Node>"""
+    text, inserted = insert_controls(custom, official, {"2050"})
+    assert inserted == ["2050"]
+    assert '<Style ParentNode="1" CtrlType="262144" />' in text
+
+
+def test_insert_controls_preserves_parent_node_inserted_before_child() -> None:
+    official = """<Root_Node>
+    <BaseWndProperty WindowID="1">
+        <Container_Node Child_Cnt="2">
+            <Style CtrlType="1" />
+            <BaseWndProperty WindowID="100" />
+            <Style ParentNode="100" CtrlType="262144" />
+            <BaseWndProperty WindowID="1100" />
+        </Container_Node>
+    </BaseWndProperty>
+</Root_Node>"""
+    custom = """<Root_Node>
+    <BaseWndProperty WindowID="1">
+        <Container_Node Child_Cnt="0">
+        </Container_Node>
+    </BaseWndProperty>
+</Root_Node>"""
+    text, inserted = insert_controls(custom, official, {"100", "1100"})
+    assert inserted == ["100", "1100"]
+    assert '<Style ParentNode="100" CtrlType="262144" />' in text
+
+
+def test_known_update_ids_includes_legacy_violet_controls() -> None:
+    from gf_ui_editor.game_updates import KNOWN_UPDATE_IDS
+
+    assert "2050" in KNOWN_UPDATE_IDS["systemwnd.xml"]
+    assert "204" in KNOWN_UPDATE_IDS["itemmallhot.xml"]
+    assert "8000" in KNOWN_UPDATE_IDS["inventory.xml"]
+    assert {"3030", "4027"}.issubset(KNOWN_UPDATE_IDS["option_ui.xml"])
+    assert {"5130", "5131", "5132"}.issubset(KNOWN_UPDATE_IDS["basicchar.xml"])
+    assert "9547" in KNOWN_UPDATE_IDS["elfinventory.xml"]

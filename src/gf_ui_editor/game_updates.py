@@ -45,9 +45,37 @@ _ID_RE = re.compile(r"\bID\s*=\s*(\d+)", re.IGNORECASE)
 # Atualização de 24/10/2026: o MiniInfo procura 5130, 5131 e 5132 no BasicChar.
 KNOWN_UPDATE_IDS: dict[str, frozenset[str]] = {
     "basicchar.xml": frozenset({"5130", "5131", "5132"}),
+    "beaststowerregister.xml": frozenset({"1100", "1200", "1300"}),
+    "channelgroup.xml": frozenset({"1015", "2015"}),
+    "collection.xml": frozenset({"1000", "1001", "1100", "1101"}),
+    "combine.xml": frozenset({"3260", "3270"}),
+    "commoninvite.xml": frozenset({"6005"}),
+    "cook.xml": frozenset({"50000", "50001", "50002", "50003", "50004", "50005"}),
+    "elfattack.xml": frozenset({"11005", "11006", "11007"}),
     # Violet.dll limita a mochila do sprite a 15 linhas e usa este TrackNode
     # para alcançar as linhas restantes. UIs antigas não têm a rolagem.
     "elfinventory.xml": frozenset({"9547"}),
+    "elflotterylist.xml": frozenset({"3070"}),
+    "elfui.xml": frozenset({"2020", "2021", "10310", "10800", "10801"}),
+    "equipment.xml": frozenset({"5002"}),
+    "inventory.xml": frozenset({"8000"}),
+    "itemexchange.xml": frozenset({"503", "504", "4003", "4004", "20004", "20005", "20006", "20007"}),
+    "itemmallhot.xml": frozenset({"204"}),
+    "itemmallnewdetail.xml": frozenset({"10002", "21004", "21005", "33004", "34004", "35001", "35002", "35003", "35004"}),
+    "loginwnd.xml": frozenset({"30000", "40000"}),
+    "option_case.xml": frozenset({"10003"}),
+    "option_ui.xml": frozenset({"3028", "3029", "3030", "3031", "4025", "4026", "4027", "4028", "8113", "8114"}),
+    "radar.xml": frozenset({"4080", "4090"}),
+    "rainbowroadgamewnd.xml": frozenset(str(i) for i in range(2040, 2064)),
+    "rainbowroadtypewnd.xml": frozenset({"3005", "3006", "9002"}),
+    "rankinfo.xml": frozenset({"8021", "8022"}),
+    "recommendedeventsnew.xml": frozenset({"2006", "8011"}),
+    "spellaa.xml": frozenset({"2091"}),
+    "strengthen.xml": frozenset({"4040"}),
+    "systemwnd.xml": frozenset({"2050"}),
+    "territory.xml": frozenset({"1303", "1304", "1305", "1306", "2310", "2311", "2312", "2313"}),
+    "transport.xml": frozenset({"4059", "4060"}),
+    "worldmap4.xml": frozenset({"4059", "4060"}),
 }
 
 # Controles que, quando inseridos em uma UI que não os tinha, entram ocultos
@@ -400,13 +428,41 @@ def missing_controls(project_text: str, official_text: str) -> list[str]:
     return _plan(project_text, official_text, None)[1]
 
 
+_LEADING_STYLE_RE = re.compile(r"^(\s*<Style\b[^>]*>)")
+_PARENT_NODE_ATTR_RE = re.compile(r'\s*\bParentNode\s*=\s*"([^"]*)"')
+
+
+def _defined_window_ids(node: _Node, before: int | None = None) -> set[str]:
+    found: set[str] = set()
+    for child in node.children or []:
+        if child.name == "BaseWndProperty" and child.window_id is not None:
+            if before is None or child.start <= before:
+                found.add(child.window_id)
+        found.update(_defined_window_ids(child, before))
+    return found
+
+
+def _strip_dangling_parent(block: str, available_ids: set[str]) -> str:
+    """Remove ParentNode do <Style> inicial quando o controle pai não existe (ou vem depois)."""
+    match = _LEADING_STYLE_RE.match(block)
+    if match is None:
+        return block
+    style_tag = match.group(1)
+    parent = _PARENT_NODE_ATTR_RE.search(style_tag)
+    if parent is None or parent.group(1) in available_ids:
+        return block
+    new_tag = _PARENT_NODE_ATTR_RE.sub("", style_tag, count=1)
+    return new_tag + block[match.end(1):]
+
+
 def _plan(
     project_text: str,
     official_text: str,
     wanted: set[str] | None,
     hidden_ids: frozenset[str] = frozenset(),
 ) -> tuple[list[tuple[int, int, str]], list[str]]:
-    project_containers = {owner: node for owner, node in _containers(_parse(project_text))}
+    project_root = _parse(project_text)
+    project_containers = {owner: node for owner, node in _containers(project_root)}
     nl = "\r\n" if "\r\n" in project_text else "\n"
     edits: list[tuple[int, int, str]] = []
     missing: list[str] = []
@@ -415,6 +471,9 @@ def _plan(
         if mine is None:
             continue
         my_blocks = {window_id: (start, end) for window_id, start, end in _blocks(mine)}
+        available_ids = _defined_window_ids(project_root, before=mine.open_end)
+        if owner is not None:
+            available_ids.add(owner)
         anchor_end = mine.open_end
         anchor_indent = None
         pending: list[str] = []
@@ -425,16 +484,19 @@ def _plan(
                     edits.append((anchor_end, anchor_end, "".join(pending)))
                     pending = []
                 my_start, anchor_end = my_blocks[window_id]
+                available_ids.add(window_id)
                 anchor_indent = _line_indent(project_text, my_start)
                 continue
             missing.append(window_id)
             if wanted is not None and window_id not in wanted:
                 continue
             block = official_text[start:end].replace("\r\n", "\n").replace("\n", nl)
+            block = _strip_dangling_parent(block, available_ids)
             if window_id in hidden_ids:
                 block = _hide_control_block(block)
             indent = anchor_indent if anchor_indent is not None else _line_indent(official_text, start)
             pending.append(nl + indent + block)
+            available_ids.add(window_id)
             added += 1
         if pending:
             edits.append((anchor_end, anchor_end, "".join(pending)))
