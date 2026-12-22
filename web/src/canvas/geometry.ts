@@ -1,4 +1,4 @@
-import type { CanvasDocument, CanvasPoint, CanvasRect } from '../bridge'
+import type { CanvasDocument, CanvasElement, CanvasPoint, CanvasRect } from '../bridge'
 import type { Edit } from '../doc/store'
 import type { sceneRows } from './drawScene'
 
@@ -15,6 +15,39 @@ function pixel(value: number) {
 
 export function contains([x, y, w, h]: CanvasRect, [px, py]: CanvasPoint) {
   return px >= x && py >= y && px <= x + w && py <= y + h
+}
+
+const noTexture = /^slot\d*\.dds$/i
+
+/** Controle que não desenha nada próprio (texto, slot, campo): dá para ver o que está embaixo. */
+function seeThrough({ texture, uv }: CanvasElement) {
+  return !texture || !uv || noTexture.test(texture)
+}
+
+/**
+ * Controles sob o ponto, do que o clique deve pegar para o último. Vale o que está por cima, mas
+ * um controle transparente grande (o texto que cobre a linha toda) cede a vez aos menores embaixo.
+ * `textBox` é onde o texto aparece: controles de tamanho 0 são clicados pelo número desenhado.
+ */
+export function hitRows(rows: Rows, point: CanvasPoint, textBox: (row: Rows[number]) => CanvasRect | undefined = () => undefined) {
+  const area = ({ box: [, , w, h] }: Rows[number]) => w * h
+  const rest = rows.flatMap((row) => {
+    const [, , w, h] = row.box
+    const drawn = w <= 1 || h <= 1 ? textBox(row) : undefined
+    const hit = drawn ? { ...row, box: drawn } : row
+    return contains(hit.box, point) ? [hit] : []
+  }).toReversed()
+  const ordered: Rows = []
+  while (rest.length) {
+    let next = 0
+    while (seeThrough(rest[next].element)) {
+      const smaller = rest.findIndex((row, index) => index > next && row.element.index !== 0 && area(row) < area(rest[next]))
+      if (smaller < 0) break
+      next = smaller
+    }
+    ordered.push(...rest.splice(next, 1))
+  }
+  return ordered
 }
 
 export function intersects([x, y, w, h]: CanvasRect, [bx, by, bw, bh]: CanvasRect) {

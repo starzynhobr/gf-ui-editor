@@ -1,0 +1,140 @@
+// Verificar UI: família da UI e os defeitos que só aparecem no jogo, agrupados por tipo.
+import { useMemo, useState } from 'react'
+import { t, useT } from '../i18n'
+import { Modal, openDialog } from '../ui/dialogs'
+import type { UiCheck, UiIssue, UiIssueKind } from './toolsApi'
+
+export type UiCheckChoice = { fix: number[]; open?: undefined } | { open: UiIssue; fix?: undefined }
+
+function kindText(kind: UiIssueKind): [string, string] {
+  switch (kind) {
+    case 'broken_xml':
+      return [t('XML com erro'), t('O editor não consegue abrir o arquivo.')]
+    case 'wrong_type':
+      return [t('Controle de tipo errado'), t('O jogo espera outro tipo de controle e pode não mostrar o conteúdo.')]
+    case 'missing_texture':
+      return [t('Textura que não existe'), t('O arquivo .dds não está na UI nem no jogo.')]
+    case 'outside_texture':
+      return [t('Recorte fora da textura'), t('O jogo desenha outro pedaço da imagem no lugar.')]
+    case 'outside_window':
+      return [t('Botão fora da janela'), t('Aparece solto na tela, longe da janela dele.')]
+    case 'shifted':
+      return [t('Fundo desalinhado'), t('A janela parece pular alguns pixels ao trocar de aba.')]
+    case 'guide_lines':
+      return [t('Linha verde na textura'), t('Linhas-guia de quem desenhou a UI, visíveis em volta de janelas e ícones.')]
+    case 'missing_window':
+      return [t('Janelas que esta UI não tem'), t('O jogo mostra essas janelas com a arte da UI Padrão.')]
+  }
+}
+
+function familyText(report: UiCheck): string {
+  if (report.family === 'violet') return t('Mesma planta de textura da UI Violet ({match}% dos recortes iguais).', { match: report.match })
+  if (report.family === 'official') return t('Mesma planta de textura da UI Padrão.')
+  if (!report.base_available)
+    return t('Para comparar com a UI Violet, escolha UI Violet ou UI Black no launcher, clique em Jogar uma vez e verifique de novo.')
+  return t('Planta de textura própria: confira cada correção no jogo.')
+}
+
+function Check({ report, onDone }: { report: UiCheck; onDone: (choice: UiCheckChoice | null) => void }) {
+  useT()
+  const groups = useMemo(() => {
+    const found = new Map<UiIssueKind, number[]>()
+    report.issues.forEach((issue, index) => {
+      if (!issue.inherited) found.set(issue.kind, [...(found.get(issue.kind) ?? []), index])
+    })
+    return [...found]
+  }, [report])
+  const inherited = report.issues.filter((issue) => issue.inherited).length
+  const [checked, setChecked] = useState<Set<number>>(
+    () => new Set(report.issues.flatMap((issue, index) => (issue.fixable && !issue.inherited ? [index] : []))),
+  )
+  const toggle = (index: number) =>
+    setChecked((current) => {
+      const next = new Set(current)
+      if (!next.delete(index)) next.add(index)
+      return next
+    })
+  return (
+    <Modal
+      title={t('Verificar UI')}
+      width={620}
+      onClose={() => onDone(null)}
+      footer={
+        <>
+          <button className="btn" onClick={() => onDone(null)}>
+            {t('Fechar')}
+          </button>
+          <button className="btn btn-primary" disabled={!checked.size} onClick={() => onDone({ fix: [...checked] })} data-testid="ui-check-fix">
+            {t('Corrigir {count}', { count: checked.size })}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3" data-testid="ui-check-dialog">
+        <p className="text-[12.5px] leading-snug text-text" data-testid="ui-check-family">
+          {familyText(report)}
+        </p>
+        {!groups.length && <div className="font-semibold text-bright">{t('Nenhum defeito encontrado.')}</div>}
+        <div className="max-h-[400px] space-y-3 overflow-y-auto">
+          {groups.map(([kind, indexes]) => {
+            const [title, detail] = kindText(kind)
+            return (
+              <section key={kind} data-testid={`ui-check-${kind}`}>
+                <div className="font-semibold text-bright">
+                  {title} <span className="font-mono text-[11px] text-warning">{indexes.length}</span>
+                </div>
+                <div className="mb-1.5 text-[12px] leading-snug text-muted">{detail}</div>
+                <div className="rounded-md border border-border bg-card">
+                  {indexes.map((index) => {
+                    const issue = report.issues[index]
+                    return (
+                      <div key={index} className="flex items-center gap-2.5 border-b border-border/60 px-3 py-1.5 text-[12.5px] last:border-b-0">
+                        {issue.fixable && (
+                          <input type="checkbox" aria-label={issue.file} checked={checked.has(index)} onChange={() => toggle(index)} />
+                        )}
+                        <span className="min-w-0 flex-1 truncate text-text">
+                          {issue.file}
+                          {issue.ids.length > 0 && (
+                            <span className="ml-2 font-mono text-[11px] text-muted">
+                              {issue.ids.slice(0, 6).join(', ')}
+                              {issue.ids.length > 6 ? '…' : ''}
+                            </span>
+                          )}
+                        </span>
+                        {issue.ids.length > 0 && (
+                          <button className="text-[12px] text-accent-text hover:underline" onClick={() => onDone({ open: issue })}>
+                            {t('Abrir')}
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+        {inherited > 0 && (
+          <p className="text-[12px] leading-snug text-muted">
+            {t('Outros {count} recortes fora da textura existem iguais na própria UI Violet, quase todos em telas antigas.', { count: inherited })}
+          </p>
+        )}
+        <p className="text-[12px] leading-snug text-muted">{t('O que não tem caixa de seleção precisa de ajuste à mão.')}</p>
+      </div>
+    </Modal>
+  )
+}
+
+export function openUiCheckDialog(report: UiCheck): Promise<UiCheckChoice | null> {
+  return new Promise((resolve) =>
+    openDialog((close) => (
+      <Check
+        report={report}
+        onDone={(choice) => {
+          close()
+          resolve(choice)
+        }}
+      />
+    )),
+  )
+}

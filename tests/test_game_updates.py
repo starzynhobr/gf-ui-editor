@@ -341,3 +341,32 @@ def test_known_update_ids_includes_legacy_violet_controls() -> None:
     assert {"3030", "4027"}.issubset(KNOWN_UPDATE_IDS["option_ui.xml"])
     assert {"5130", "5131", "5132"}.issubset(KNOWN_UPDATE_IDS["basicchar.xml"])
     assert "9547" in KNOWN_UPDATE_IDS["elfinventory.xml"]
+
+
+def test_option_ui_background_controls_are_required_and_inserted_hidden() -> None:
+    """Sem o 8112 o jogo fecha ao carregar a UI (UISetingWnd.cpp não testa nulo)."""
+    from gf_ui_editor.game_updates import KNOWN_UPDATE_IDS, insert_controls
+
+    def xml(children: str, count: int) -> str:
+        return (
+            '<Root_Node><BaseWndProperty WindowID="8002">'
+            f'<Container_Node Child_Cnt="{count}">{children}</Container_Node></BaseWndProperty></Root_Node>'
+        )
+
+    first = '<Style CtrlType="268435456" /><BaseWndProperty WindowID="3"></BaseWndProperty>'
+    required = (
+        '<Style CtrlType="268435456" /><BaseWndProperty WindowID="8112" WindowHeight="12" WindowWidth="12" Visible="1">'
+        '<BackGroundMap BGmap="uiobj01.dds"><NorUV NorUVLeft="5" NorUVTop="6" NorUVWidth="12" NorUVHeight="12" /></BackGroundMap>'
+        '<PictureNode><ForegroundUV ForegroundUVWidth="10" ForegroundUVHeight="10" /></PictureNode></BaseWndProperty>'
+    )
+    known = KNOWN_UPDATE_IDS["option_ui.xml"]
+    assert "8112" in known
+    text, inserted = insert_controls(xml(first, 1), xml(first + required, 2), set(known), relative="Option_ui.xml")
+    assert inserted == ["8112"]
+    assert 'Child_Cnt="2"' in text and 'CtrlType="268435456" /><BaseWndProperty WindowID="8112"' in text
+    for size in ("WindowWidth", "WindowHeight", "NorUVWidth", "ForegroundUVWidth", "ForegroundUVHeight", "Visible"):
+        assert f'{size}="0"' in text
+
+    child = '<Style ParentNode="8112" CtrlType="33554432" /><BaseWndProperty WindowID="3028"></BaseWndProperty>'
+    text, _ = insert_controls(xml(first, 1), xml(first + required + child, 3), set(known), relative="Option_ui.xml")
+    assert 'WindowID="3028"' in text and "ParentNode" not in text

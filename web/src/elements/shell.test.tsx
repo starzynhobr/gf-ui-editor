@@ -143,6 +143,60 @@ describe('painel de propriedades', () => {
     expect(mock.useDoc.getState().canUndo).toBe(true)
   })
 
+  it('edita o recorte de cada estado do botão e iguala os tamanhos num passo só', async () => {
+    const doc = mock.sampleDocument()
+    const [x, y] = doc.elements[2].geometry
+    Object.assign(doc.elements[2], {
+      geometry: [x, y, 31, 14],
+      uv: [208, 253, 47, 14],
+      atlas_uvs: { NorUV: [208, 253, 47, 14], FocusUV: [208, 268, 47, 14], DownUV: [208, 283, 31, 14], DisableUV: [208, 298, 47, 14] },
+    })
+    mock.loadMockDocument(shellState.open_path, doc)
+    act(() => mock.select([2]))
+    render(<PropertiesPanel />)
+    const field = document.querySelector('input[name=FocusUV-0]') as HTMLInputElement
+    expect(field.value).toBe('208')
+    fireEvent.change(field, { target: { value: '193' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    await waitFor(() => expect(mock.calls.applyEdits).toHaveBeenCalledTimes(1))
+    expect(mock.calls.applyEdits.mock.calls[0][0]).toEqual([
+      { index: 2, field: 'uv', name: 'FocusUV', before: [208, 268, 47, 14], after: [193, 268, 47, 14] },
+    ])
+    fireEvent.click(within(screen.getByTestId('crop-mismatch')).getByRole('button'))
+    await waitFor(() => expect(mock.calls.applyEdits).toHaveBeenCalledTimes(2))
+    expect(mock.calls.applyEdits.mock.calls[1][0]).toEqual([
+      { index: 2, field: 'uv', name: 'DownUV', before: [208, 283, 31, 14], after: [208, 283, 47, 14] },
+      { index: 2, field: 'geometry', before: [x, y, 31, 14], after: [x, y, 47, 14] },
+    ])
+  })
+
+  it('com vários selecionados, X anda junto num passo só', async () => {
+    act(() => mock.select([1, 3]))
+    render(<PropertiesPanel />)
+    const [first, second] = [1, 3].map((index) => mock.useDoc.getState().doc!.elements[index].geometry)
+    const field = document.querySelector('input[name=geometry-x]') as HTMLInputElement
+    fireEvent.change(field, { target: { value: String(first[0] - 4) } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    await waitFor(() => expect(mock.calls.applyEdits).toHaveBeenCalledTimes(1))
+    expect(mock.calls.applyEdits.mock.calls[0][0].map((edit: { index: number; after: number[] }) => [edit.index, edit.after[0]]))
+      .toEqual([[1, first[0] - 4], [3, second[0] - 4]])
+  })
+
+  it('Enter grava uma vez só e setas rápidas partem do valor atual', async () => {
+    act(() => mock.select([1]))
+    render(<PropertiesPanel />)
+    const field = document.querySelector('input[name=geometry-x]') as HTMLInputElement
+    act(() => field.focus())
+    fireEvent.change(field, { target: { value: '42' } })
+    fireEvent.keyDown(field, { key: 'Enter' }) // o Enter também tira o foco, que grava de novo
+    await waitFor(() => expect(mock.useDoc.getState().doc!.elements[1].geometry[0]).toBe(42))
+    expect(mock.calls.applyEdits).toHaveBeenCalledTimes(1)
+    fireEvent.keyDown(field, { key: 'ArrowUp' })
+    fireEvent.keyDown(field, { key: 'ArrowUp' })
+    await waitFor(() => expect(mock.calls.applyEdits).toHaveBeenCalledTimes(3))
+    expect(mock.calls.applyEdits.mock.calls.slice(1).map(([edits]) => [edits[0].before[0], edits[0].after[0]])).toEqual([[42, 43], [43, 44]])
+  })
+
   it('a roda do mouse não muda o campo', () => {
     act(() => mock.select([1]))
     render(<PropertiesPanel />)

@@ -74,6 +74,27 @@ export interface OfficialFixAllResult {
   open_affected: boolean
 }
 
+export type UiIssueKind =
+  | 'broken_xml' | 'wrong_type' | 'missing_texture' | 'outside_texture' | 'outside_window' | 'shifted' | 'guide_lines' | 'missing_window'
+
+export interface UiIssue {
+  kind: UiIssueKind
+  file: string
+  ids: string[]
+  texture: string
+  /** A UI Violet tem o mesmo defeito, no mesmo lugar. */
+  inherited: boolean
+  fixable: boolean
+  path: string
+}
+
+export interface UiCheck {
+  family: 'violet' | 'official' | 'unknown'
+  match: number
+  base_available: boolean
+  issues: UiIssue[]
+}
+
 export interface GameErrorLocation {
   error?: 'invalid'
   cpp: string
@@ -106,6 +127,9 @@ export const toolsApi = {
   officialScan: () => call<void>('official_scan'),
   officialControls: (path: string) => call<OfficialControls>('official_controls', path),
   officialFixAll: (files?: string[]) => call<OfficialFixAllResult>('official_fix_all', files ?? null),
+  uiCheck: () => call<UiCheck>('ui_check'),
+  uiCheckFix: (indexes: number[]) =>
+    call<{ files: string[]; backup: string | null; open_affected: boolean }>('ui_check_fix', indexes),
   locateGameError: (text: string) => call<GameErrorLocation>('locate_game_error', text),
   gameTextId: (path: string, windowId: string) => call<number | null>('game_text_id', path, windowId),
   textsExportInfo: () => call<{ available: boolean; has_edits: boolean; disabled: boolean }>('texts_export_info'),

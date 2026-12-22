@@ -122,8 +122,6 @@ from .game_updates import (
     error_candidates,
     files_missing_id,
     file_diff,
-    insert_controls,
-    missing_controls,
     official_text_for,
     parse_game_error,
     cached_count,
@@ -137,7 +135,7 @@ from . import home
 from .file_list import FILE_SECTIONS, TEXTURE_SUFFIXES
 from . import publishing
 from .update_dialog import SKIP, UPDATE, WhatsNewDialog
-from . import game_updates, project as project_module
+from . import family_base, game_updates, project as project_module
 from .document_session import save_document as save_xml_document
 from .project import (
     CHANGES_TTL,
@@ -6774,7 +6772,10 @@ class EditorWindow(QMainWindow):
         def work() -> None:
             try:
                 snapshot_official_ui(game_dir)
-                diffs, unavailable = scan_official(game_dir, project.resolve, base_bytes)
+                family_base.capture(game_dir)
+                diffs, unavailable = scan_official(
+                    game_dir, project.resolve, base_bytes, family_base.family_folder(project)
+                )
             except Exception:  # noqa: BLE001 - a comparação é só um aviso
                 return
             signals.done.emit((root, diffs, unavailable))
@@ -6850,7 +6851,10 @@ class EditorWindow(QMainWindow):
                 self.open_official_reference()
             return
         current = self.document.render_text()
-        missing = missing_controls(current, official)
+        in_project = self.project is not None and self.project.contains(self.document.path)
+        family = game_updates.reference_text(family_base.family_folder(self.project) if in_project else None, relative)
+        absent, rest = game_updates.missing_with_family(current, official, family)
+        missing = absent + rest
         if not missing:
             QMessageBox.information(
                 self,
@@ -6861,13 +6865,14 @@ class EditorWindow(QMainWindow):
         diff = self._official_diffs.get(relative.lower())
         new_ids = [window_id for window_id in missing if diff is not None and window_id in diff.new_ids]
         other_ids = [window_id for window_id in missing if window_id not in new_ids]
-        dialog = OfficialControlsDialog(
-            self.document.path.name, new_ids, other_ids, control_info(official, missing), focus_id, self
-        )
+        infos = control_info(official, missing)
+        if family is not None:
+            infos.update(control_info(family, absent))
+        dialog = OfficialControlsDialog(self.document.path.name, new_ids, other_ids, infos, focus_id, self)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
-        text, inserted = insert_controls(
-            current, official, set(dialog.selected_ids()), relative=self.document.path.name
+        text, inserted = game_updates.insert_with_family(
+            current, official, family, set(dialog.selected_ids()), relative=self.document.path.name
         )
         if not inserted:
             return

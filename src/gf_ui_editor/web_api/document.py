@@ -70,10 +70,11 @@ class DocumentApi:
     def doc_insert_controls(self, path: str, ids: list[str]) -> dict:
         target = Path(path).resolve()
         game = self._official_game_dir()
-        official = official_text_for(game, self._official_key(target)) if game is not None else None
+        key = self._official_key(target)
+        official = official_text_for(game, key) if game is not None else None
         if official is None:
             raise ValueError("Cópia oficial indisponível.")
-        return self._document_session.insert_controls(target, official, ids)
+        return self._document_session.insert_controls(target, official, ids, self._family_text(target, key))
 
     def doc_canvas_edit(self, edits: list[dict], locked: list[int], preview: bool, root_background: bool) -> dict:
         return self._document_session.edit_canvas(edits, locked, preview, root_background)

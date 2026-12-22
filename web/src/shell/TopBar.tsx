@@ -14,7 +14,7 @@ import { toggleSource, useSource } from '../source/SourcePanel'
 import { openMenuAt, type MenuItem } from '../ui/Menu'
 import { openResolutionsDialog } from '../resolutions/ResolutionsDialog'
 import {
-  convertProjectToLight, exportTexts, openOfficialCompare, openOfficialReference, resolveGameError, saveProjectVersion, showCleanup, showPull, showVersions,
+  convertProjectToLight, exportTexts, openOfficialCompare, openOfficialReference, openUiCheck, resolveGameError, saveProjectVersion, showCleanup, showPull, showVersions,
 } from '../project/flows'
 
 export default function TopBar() {
@@ -67,6 +67,7 @@ export default function TopBar() {
       { separator: true },
       { label: t('UI oficial de referência…'), icon: 'package', disabled: !project?.game_dir, onClick: () => void openOfficialReference() },
       { label: t('Comparar com a UI oficial…'), icon: 'search', disabled: !project?.game_dir, onClick: () => void openOfficialCompare() },
+      { label: t('Verificar UI…'), icon: 'sparkles', disabled: !project?.game_dir, onClick: () => void openUiCheck() },
       { label: t('Resolver erro do jogo…'), icon: 'alert', onClick: () => void resolveGameError() },
       { label: t('Exportar textos (.zip)…'), icon: 'type', disabled: !project?.game_dir, onClick: () => void exportTexts() },
     ]

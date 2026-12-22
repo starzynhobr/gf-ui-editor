@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { CanvasPoint, CanvasRect } from '../bridge'
 import { clamp, cropBetween, handles, moveCrop, resizeCrop, type Handle } from './geometry'
 import { useNavigationStyle } from '../canvas/navigationStyle'
@@ -20,13 +20,19 @@ function zoom(view: View, [x, y]: CanvasPoint, factor: number): View {
   return { x: x - (x - view.x) * ratio, y: y - (y - view.y) * ratio, scale }
 }
 
-export function AtlasSurface({ bitmap, label, cut, editing, frame, onCrop, onCursor }: {
+/** Recorte de outro estado do botão, desenhado na cor dele; clicar nele passa a editá-lo. */
+export type OtherCut = { state: string; label: string; crop: CanvasRect; color: string }
+
+export function AtlasSurface({ bitmap, label, cut, color, others = [], editing, frame, onCrop, onSelect, onCursor }: {
   bitmap: ImageBitmap | null | undefined
   label: string
   cut?: CanvasRect
+  color?: string
+  others?: OtherCut[]
   editing: boolean
   frame: Frame
   onCrop: (crop: CanvasRect) => void
+  onSelect?: (state: string) => void
   /** Pixel da textura sob o mouse (null ao sair da vista), para a linha "Cursor". */
   onCursor?: (point: CanvasPoint | null) => void
 }) {
@@ -101,10 +107,12 @@ export function AtlasSurface({ bitmap, label, cut, editing, frame, onCrop, onCur
     const target = event.target as HTMLElement
     const handle = target.dataset.edge as Handle | undefined
     const pan = !editing || event.button !== 0 || event.altKey
+    const other = pan ? undefined : others.find(({ state }) => state === target.dataset.cut)
+    if (other) onSelect?.(other.state)
     gesture.current = {
       id: event.pointerId, start: [event.clientX, event.clientY],
       origin: pan ? [view.x, view.y] : point(event),
-      crop: target.closest('.gf-atlas-cut') ? cut : undefined,
+      crop: other?.crop ?? (target.closest('.gf-atlas-cut') ? cut : undefined),
       handle, pan,
     }
   }
@@ -153,11 +161,17 @@ export function AtlasSurface({ bitmap, label, cut, editing, frame, onCrop, onCur
       {bitmap ? <>
         <canvas ref={image} width={width} height={height}
           style={{ left: view.x, top: view.y, width: width * view.scale, height: height * view.scale }} />
+        {others.map(({ state, label: name, crop, color: tint }) => crop[2] > 0 && crop[3] > 0 &&
+          <div key={state} className="gf-atlas-other" data-cut={state} title={name} style={{
+            left: view.x + crop[0] * view.scale, top: view.y + crop[1] * view.scale,
+            width: crop[2] * view.scale, height: crop[3] * view.scale, '--cut-color': tint,
+          } as CSSProperties} />)}
         {activeCut && activeCut[2] > 0 && activeCut[3] > 0 &&
           <div className="gf-atlas-cut" style={{
             left: view.x + activeCut[0] * view.scale, top: view.y + activeCut[1] * view.scale,
             width: activeCut[2] * view.scale, height: activeCut[3] * view.scale,
-          }}>
+            ...(color ? { '--cut-color': color } : {}),
+          } as CSSProperties}>
             {editing && handles.map((handle) => <span key={handle} data-edge={handle} />)}
           </div>}
         <output className="gf-atlas-magnification">{Math.round(view.scale * 100)}%</output>

@@ -7,7 +7,7 @@
 import { create } from 'zustand'
 import { openCanvasDocument, type CanvasDocument } from '../bridge'
 import * as store from '../doc/store'
-import type { DocState, Edit } from '../doc/store'
+import type { DocState, EditSource } from '../doc/store'
 
 export class StoreUnavailable extends Error {}
 
@@ -132,7 +132,7 @@ const unavailable = () => {
   throw new StoreUnavailable('edição indisponível')
 }
 
-export const applyEdits = (edits: Edit[], label: string) => guard(() => store.applyEdits(edits, label), unavailable)
+export const applyEdits = (edits: EditSource, label: string) => guard(() => store.applyEdits(edits, label), unavailable)
 export const undo = () => guard(() => store.undo(), () => undefined)
 export const redo = () => guard(() => store.redo(), () => undefined)
 export const previewSave = () => guard(() => store.previewSave(), () => '')

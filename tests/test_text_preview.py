@@ -29,6 +29,16 @@ def test_player_sample_comes_before_every_mode() -> None:
     assert text_preview.element_text(element, "xml", {}, sample="") == "XML"  # amostra vazia não conta
 
 
+def test_coins_are_shown_with_the_widest_value() -> None:
+    from gf_ui_editor import player_sample
+
+    texts = [player_sample.sample_text("Inventory.xml", window_id) for window_id in ("4001", "4002", "4003", "4004")]
+    assert texts == ["999999", "99", "99", ""]
+    assert player_sample.sample_text("shop.xml", "2200") == "999999" and player_sample.sample_text("StarShop.xml", "13022") == "99"
+    # no Transport o ouro tem o WindowID maior que a prata e o bronze
+    assert [player_sample.sample_text("Transport.xml", window_id) for window_id in ("3070", "3050", "3060")] == ["999999", "99", "99"]
+
+
 def test_off_and_xml_modes() -> None:
     assert text_preview.element_text(_element(text="Olá"), "off", {}) == ""
     assert text_preview.element_text(_element(text="Olá"), "xml", {}) == "Olá"

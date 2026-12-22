@@ -1,7 +1,7 @@
 // Edições feitas pela casca (painel): um lote = um passo de desfazer, pelo doc/store.
 import { api, errorText } from '../api'
 import type { CanvasElement } from '../bridge'
-import type { Edit } from '../doc/store'
+import type { Edit, EditSource } from '../doc/store'
 import { t } from '../i18n'
 import { showStatus, useShell } from '../store'
 import { applyEdits, docState, StoreUnavailable } from '../shell/doc'
@@ -9,7 +9,7 @@ import { confirm, message, prompt } from '../ui/dialogs'
 import { openMenuAt } from '../ui/Menu'
 import { chooseFromList } from '../ui/ChooseDialog'
 
-export async function editElement(edits: Edit[], label: string): Promise<boolean> {
+export async function editElement(edits: EditSource, label: string): Promise<boolean> {
   try {
     await applyEdits(edits, label)
     return true

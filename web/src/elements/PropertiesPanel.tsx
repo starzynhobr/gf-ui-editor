@@ -6,12 +6,13 @@ import { Select } from '../ui/Select'
 import { atlasModule } from '../shell/atlas'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type TreeRow } from '../api'
-import type { CanvasElement, CanvasRect } from '../bridge'
-import { useT } from '../i18n'
+import type { AtlasElement, CanvasElement, CanvasRect } from '../bridge'
+import { t as translate, useT } from '../i18n'
 import { useShell } from '../store'
 import { editElement, changeTexture } from './edits'
-import { useDocState, useEditingAvailable } from '../shell/doc'
+import { selectElements, useDocState, useEditingAvailable } from '../shell/doc'
 import { Icon } from '../ui/Icon'
+import { peersOf } from './peers'
 import { FONT_FIELDS, gameColorToHex, hexToGameColor, kindLabel } from './kinds'
 
 /** Campo numérico: setas ±1 (Shift ±10), Enter/sair do campo grava, roda do mouse não muda. */
@@ -144,6 +145,104 @@ function Choice({
   )
 }
 
+const CROP_STATES = ['NorUV', 'FocusUV', 'DownUV', 'DisableUV', 'ThumbUV'] as const
+
+function cropLabel(state: string): string {
+  switch (state) {
+    case 'FocusUV':
+      return translate('Mouse sobre (hover)')
+    case 'DownUV':
+      return translate('Pressionado')
+    case 'DisableUV':
+      return translate('Desativado')
+    case 'ThumbUV':
+      return translate('Cursor do slider')
+    default:
+      return translate('Normal')
+  }
+}
+
+/** Recorte de cada estado do controle na textura (o botão tem quatro; os outros, só o normal). */
+function Crops({ element, disabled }: { element: CanvasElement; disabled: boolean }) {
+  const t = useT()
+  const cuts = (element as AtlasElement).atlas_uvs ?? (element.uv ? { NorUV: element.uv } : {})
+  const states = CROP_STATES.filter((state) => cuts[state])
+  if (!states.length) {
+    return (
+      <Field label={t('Recorte DDS')}>
+        <span className="font-mono text-[12px] text-text">—</span>
+      </Field>
+    )
+  }
+  const label = t('Recorte do WindowID {id}', { id: element.id })
+  const setCut = (state: string, position: number, value: number) => {
+    return editElement((latest) => {
+      const now = latest.elements[element.index] as AtlasElement
+      const before = now.atlas_uvs?.[state] ?? now.uv
+      if (!before) return []
+      const after = [...before] as CanvasRect
+      after[position] = value
+      return [{ index: element.index, field: 'uv', name: state, before, after }]
+    }, label)
+  }
+  const [, , width, height] = cuts.NorUV ?? element.geometry
+  const button = Boolean(cuts.FocusUV)
+  const uneven = states.filter((state) => cuts[state][2] !== width || cuts[state][3] !== height)
+  const stretched = element.geometry[2] !== width || element.geometry[3] !== height
+  const equalize = () =>
+    editElement(
+      [
+        ...uneven.map((state) => {
+          const before = cuts[state]
+          return { index: element.index, field: 'uv' as const, name: state, before, after: [before[0], before[1], width, height] as CanvasRect }
+        }),
+        ...(stretched
+          ? [{ index: element.index, field: 'geometry' as const, before: element.geometry, after: [element.geometry[0], element.geometry[1], width, height] as CanvasRect }]
+          : []),
+      ],
+      t('Igualar tamanhos'),
+    )
+  return (
+    <div className="space-y-2" data-testid="crops">
+      <span className="text-[12px] text-muted">{t('Recorte DDS')}</span>
+      {states.map((state) => (
+        <div key={state} className="space-y-1" data-testid={`crop-${state}`}>
+          {states.length > 1 && <div className="text-[11.5px] text-text">{cropLabel(state)}</div>}
+          <div className="grid grid-cols-2 gap-1.5">
+            {['X', 'Y', t('L   ').trim(), t('A   ').trim()].map((prefix, position) => (
+              <NumberField
+                key={position}
+                name={`${state}-${position}`}
+                prefix={prefix}
+                min={0}
+                value={cuts[state][position]}
+                disabled={disabled}
+                title={state + ['Left', 'Top', 'Width', 'Height'][position]}
+                onCommit={(value) => setCut(state, position, value)}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+      {button && (uneven.length > 0 || stretched) && (
+        <div className="space-y-1.5" data-testid="crop-mismatch">
+          <p className="text-[11.5px] leading-snug text-warning">
+            {t('O botão e os recortes têm tamanhos diferentes: o jogo estica ou espreme a arte.')}
+          </p>
+          <button
+            className="btn h-7 w-full"
+            disabled={disabled}
+            title={t('Usa a largura e a altura do recorte Normal nos outros estados e no botão')}
+            onClick={() => void equalize()}
+          >
+            {t('Igualar tamanhos')}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function PropertiesPanel() {
   const t = useT()
   const path = useDocState((state) => state.path)
@@ -184,21 +283,33 @@ export default function PropertiesPanel() {
   const kind = kindLabel(element.kind, element.ctrl_type)
   const font = fontFields(element)
   const geometry = element.geometry
+  const peers = peersOf(doc, selection)
+  // Com vários selecionados, X e Y andam juntos (como arrastar); L e A mudam nos do mesmo tamanho.
   const setGeometry = (position: number, value: number) => {
-    const after = [...geometry] as CanvasRect
-    after[position] = value
+    const targets = selection.length > 1 && element.index !== 0
+      ? selection.filter((index) => index !== 0 && !locked.includes(index))
+      : [element.index]
     return editElement(
-      [{ index: element.index, field: 'geometry', before: geometry, after }],
+      ({ elements }) => {
+        const from = elements[element.index].geometry[position]
+        return targets.map((index) => elements[index]).filter((item) => position < 2 || item.geometry[position] === from).map((item) => {
+          const after = [...item.geometry] as CanvasRect
+          after[position] = position < 2 ? after[position] + value - from : value
+          return { index: item.index, field: 'geometry' as const, before: item.geometry, after }
+        })
+      },
       t('Mover/redimensionar WindowID {id}', { id: element.id }),
     )
   }
   const setFont = (name: string, value: string) => {
     const before = font[name]
     if (before === undefined || before === value) return Promise.resolve(true)
-    return editElement([{ index: element.index, field: 'font', name, before, after: value }], `${name} = ${value}`)
+    return editElement(({ elements }) => {
+      const now = fontFields(elements[element.index])[name]
+      return now === undefined ? [] : [{ index: element.index, field: 'font', name, before: now, after: value }]
+    }, `${name} = ${value}`)
   }
   const title = row?.text || `WindowID ${element.id}`
-  const uv = element.uv
 
   return (
     <div className="space-y-3 p-4" data-testid="properties-panel">
@@ -214,6 +325,16 @@ export default function PropertiesPanel() {
           {selection.length > 1 && <span className="font-normal text-muted">{t(' · {count} selecionados', { count: selection.length })}</span>}
         </div>
         {isLocked && <div className="text-[12px] text-accent-text">{t('Bloqueado')}</div>}
+        {peers.length > selection.length && (
+          <button
+            className="btn h-7 w-full"
+            data-testid="select-peers"
+            title={t('Seleciona o mesmo controle em todas as linhas, para mover tudo junto. Com Ctrl+clique você escolhe mais de um antes.')}
+            onClick={() => selectElements(peers)}
+          >
+            {t('Selecionar iguais ({count})', { count: peers.length })}
+          </button>
+        )}
       </div>
 
       <Card title={t('POSIÇÃO E TAMANHO')}>
@@ -229,9 +350,7 @@ export default function PropertiesPanel() {
         <Field label={t('Arquivo')}>
           <input readOnly className="field h-7 w-full font-mono text-[12px]" value={element.texture ?? ''} data-testid="texture-name" />
         </Field>
-        <Field label={t('Recorte DDS')}>
-          <span className="font-mono text-[12px] text-text">{uv ? `X ${uv[0]} · Y ${uv[1]} · ${uv[2]} × ${uv[3]}` : '—'}</span>
-        </Field>
+        <Crops key={element.index} element={element} disabled={disabled} />
         {element.texture != null && (<>
         <button
           className="btn h-7 w-full"

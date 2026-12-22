@@ -11,9 +11,9 @@ import { pollExternalChange } from '../doc/externalActions'
 import { AtlasHost } from '../atlas/AtlasHost'
 import { showStatus, useShell } from '../store'
 import { CanvasToolbar } from './CanvasToolbar'
-import { drawDots, drawReferenceLayer, drawScene, drawScreen, drawsRootTexture, sceneRows, sceneTextRequests, type SceneOptions } from './drawScene'
+import { drawDots, drawReferenceLayer, drawScene, drawScreen, drawsRootTexture, sceneRows, sceneTextRequests, textBox, type SceneOptions } from './drawScene'
 import {
-  between, contains, draftScene, intersects, moves, resizeHandles, resizes, visibleRows,
+  between, contains, draftScene, hitRows, intersects, moves, resizeHandles, resizes, visibleRows,
   type Axis, type GeometryEdit, type Handle,
 } from './geometry'
 import { wheelAction } from './wheel'
@@ -455,10 +455,14 @@ export default function CanvasView({ path, language, resolution, onSelect, onHov
   function doubleClick(event: MouseEvent<HTMLDivElement>) {
     if (event.button !== 0) return
     const point = scenePoint(event)
-    const hit = rows.findLast(({ box }) => contains(box, point))?.element
+    const hit = hitsAt(point)[0]?.element
     if (hit) window.dispatchEvent(new CustomEvent('gf:element-dblclick', {
       detail: { index: hit.index, windowId: hit.id },
     }))
+  }
+
+  function hitsAt(point: CanvasPoint) {
+    return hitRows(rows, point, (row) => textBox(row, options, gameText.masks))
   }
 
   function handleAt(point: CanvasPoint) {
@@ -494,7 +498,10 @@ export default function CanvasView({ path, language, resolution, onSelect, onHov
     const handle = pan ? undefined : handleAt(point)
     const rootRow = rows.find(({ element }) => element.index === 0)
     const additive = event.ctrlKey || event.shiftKey || event.metaKey
-    const hit = rows.findLast(({ box }) => contains(box, point))
+    const hits = hitsAt(point)
+    // Alt+clique: o controle que está embaixo do selecionado (e volta ao primeiro no fim).
+    const under = event.altKey && !additive ? hits.findIndex(({ element }) => element.index === selected) + 1 : 0
+    const hit = hits[under] ?? hits[0]
     const target = frame && rootRow && selected === 0 && !additive && contains(frame, point)
       ? 0 : hit?.element.index ?? null
     let indexes = activeIndexes(selection)
@@ -526,7 +533,7 @@ export default function CanvasView({ path, language, resolution, onSelect, onHov
       } else {
         setCursor(space.current ? 'grab' : rows.some(({ box }) => contains(box, point)) ? 'move' : 'default')
       }
-      const hit = space.current ? undefined : rows.findLast(({ box }) => contains(box, point))
+      const hit = space.current ? undefined : hitsAt(point)[0]
       if (!hit) {
         if (hovering.current !== null) clearHover()
       } else if (hoverListener.current) {

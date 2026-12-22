@@ -245,10 +245,15 @@ export const select: (indexes: number[], mode?: 'replace' | 'add' | 'toggle') =>
   }
   update({ selection: [...next] })
 }
+/** Edições prontas, ou calculadas na vez delas sobre o documento atual (campos que gravam em sequência). */
+export type EditSource = Edit[] | ((doc: CanvasDocument) => Edit[])
 /** Aplica um lote como UM passo de desfazer (label aparece em Editar > Desfazer). */
-export const applyEdits: (edits: Edit[], label: string) => Promise<void> = (edits, label) => {
+export const applyEdits: (edits: EditSource, label: string) => Promise<void> = (source, label) => {
   const path = state().path
   return run(async () => {
+    const { doc: latest } = state()
+    if (!latest) return
+    const edits = typeof source === 'function' ? source(latest) : source
     const batch = edits.filter((edit) => JSON.stringify(edit.before) !== JSON.stringify(edit.after))
     if (!batch.length || !path || state().path !== path) return
     const doc = await call<CanvasDocument>('doc_edit', batch)

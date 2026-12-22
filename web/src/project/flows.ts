@@ -10,6 +10,7 @@ import { chooseFromList } from '../ui/ChooseDialog'
 import { confirm, message, prompt } from '../ui/dialogs'
 import { promptMultiline } from '../ui/MultilinePrompt'
 import { openCleanupDialog } from './CleanupDialog'
+import { openUiCheckDialog } from './UiCheckDialog'
 import { openOfficialControlsDialog, openOfficialFixAllDialog, openOfficialReferenceDialog } from './OfficialDialogs'
 import { officialKey, refreshOfficialStatus, startOfficialScan, useOfficial } from './official'
 import { openPullDialog } from './PullDialog'
@@ -306,6 +307,36 @@ export async function resolveGameError(): Promise<void> {
     return
   }
   await openOfficialCompare(id)
+}
+
+// ---- verificar a UI -------------------------------------------------------------------------------
+export async function openUiCheck(): Promise<void> {
+  const title = t('Verificar UI')
+  const root = useShell.getState().shell?.project?.root
+  if (!root || !(await saveBeforeProjectAction())) return
+  try {
+    const report = await withProgress(t('Verificando a UI…'), () => toolsApi.uiCheck())
+    const choice = await openUiCheckDialog(report)
+    if (!choice) return
+    if (choice.open) {
+      await openXml(choice.open.path)
+      if (!same(useShell.getState().shell?.open_path, choice.open.path)) return
+      useShell.setState({ view: 'workspace', page: 'elements' })
+      await waitForDocument(choice.open.path)
+      const wanted = new Set(choice.open.ids)
+      selectElements((docState().doc?.elements ?? []).filter((item) => wanted.has(item.id)).map((item) => item.index))
+      return
+    }
+    const result = await withProgress(t('Corrigindo a UI…'), () => toolsApi.uiCheckFix(choice.fix))
+    await projectFilesChanged(root, result.open_affected)
+    await message(
+      'info',
+      title,
+      t('{count} arquivo(s) corrigido(s). Um backup foi salvo em Versões; clique em Enviar para o jogo para testar.', { count: result.files.length }),
+    )
+  } catch (error) {
+    await message('error', title, errorText(error))
+  }
 }
 
 // ---- exportar textos -----------------------------------------------------------------------------

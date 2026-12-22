@@ -63,6 +63,8 @@ KNOWN_UPDATE_IDS: dict[str, frozenset[str]] = {
     "itemmallhot.xml": frozenset({"204"}),
     "itemmallnewdetail.xml": frozenset({"10002", "21004", "21005", "33004", "34004", "35001", "35002", "35003", "35004"}),
     "loginwnd.xml": frozenset({"30000", "40000"}),
+    # FunctionWnd.cpp fecha o jogo ao carregar a UI sem estes três.
+    "menu.xml": frozenset({"3004", "5081", "5091"}),
     "option_case.xml": frozenset({"10003"}),
     "option_ui.xml": frozenset({"3028", "3029", "3030", "3031", "4025", "4026", "4027", "4028", "8113", "8114"}),
     "radar.xml": frozenset({"4080", "4090"}),
@@ -82,18 +84,34 @@ KNOWN_UPDATE_IDS: dict[str, frozenset[str]] = {
 # (Visible="0" e dimensões/recortes 0×0) para não desenhar elementos flutuando
 # fora do layout da UI custom (ex.: barra de rolagem do ElfInventory).
 # UIs que já têm o controle nunca passam por insert_controls e ficam intactas.
+# O jogo usa o 8112 do Option_ui (UISetingWnd.cpp) sem testar se existe: sem ele,
+# fecha ao carregar a UI. Os demais são fundos e molduras que as UIs antigas que
+# funcionam trazem como marcadores 0×0.
 HIDDEN_ON_INSERT_IDS: dict[str, frozenset[str]] = {
     "elfinventory.xml": frozenset({"9547"}),
+    "elflotterylist.xml": frozenset({"300"}),
+    "itemexchange.xml": frozenset({"28", "29", "31"}),
+    "itemmallnewdetail.xml": frozenset({"1008", "2001", "2002", "2003", "2004"}),
+    "lotterygo.xml": frozenset({"3007"}),
+    "option_ui.xml": frozenset({"8013", *(str(i) for i in range(8100, 8115))}),
+    "rainbowroadgamewnd.xml": frozenset(str(i) for i in range(3040, 3064)),
+    "rainbowroadtypewnd.xml": frozenset({"1008", "1009"}),
+    "worldmap4.xml": frozenset({"20059", "20060"}),
+}
+for _name, _ids in HIDDEN_ON_INSERT_IDS.items():
+    KNOWN_UPDATE_IDS[_name] = KNOWN_UPDATE_IDS.get(_name, frozenset()) | _ids
+
+# Controle da base da família (UI Violet/Black) que UIs testadas no jogo não têm e
+# funcionam sem. As imagens nem entram aqui: ver `_family_required`.
+FAMILY_OPTIONAL_IDS: dict[str, frozenset[str]] = {
+    "equipment.xml": frozenset({"20001"}),
 }
 
 _HIDE_ATTR_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r'\bVisible\s*=\s*"1"'), 'Visible="0"'),
     (re.compile(r'\bWindowWidth\s*=\s*"\d+"'), 'WindowWidth="0"'),
     (re.compile(r'\bWindowHeight\s*=\s*"\d+"'), 'WindowHeight="0"'),
-    (re.compile(r'\bThumbUVWidth\s*=\s*"\d+"'), 'ThumbUVWidth="0"'),
-    (re.compile(r'\bThumbUVHeight\s*=\s*"\d+"'), 'ThumbUVHeight="0"'),
-    (re.compile(r'\bNorUVWidth\s*=\s*"\d+"'), 'NorUVWidth="0"'),
-    (re.compile(r'\bNorUVHeight\s*=\s*"\d+"'), 'NorUVHeight="0"'),
+    (re.compile(r'\b(\w+UV(?:Width|Height))\s*=\s*"\d+"'), r'\1="0"'),
 )
 
 
@@ -455,6 +473,11 @@ def _strip_dangling_parent(block: str, available_ids: set[str]) -> str:
     return new_tag + block[match.end(1):]
 
 
+def encodable(block: str) -> str:
+    """Bloco que dá para gravar: XMLs do servidor trazem acentos fora do Big5, lidos como U+FFFD."""
+    return block.replace("\ufffd", "?")
+
+
 def _plan(
     project_text: str,
     official_text: str,
@@ -490,13 +513,14 @@ def _plan(
             missing.append(window_id)
             if wanted is not None and window_id not in wanted:
                 continue
-            block = official_text[start:end].replace("\r\n", "\n").replace("\n", nl)
+            block = encodable(official_text[start:end]).replace("\r\n", "\n").replace("\n", nl)
             block = _strip_dangling_parent(block, available_ids)
             if window_id in hidden_ids:
                 block = _hide_control_block(block)
             indent = anchor_indent if anchor_indent is not None else _line_indent(official_text, start)
             pending.append(nl + indent + block)
-            available_ids.add(window_id)
+            if window_id not in hidden_ids:  # filho de pai oculto sumiria junto
+                available_ids.add(window_id)
             added += 1
         if pending:
             edits.append((anchor_end, anchor_end, "".join(pending)))
@@ -532,6 +556,59 @@ def insert_controls(
         text = text[:start] + replacement + text[end:]
     inserted = [window_id for window_id in missing if ids is None or window_id in ids]
     return text, inserted
+
+
+def reference_text(family_dir: Path | None, relative: str) -> str | None:
+    """O XML da base da família (UI Violet/Black) correspondente, se houver."""
+    if family_dir is None:
+        return None
+    try:
+        return (family_dir / relative).read_bytes().decode(UIDocument.encoding, "replace")
+    except OSError:
+        return None
+
+
+def missing_with_family(project_text: str, official_text: str, family_text: str | None) -> tuple[list[str], list[str]]:
+    """(faltam em relação à base da família, faltam só em relação ao oficial)."""
+    family = missing_controls(project_text, family_text) if family_text is not None else []
+    seen = set(family)
+    return family, [window_id for window_id in missing_controls(project_text, official_text) if window_id not in seen]
+
+
+def _family_required(relative: str, family_text: str | None, ids: list[str]) -> list[str]:
+    """Dos `ids` que a base da família tem, os que valem como falta de verdade.
+
+    Imagem é fundo ou moldura: as UIs antigas a desenham na própria janela, e inserir a da
+    base cobriria a arte delas. As que o jogo exige estão em `KNOWN_UPDATE_IDS`.
+    """
+    if family_text is None or not ids:
+        return []
+    optional = FAMILY_OPTIONAL_IDS.get(relative.lower(), frozenset())
+    infos = control_info(family_text, ids)
+    return [
+        window_id for window_id in ids
+        if window_id not in optional and window_id in infos and infos[window_id].kind not in ("image", "panel")
+    ]
+
+
+def insert_with_family(
+    project_text: str,
+    official_text: str,
+    family_text: str | None,
+    ids: set[str] | None,
+    *,
+    relative: str,
+) -> tuple[str, list[str]]:
+    """Insere os controles tirando da base da família o que ela tem e do oficial o resto.
+
+    A base da família tem a mesma planta de textura da UI, então os controles dela entram
+    como são; só os que vêm do oficial seguem `HIDDEN_ON_INSERT_IDS`.
+    """
+    inserted: list[str] = []
+    if family_text is not None:
+        project_text, inserted = insert_controls(project_text, family_text, ids)
+    text, rest = insert_controls(project_text, official_text, ids, relative=relative)
+    return text, inserted + rest
 
 
 def control_info(official_text: str, ids: list[str]) -> dict[str, ControlInfo]:
@@ -583,11 +660,14 @@ def file_diff(
     ui_dir: Path | Callable[[str], Path],
     relative: str,
     base_bytes: Callable[[str], bytes | None] | None = None,
+    family_dir: Path | None = None,
 ) -> FileDiff | None:
     """Controles do oficial atual que `ui_dir/relative` não tem; None se nada a mostrar.
 
     `base_bytes(relative)` devolve o arquivo como era quando o projeto foi criado:
     se for uma versão oficial já vista, o que surgiu desde então também é "novo".
+    `family_dir` é a base das UIs com a planta da UI Violet: ela já não tem o que essas UIs
+    dispensam, então o que falta em relação a ela é "novo", menos imagens e opcionais.
     """
     entry = official_entries(game_dir).get(relative.replace("\\", "/").lower())
     if entry is None:
@@ -605,8 +685,9 @@ def file_diff(
     mine_text, official_text = _read_text(mine_path), official_raw.decode(UIDocument.encoding, "replace")
     if mine_text is None:
         return None
-    missing = missing_controls(mine_text, official_text)
-    if not missing:
+    family_text = reference_text(family_dir, entry.relative)
+    family, missing = missing_with_family(mine_text, official_text, family_text)
+    if not missing and not family:
         return None
     references = [previous_official(entry)]
     base = base_bytes(entry.relative) if base_bytes is not None else None
@@ -618,10 +699,12 @@ def file_diff(
         old_text = _read_text(reference) if reference is not None else None
         if old_text is not None:
             new |= window_ids(official_text) - window_ids(old_text)
+    new.update(_family_required(entry.relative, family_text, family))
+    absent = family + missing
     return FileDiff(
         entry.relative,
-        [window_id for window_id in missing if window_id in new],
-        [window_id for window_id in missing if window_id not in new],
+        [window_id for window_id in absent if window_id in new],
+        [window_id for window_id in absent if window_id not in new],
     )
 
 
@@ -629,6 +712,7 @@ def scan(
     game_dir: Path,
     ui_dir: Path | Callable[[str], Path],
     base_bytes: Callable[[str], bytes | None] | None = None,
+    family_dir: Path | None = None,
 ) -> tuple[dict[str, FileDiff], int]:
     """Diferenças por arquivo (chave em minúsculas) e quantos oficiais não têm cópia."""
     diffs: dict[str, FileDiff] = {}
@@ -637,7 +721,7 @@ def scan(
         if official_xml(game_dir, entry) is None:
             unavailable += 1
             continue
-        diff = file_diff(game_dir, ui_dir, entry.relative, base_bytes)
+        diff = file_diff(game_dir, ui_dir, entry.relative, base_bytes, family_dir)
         if diff is not None:
             diffs[key] = diff
     return diffs, unavailable

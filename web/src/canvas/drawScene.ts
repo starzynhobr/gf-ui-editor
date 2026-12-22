@@ -147,6 +147,13 @@ export function sceneTextRequests(rows: Rows, options: TextOptions, layers: Canv
   return requests
 }
 
+/** Onde o texto do controle aparece na cena (undefined se não há texto desenhado). */
+export function textBox({ element, box }: Rows[number], options: TextOptions, masks: TextMasks): CanvasRect | undefined {
+  const request = textRequest(element, box, options)
+  const raster = request && masks.get(JSON.stringify(request))
+  return raster && [box[0] + raster.left, box[1] + raster.top, raster.image.width, raster.image.height]
+}
+
 export function drawText(ctx: CanvasRenderingContext2D, element: CanvasElement, box: CanvasRect,
   options: TextOptions, masks: TextMasks, fallback = '') {
   const request = textRequest(element, box, options, fallback)

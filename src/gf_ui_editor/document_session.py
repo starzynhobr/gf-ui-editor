@@ -253,13 +253,13 @@ class DocumentSession:
         self._document = replacement
         return {"changed": True, "doc": scene}
 
-    def insert_controls(self, path: Path, official: str, ids: list[str]) -> dict:
+    def insert_controls(self, path: Path, official: str, ids: list[str], family: str | None = None) -> dict:
         with self._lock:
             document, context = self._require()
             if document.path != path:
                 raise ValueError("O XML aberto mudou.")
             current = document.render_text()
-            text, _ = game_updates.insert_controls(current, official, set(ids), relative=path.name)
+            text, _ = game_updates.insert_with_family(current, official, family, set(ids), relative=path.name)
             return self._replace_source(document, context, text, current)
 
     def move_source_history(self, redo: bool) -> dict:

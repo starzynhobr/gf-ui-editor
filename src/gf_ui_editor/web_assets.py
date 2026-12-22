@@ -103,7 +103,7 @@ class WebAssets:
         return base
 
     def _serve_texture(self, core, event) -> None:
-        from System.IO import File, FileAccess, FileMode, FileShare
+        from System.IO import File, FileAccess, FileMode, FileShare, MemoryStream
 
         uri = urlsplit(event.Request.Uri)
         mapping = self._layered.get(uri.hostname)
@@ -132,7 +132,16 @@ class WebAssets:
                         if path is None and key.as_posix().lower() not in source.deleted:
                             path = lookup.fallback_texture(key) or lookup.fallback_texture(relative)
                 if path is not None and path.is_file():
-                    stream = File.Open(str(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)
+                    # Cópia na memória: o WebView2 só solta o stream quando o .NET recolhe, e com o arquivo
+                    # aberto o Windows recusa a troca atômica da textura (Verificar UI, restaurar versão…).
+                    opened = File.Open(str(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)
+                    try:
+                        copy = MemoryStream()
+                        opened.CopyTo(copy)
+                        copy.Position = 0
+                        stream = copy
+                    finally:
+                        opened.Dispose()
             except Exception:
                 # An external image editor can replace the file between lookup and open.
                 pass

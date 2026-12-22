@@ -49,7 +49,7 @@
 }
 .gf-atlas-card-title { font-size: 11px; font-weight: 650; letter-spacing: .04em; color: var(--color-muted); }
 .gf-atlas-legend { display: flex; align-items: center; gap: 7px; }
-.gf-atlas-legend::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--color-gold); flex: none; }
+.gf-atlas-legend::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--cut-color, var(--color-gold)); flex: none; }
 .gf-atlas-spacer { flex: 1; }
 .gf-atlas-hint { margin: 0; font-size: 12px; line-height: 1.4; color: var(--color-muted); }
 .gf-atlas-cursor { margin: 0; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; color: var(--color-text); font-variant-numeric: tabular-nums; }
@@ -68,17 +68,30 @@
 .gf-atlas-surface > canvas { position: absolute; image-rendering: pixelated; pointer-events: none; }
 .gf-atlas-cut {
   position: absolute;
-  outline: 1px solid var(--color-gold);
+  outline: 1px solid var(--cut-color, var(--color-gold));
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-chrome) 75%, transparent);
-  background-color: color-mix(in srgb, var(--color-gold) 15%, transparent);
+  background-color: color-mix(in srgb, var(--cut-color, var(--color-gold)) 15%, transparent);
   pointer-events: none;
 }
 .gf-atlas-surface[data-editing="true"] .gf-atlas-cut { pointer-events: auto; cursor: move; }
+.gf-atlas-other {
+  position: absolute;
+  outline: 1px dashed var(--cut-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-chrome) 60%, transparent);
+  pointer-events: none;
+}
+.gf-atlas-surface[data-editing="true"] .gf-atlas-other { pointer-events: auto; cursor: pointer; }
+.gf-atlas-surface[data-editing="true"] .gf-atlas-other:hover { background-color: color-mix(in srgb, var(--cut-color) 20%, transparent); }
+.gf-atlas-states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+.gf-atlas-states > span { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--color-muted); }
+.gf-atlas-states > span[data-active="true"] { color: var(--color-bright); }
+.gf-atlas-states > span::before { content: ""; width: 9px; height: 9px; border-radius: 2px; background: var(--cut-color); flex: none; }
+.gf-atlas-pending { color: var(--color-warning); }
 .gf-atlas-cut > span {
   position: absolute;
   width: 8px;
   height: 8px;
-  background: var(--color-gold);
+  background: var(--cut-color, var(--color-gold));
   border: 1px solid var(--color-chrome);
   transform: translate(-50%, -50%);
 }

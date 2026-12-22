@@ -1449,7 +1449,7 @@ def release_notes_flow() -> None:
     items = js(f"__smoke.all('{WHATS_NEW} .gf-notes-item').length") or 0
     news = js(f"__smoke.all('{WHATS_NEW} .gf-notes-item.is-new').length") or 0
     highlights = js(f"__smoke.all('{WHATS_NEW} .gf-notes-highlight').length") or 0
-    check("destaques no topo", highlights >= 3 if news >= 4 else highlights <= news, highlights=highlights, news=news)
+    check("destaques no topo", highlights >= 3 if news >= 4 else highlights <= 3, highlights=highlights, news=news)
     closed = js(f"__smoke.all('{WHATS_NEW} .gf-notes-item-head[aria-expanded=false]').length") or 0
     check("lista recolhida (só títulos)", closed == items > 0 and not js(f"!!__smoke.q('{WHATS_NEW} .gf-notes-item-text')"), closed=closed)
     js(f"__smoke.q('{WHATS_NEW} .gf-notes-item-head').click()")

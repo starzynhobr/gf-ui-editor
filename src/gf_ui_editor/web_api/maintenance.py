@@ -19,7 +19,7 @@ from pathlib import Path
 import threading
 from typing import Any
 
-from .. import cleanup, game_sync, game_texts, game_updates, home, remote_manifest, text_data, versions
+from .. import cleanup, family_base, game_sync, game_texts, game_updates, home, remote_manifest, text_data, ui_health, versions
 from ..project import Project, ProjectNameTaken, selected_ui
 
 LAUNCHER_DEFAULT_UI = "UI Padrão"  # nome da UI oficial no launcher (no Launcher.ini é "padrao")
@@ -207,6 +207,7 @@ class MaintenanceApi:
         game_dir = self._official_game_dir()
         if game_dir is not None:
             game_updates.snapshot_official_ui(game_dir)
+            family_base.capture(game_dir)
         return self.official_status()
 
     def official_scan(self) -> None:
@@ -219,7 +220,10 @@ class MaintenanceApi:
         def work() -> None:
             try:
                 game_updates.snapshot_official_ui(game_dir)
-                diffs, _unavailable = game_updates.scan(game_dir, project.resolve, base_bytes)
+                family_base.capture(game_dir)
+                diffs, _unavailable = game_updates.scan(
+                    game_dir, project.resolve, base_bytes, family_base.family_folder(project)
+                )
             except Exception:  # noqa: BLE001 - a comparação é só um aviso
                 return
             current = getattr(self, "_project", None)
@@ -238,7 +242,9 @@ class MaintenanceApi:
         relative = project.relative_key(path)
         key = relative.lower()
         try:
-            diff = game_updates.file_diff(project.game_dir, project.resolve, relative, project.base_bytes)
+            diff = game_updates.file_diff(
+                project.game_dir, project.resolve, relative, project.base_bytes, family_base.family_folder(project)
+            )
         except Exception:  # noqa: BLE001 - não atrapalha o salvamento
             return
         if getattr(self, "_official_root", None) == project.root:
@@ -260,10 +266,11 @@ class MaintenanceApi:
         project = getattr(self, "_project", None)
         if project is None or project.game_dir is None:
             raise ValueError("Projeto sem pasta do jogo.")
+        family = family_base.family_folder(project)
         if getattr(self, "_official_root", None) == project.root:
             diffs = dict(getattr(self, "_official_diffs", {}))
         else:
-            diffs, _ = game_updates.scan(project.game_dir, project.resolve, project.base_bytes)
+            diffs, _ = game_updates.scan(project.game_dir, project.resolve, project.base_bytes, family)
             self._official_diffs, self._official_root = diffs, project.root
 
         wanted = {item.replace("\\", "/").lower() for item in files} if files else None
@@ -300,8 +307,9 @@ class MaintenanceApi:
             target = project.ui_dir / diff.relative
             source = project.read_path(target)
             doc = UIDocument.load(target, source=source)
-            updated_text, inserted = game_updates.insert_controls(
-                doc.render_text(), official, set(diff.new_ids), relative=diff.relative
+            updated_text, inserted = game_updates.insert_with_family(
+                doc.render_text(), official, game_updates.reference_text(family, diff.relative),
+                set(diff.new_ids), relative=diff.relative,
             )
             if not inserted:
                 continue
@@ -312,7 +320,7 @@ class MaintenanceApi:
             if open_norm is not None and str(target.resolve()).lower() == open_norm:
                 open_affected = True
 
-        new_diffs, _ = game_updates.scan(project.game_dir, project.resolve, project.base_bytes)
+        new_diffs, _ = game_updates.scan(project.game_dir, project.resolve, project.base_bytes, family)
         self._official_diffs, self._official_root = new_diffs, project.root
         self._emit("official_scan", {"root": str(project.root), "diffs": {k: _diff(v) for k, v in new_diffs.items()}})
         return {
@@ -330,6 +338,13 @@ class MaintenanceApi:
             return project.relative_key(path).lower()
         return path.name.lower()
 
+    def _family_text(self, path: Path, key: str) -> str | None:
+        """O mesmo XML na base da família da UI (Violet/Black), se o projeto é dela."""
+        project = getattr(self, "_project", None)
+        if project is None or not project.contains(path):
+            return None
+        return game_updates.reference_text(family_base.family_folder(project), key)
+
     def official_controls(self, path: str) -> dict:
         """Controles do oficial que o XML não tem: novos da atualização e outros, com tipo/textura/posição.
 
@@ -344,12 +359,16 @@ class MaintenanceApi:
         project = getattr(self, "_project", None)
         source = project.read_path(target) if project is not None else target
         current = source.read_bytes().decode(game_updates.UIDocument.encoding, "replace")
-        missing = game_updates.missing_controls(current, official)
+        family = self._family_text(target, key)
+        absent, rest = game_updates.missing_with_family(current, official, family)
+        missing = absent + rest
         if not missing:
             return {"complete": True, "file": target.name}
         diff = getattr(self, "_official_diffs", {}).get(key)
         new_ids = [window_id for window_id in missing if diff is not None and window_id in diff.new_ids]
         infos = game_updates.control_info(official, missing)
+        if family is not None:
+            infos.update(game_updates.control_info(family, absent))
         return {
             "file": target.name,
             "new_ids": new_ids,
@@ -358,6 +377,49 @@ class MaintenanceApi:
                 window_id: {"kind": info.kind, "texture": info.texture, "position": list(info.position)}
                 for window_id, info in infos.items()
             },
+        }
+
+    # ---- verificar a UI ------------------------------------------------------------------
+    def ui_check(self) -> dict:
+        """Família da UI e defeitos que só aparecem no jogo (ver ui_health)."""
+        project = getattr(self, "_project", None)
+        if project is None or project.game_dir is None:
+            raise ValueError("Projeto sem pasta do jogo.")
+        family_base.capture(project.game_dir)
+        report = ui_health.check(project)
+        self._health = (project.root, report)
+        return {
+            "family": report.family,
+            "match": round(report.match * 100),
+            "base_available": report.base_available,
+            "issues": [
+                {
+                    "kind": issue.kind, "file": issue.file, "ids": issue.ids, "texture": issue.texture,
+                    "inherited": issue.inherited, "fixable": issue.fixable,
+                    "path": str(project.ui_dir / issue.file),
+                }
+                for issue in report.issues
+            ],
+        }
+
+    def ui_check_fix(self, indexes: list[int]) -> dict:
+        """Corrige os achados escolhidos da última verificação, com uma versão guardada antes."""
+        project = getattr(self, "_project", None)
+        root, report = getattr(self, "_health", (None, None))
+        if project is None or report is None or root != project.root:
+            raise ValueError("Verifique a UI de novo.")
+        chosen = [report.issues[index] for index in indexes if report.issues[index].fixable]
+        if not chosen:
+            return {"files": [], "backup": None, "open_affected": False}
+        backup = versions.save_version(project, "antes de corrigir a UI")
+        files = ui_health.fix(project, chosen)
+        open_path = getattr(self, "_open_path", None)
+        changed = {str((project.ui_dir / name).resolve()).lower() for name in files}
+        self._health = (None, None)
+        return {
+            "files": files,
+            "backup": str(backup),
+            "open_affected": open_path is not None and str(Path(open_path).resolve()).lower() in changed,
         }
 
     # ---- resolver erro do jogo ---------------------------------------------------------

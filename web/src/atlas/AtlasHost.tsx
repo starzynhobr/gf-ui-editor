@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { openTextureFile } from '../shell/textureFile'
 import { t as shellT } from '../i18n'
 import { createPortal } from 'react-dom'
@@ -19,6 +19,22 @@ type Request = NonNullable<ReturnType<typeof useAtlasRequest>>
 type State = keyof ReturnType<typeof atlasStrings>['states']
 const emptyCuts: AtlasCuts = {}
 const normal = 'NorUV'
+// Uma cor por estado, para ver e editar todos os recortes do botão de uma vez.
+const colors: Record<State, string> = {
+  NorUV: 'var(--color-gold)', FocusUV: '#38d9ff', DownUV: '#ff5fd2', DisableUV: '#7ee787', ThumbUV: '#38d9ff',
+}
+
+/** Retângulo que contém todos os recortes. */
+function around(crops: CanvasRect[]): CanvasRect | undefined {
+  if (!crops.length) return undefined
+  const left = Math.min(...crops.map(([x]) => x))
+  const top = Math.min(...crops.map(([, y]) => y))
+  return [
+    left, top,
+    Math.max(...crops.map(([x, , width]) => x + width)) - left,
+    Math.max(...crops.map(([, y, , height]) => y + height)) - top,
+  ]
+}
 
 function thumbnailSize([, , width, height]: CanvasRect): [number, number] {
   const ratio = Math.min(56 / width, 56 / height)
@@ -63,7 +79,9 @@ function AtlasDialog({ request, language, element }: { request: Request; languag
   const [baseline, setBaseline] = useState(() => element?.atlas_uvs ?? emptyCuts)
   const [cuts, setCuts] = useState(baseline)
   const [state, setState] = useState<State>(baseline.ThumbUV ? 'ThumbUV' : normal)
-  const [frame, setFrame] = useState<Frame>(() => ({ mode: 'crop', crop: cuts[state] }))
+  const [frame, setFrame] = useState<Frame>(() => ({
+    mode: 'crop', crop: around(Object.values(baseline).filter((crop) => crop[2] > 0 && crop[3] > 0)),
+  }))
   const [editing, setEditing] = useState(false)
   const [resize, setResize] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -76,6 +94,9 @@ function AtlasDialog({ request, language, element }: { request: Request; languag
   const bitmap = useAtlasTexture(request.path, name)
   const cut = cuts[state]
   const enabled = editable && editing && !!bitmap && !locked && !busy
+  const pending = Object.keys(cuts).some((key) => cuts[key].join() !== baseline[key]?.join())
+  // Aplicar não depende de "Editar posição" seguir ligado.
+  const canApply = editable && !!bitmap && !locked && !busy && (pending || (editing && resize))
   const buttonStates: State[] = cuts.ThumbUV ? [normal, 'ThumbUV'] : [normal, 'FocusUV', 'DownUV', 'DisableUV']
 
   useLayoutEffect(() => {
@@ -89,7 +110,7 @@ function AtlasDialog({ request, language, element }: { request: Request; languag
   }
 
   async function apply() {
-    if (request.kind !== 'edit' || !element || !enabled || submitting.current) return
+    if (request.kind !== 'edit' || !element || !canApply || submitting.current) return
     submitting.current = true
     setBusy(true)
     setError('')
@@ -116,6 +137,8 @@ function AtlasDialog({ request, language, element }: { request: Request; languag
     NorUV: shellT('Normal'), FocusUV: shellT('Mouse sobre (hover)'), DownUV: shellT('Pressionado'),
     DisableUV: shellT('Desativado'), ThumbUV: shellT('Cursor do slider'),
   })[option]
+  const others = buttonStates.filter((option) => option !== state && cuts[option])
+    .map((option) => ({ state: option, label: stateLabel(option), crop: cuts[option], color: colors[option] }))
   const heading = state === normal ? shellT('RECORTE NORMAL (NorUV)') : `${stateLabel(state)} (${state})`
   const wheel = {
     corel: shellT('roda = zoom'),
@@ -139,10 +162,11 @@ function AtlasDialog({ request, language, element }: { request: Request; languag
   // dica, cursor e, no rodapé, Fechar e Aplicar.
   return (
     <dialog ref={dialog} role="dialog" className="gf-atlas-dialog" aria-labelledby="gf-atlas-title"
-      onCancel={(event) => { event.preventDefault(); if (!busy) closeAtlas() }}>
+      onCancel={(event) => { event.preventDefault(); if (!busy && !pending) closeAtlas() }}>
       <div className="gf-atlas-layout">
         <AtlasSurface bitmap={bitmap} label={!name ? t.unavailable : bitmap === null ? t.error : t.loading}
-          cut={preview ? undefined : cut} editing={enabled} frame={frame} onCrop={setCrop}
+          cut={preview ? undefined : cut} color={colors[state]} others={preview ? [] : others} editing={enabled} frame={frame}
+          onCrop={setCrop} onSelect={(next) => setState(next as State)}
           onCursor={(point) => {
             if (point && cursorLine.current) cursorLine.current.textContent = shellT('Cursor: X {x} · Y {y}', { x: point[0], y: point[1] })
           }} />
@@ -189,12 +213,19 @@ function AtlasDialog({ request, language, element }: { request: Request; languag
                   setState(next)
                   setFrame({ mode: 'crop', crop: cuts[next] })
                 }} />
+              <div className="gf-atlas-states" data-testid="atlas-state-colors">
+                {buttonStates.filter((option) => cuts[option]).map((option) => (
+                  <span key={option} data-active={option === state} style={{ '--cut-color': colors[option] } as CSSProperties}>
+                    {stateLabel(option)}
+                  </span>
+                ))}
+              </div>
               <Thumbnail bitmap={bitmap} cut={cut} />
             </section>
           )}
           {!preview && editable && cut && (
             <section className="gf-atlas-card" data-testid="atlas-uv-card">
-              <span className="gf-atlas-card-title gf-atlas-legend">{heading}</span>
+              <span className="gf-atlas-card-title gf-atlas-legend" style={{ '--cut-color': colors[state] } as CSSProperties}>{heading}</span>
               <div className="gf-atlas-fields">
                 {['X', 'Y', shellT('L   ').trim(), shellT('A   ').trim()].map((label, index) => (
                   <Coordinate key={`${state}:${index}`} label={label} value={cut[index]}
@@ -222,13 +253,14 @@ function AtlasDialog({ request, language, element }: { request: Request; languag
           <div className="gf-atlas-spacer" />
           {!preview && !editable && name && <p role="status">{t.unavailable}</p>}
           {locked && <p role="status">{t.locked}</p>}
+          {pending && <p role="status" className="gf-atlas-pending">{shellT('Recorte alterado: clique em Aplicar para valer no XML.')}</p>}
           {error && <p role="alert">{error}</p>}
           <p className="gf-atlas-hint">{hint}</p>
           <p ref={cursorLine} className="gf-atlas-cursor" data-testid="atlas-cursor">{shellT('Cursor: —')}</p>
           <footer className="gf-atlas-footer">
-            <button type="button" className="btn gf-atlas-close" disabled={busy} onClick={closeAtlas}>{shellT('Fechar')}</button>
+            <button type="button" className="btn gf-atlas-close" disabled={busy} onClick={closeAtlas}>{pending ? shellT('Descartar') : shellT('Fechar')}</button>
             {!preview && (
-              <button type="button" className="btn btn-primary gf-atlas-apply" disabled={!enabled} onClick={() => void apply()}>
+              <button type="button" className="btn btn-primary gf-atlas-apply" disabled={!canApply} onClick={() => void apply()}>
                 {shellT('Aplicar')}
               </button>
             )}

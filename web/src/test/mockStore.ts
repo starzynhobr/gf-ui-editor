@@ -82,7 +82,12 @@ export const select = (indexes: number[], mode: 'replace' | 'add' | 'toggle' = '
   useDoc.setState({ selection: next })
 }
 
-export const applyEdits = async (edits: Edit[], label: string) => {
+export const applyEdits = async (source: Edit[] | ((doc: CanvasDocument) => Edit[]), label: string) => {
+  // Como o store de verdade: numa fila, e o que não muda nada não vira edição.
+  await Promise.resolve()
+  const edits = (typeof source === 'function' ? source(useDoc.getState().doc!) : source)
+    .filter((edit) => JSON.stringify(edit.before) !== JSON.stringify(edit.after))
+  if (!edits.length) return
   calls.applyEdits(edits, label)
   apply(edits)
   undoStack.push(edits)

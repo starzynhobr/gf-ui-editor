@@ -3353,5 +3353,185 @@
     "en_US": "Standard UI",
     "es_ES": "UI Estándar",
     "fr_FR": "UI Standard"
+  },
+  "Verificar UI…": {
+    "en_US": "Check UI…",
+    "es_ES": "Comprobar UI…",
+    "fr_FR": "Vérifier l'UI…"
+  },
+  "Verificar UI": {
+    "en_US": "Check UI",
+    "es_ES": "Comprobar UI",
+    "fr_FR": "Vérifier l'UI"
+  },
+  "Verificando a UI…": {
+    "en_US": "Checking the UI…",
+    "es_ES": "Comprobando la UI…",
+    "fr_FR": "Vérification de l'UI…"
+  },
+  "Corrigindo a UI…": {
+    "en_US": "Fixing the UI…",
+    "es_ES": "Corrigiendo la UI…",
+    "fr_FR": "Correction de l'UI…"
+  },
+  "{count} arquivo(s) corrigido(s). Um backup foi salvo em Versões; clique em Enviar para o jogo para testar.": {
+    "en_US": "{count} file(s) fixed. A backup was saved in Versions; click Send to game to test.",
+    "es_ES": "{count} archivo(s) corregido(s). Se guardó una copia en Versiones; haz clic en Enviar al juego para probar.",
+    "fr_FR": "{count} fichier(s) corrigé(s). Une sauvegarde a été enregistrée dans Versions ; cliquez sur Envoyer vers le jeu pour tester."
+  },
+  "XML com erro": {
+    "en_US": "XML with errors",
+    "es_ES": "XML con errores",
+    "fr_FR": "XML avec erreur"
+  },
+  "O editor não consegue abrir o arquivo.": {
+    "en_US": "The editor cannot open the file.",
+    "es_ES": "El editor no puede abrir el archivo.",
+    "fr_FR": "L'éditeur ne peut pas ouvrir le fichier."
+  },
+  "Controle de tipo errado": {
+    "en_US": "Wrong control type",
+    "es_ES": "Control de tipo incorrecto",
+    "fr_FR": "Contrôle du mauvais type"
+  },
+  "O jogo espera outro tipo de controle e pode não mostrar o conteúdo.": {
+    "en_US": "The game expects another type of control and may not show its content.",
+    "es_ES": "El juego espera otro tipo de control y puede no mostrar el contenido.",
+    "fr_FR": "Le jeu attend un autre type de contrôle et peut ne pas afficher son contenu."
+  },
+  "Textura que não existe": {
+    "en_US": "Missing texture",
+    "es_ES": "Textura que no existe",
+    "fr_FR": "Texture introuvable"
+  },
+  "O arquivo .dds não está na UI nem no jogo.": {
+    "en_US": "The .dds file is not in the UI or in the game.",
+    "es_ES": "El archivo .dds no está en la UI ni en el juego.",
+    "fr_FR": "Le fichier .dds n'est ni dans l'UI ni dans le jeu."
+  },
+  "Recorte fora da textura": {
+    "en_US": "Crop outside the texture",
+    "es_ES": "Recorte fuera de la textura",
+    "fr_FR": "Découpe hors de la texture"
+  },
+  "O jogo desenha outro pedaço da imagem no lugar.": {
+    "en_US": "The game draws another part of the image instead.",
+    "es_ES": "El juego dibuja otra parte de la imagen en su lugar.",
+    "fr_FR": "Le jeu dessine une autre partie de l'image à la place."
+  },
+  "Botão fora da janela": {
+    "en_US": "Button outside the window",
+    "es_ES": "Botón fuera de la ventana",
+    "fr_FR": "Bouton hors de la fenêtre"
+  },
+  "Aparece solto na tela, longe da janela dele.": {
+    "en_US": "It floats on the screen, away from its window.",
+    "es_ES": "Aparece suelto en la pantalla, lejos de su ventana.",
+    "fr_FR": "Il flotte à l'écran, loin de sa fenêtre."
+  },
+  "Fundo desalinhado": {
+    "en_US": "Misaligned background",
+    "es_ES": "Fondo desalineado",
+    "fr_FR": "Fond décalé"
+  },
+  "A janela parece pular alguns pixels ao trocar de aba.": {
+    "en_US": "The window seems to jump a few pixels when you switch tabs.",
+    "es_ES": "La ventana parece saltar unos píxeles al cambiar de pestaña.",
+    "fr_FR": "La fenêtre semble sauter de quelques pixels au changement d'onglet."
+  },
+  "Linha verde na textura": {
+    "en_US": "Green line in the texture",
+    "es_ES": "Línea verde en la textura",
+    "fr_FR": "Ligne verte dans la texture"
+  },
+  "Linhas-guia de quem desenhou a UI, visíveis em volta de janelas e ícones.": {
+    "en_US": "Guide lines left by the UI's author, visible around windows and icons.",
+    "es_ES": "Líneas guía de quien dibujó la UI, visibles alrededor de ventanas e iconos.",
+    "fr_FR": "Lignes de repère laissées par l'auteur de l'UI, visibles autour des fenêtres et des icônes."
+  },
+  "Janelas que esta UI não tem": {
+    "en_US": "Windows this UI does not have",
+    "es_ES": "Ventanas que esta UI no tiene",
+    "fr_FR": "Fenêtres absentes de cette UI"
+  },
+  "O jogo mostra essas janelas com a arte da UI Padrão.": {
+    "en_US": "The game shows these windows with the Standard UI art.",
+    "es_ES": "El juego muestra estas ventanas con el arte de la UI Estándar.",
+    "fr_FR": "Le jeu affiche ces fenêtres avec les images de l'UI Standard."
+  },
+  "Mesma planta de textura da UI Violet ({match}% dos recortes iguais).": {
+    "en_US": "Same texture layout as UI Violet ({match}% of the crops match).",
+    "es_ES": "Misma distribución de textura que la UI Violet ({match}% de los recortes iguales).",
+    "fr_FR": "Même disposition de textures que l'UI Violet ({match} % des découpes identiques)."
+  },
+  "Mesma planta de textura da UI Padrão.": {
+    "en_US": "Same texture layout as the Standard UI.",
+    "es_ES": "Misma distribución de textura que la UI Estándar.",
+    "fr_FR": "Même disposition de textures que l'UI Standard."
+  },
+  "Para comparar com a UI Violet, escolha UI Violet ou UI Black no launcher, clique em Jogar uma vez e verifique de novo.": {
+    "en_US": "To compare with UI Violet, choose UI Violet or UI Black in the launcher, click Play once and check again.",
+    "es_ES": "Para comparar con la UI Violet, elige UI Violet o UI Black en el lanzador, haz clic en Jugar una vez y comprueba de nuevo.",
+    "fr_FR": "Pour comparer avec l'UI Violet, choisissez UI Violet ou UI Black dans le launcher, cliquez une fois sur Jouer et vérifiez à nouveau."
+  },
+  "Planta de textura própria: confira cada correção no jogo.": {
+    "en_US": "Custom texture layout: check each fix in the game.",
+    "es_ES": "Distribución de textura propia: revisa cada corrección en el juego.",
+    "fr_FR": "Disposition de textures propre à cette UI : vérifiez chaque correction dans le jeu."
+  },
+  "Corrigir {count}": {
+    "en_US": "Fix {count}",
+    "es_ES": "Corregir {count}",
+    "fr_FR": "Corriger {count}"
+  },
+  "Nenhum defeito encontrado.": {
+    "en_US": "No problems found.",
+    "es_ES": "No se encontraron defectos.",
+    "fr_FR": "Aucun défaut trouvé."
+  },
+  "Outros {count} recortes fora da textura existem iguais na própria UI Violet, quase todos em telas antigas.": {
+    "en_US": "Another {count} crops outside the texture are the same in UI Violet itself, almost all in old windows.",
+    "es_ES": "Otros {count} recortes fuera de la textura existen iguales en la propia UI Violet, casi todos en ventanas antiguas.",
+    "fr_FR": "{count} autres découpes hors de la texture existent à l'identique dans l'UI Violet, presque toutes dans d'anciennes fenêtres."
+  },
+  "O que não tem caixa de seleção precisa de ajuste à mão.": {
+    "en_US": "Items without a checkbox need to be adjusted by hand.",
+    "es_ES": "Lo que no tiene casilla necesita ajuste a mano.",
+    "fr_FR": "Les éléments sans case à cocher doivent être ajustés à la main."
+  },
+  "Recorte do WindowID {id}": {
+    "en_US": "Crop of WindowID {id}",
+    "es_ES": "Recorte del WindowID {id}",
+    "fr_FR": "Découpe du WindowID {id}"
+  },
+  "Igualar tamanhos": {
+    "en_US": "Match sizes",
+    "es_ES": "Igualar tamaños",
+    "fr_FR": "Égaliser les tailles"
+  },
+  "O botão e os recortes têm tamanhos diferentes: o jogo estica ou espreme a arte.": {
+    "en_US": "The button and its crops have different sizes: the game stretches or squeezes the art.",
+    "es_ES": "El botón y los recortes tienen tamaños diferentes: el juego estira o comprime el arte.",
+    "fr_FR": "Le bouton et ses découpes ont des tailles différentes : le jeu étire ou écrase l'image."
+  },
+  "Usa a largura e a altura do recorte Normal nos outros estados e no botão": {
+    "en_US": "Uses the width and height of the Normal crop for the other states and the button",
+    "es_ES": "Usa el ancho y el alto del recorte Normal en los otros estados y en el botón",
+    "fr_FR": "Utilise la largeur et la hauteur de la découpe Normal pour les autres états et le bouton"
+  },
+  "Recorte alterado: clique em Aplicar para valer no XML.": {
+    "en_US": "Crop changed: click Apply to use it in the XML.",
+    "es_ES": "Recorte modificado: haz clic en Aplicar para usarlo en el XML.",
+    "fr_FR": "Découpe modifiée : cliquez sur Appliquer pour l'utiliser dans le XML."
+  },
+  "Selecionar iguais ({count})": {
+    "en_US": "Select matching ({count})",
+    "es_ES": "Seleccionar iguales ({count})",
+    "fr_FR": "Sélectionner les identiques ({count})"
+  },
+  "Seleciona o mesmo controle em todas as linhas, para mover tudo junto. Com Ctrl+clique você escolhe mais de um antes.": {
+    "en_US": "Selects the same control in every row, to move them together. Use Ctrl+click to pick more than one first.",
+    "es_ES": "Selecciona el mismo control en todas las filas para moverlo todo junto. Con Ctrl+clic puedes elegir más de uno antes.",
+    "fr_FR": "Sélectionne le même contrôle dans toutes les lignes pour tout déplacer ensemble. Avec Ctrl+clic, choisissez-en plusieurs avant."
   }
 }

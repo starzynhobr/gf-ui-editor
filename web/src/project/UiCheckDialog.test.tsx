@@ -1,0 +1,29 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it } from 'vitest'
+import { DialogHost } from '../ui/dialogs'
+import { openUiCheckDialog } from './UiCheckDialog'
+import type { UiCheck } from './toolsApi'
+
+afterEach(cleanup)
+
+const issue = { ids: ['204'], texture: 'main.dds', inherited: false, fixable: true, path: 'C:\\ui\\ItemMallHot.xml' }
+const report: UiCheck = {
+  family: 'violet',
+  match: 98,
+  base_available: true,
+  issues: [
+    { ...issue, kind: 'outside_window', file: 'ItemMallHot.xml' },
+    { ...issue, kind: 'outside_texture', file: 'Cook.xml', fixable: false },
+    { ...issue, kind: 'outside_texture', file: 'ElfBoxing.xml', inherited: true, fixable: false },
+  ],
+}
+
+it('marca só o que dá para corrigir e separa os defeitos que a UI Violet também tem', async () => {
+  render(<DialogHost />)
+  const choice = openUiCheckDialog(report)
+  expect((await screen.findByTestId('ui-check-family')).textContent).toContain('98%')
+  expect(screen.getAllByRole('checkbox')).toHaveLength(1)
+  expect(screen.queryByText('ElfBoxing.xml')).toBeNull()
+  fireEvent.click(screen.getByTestId('ui-check-fix'))
+  expect(await choice).toEqual({ fix: [0] })
+})

@@ -9,6 +9,9 @@ Fonte no GrandFantasia.exe:
   põe o ícone da classe no 4010 (FUN_006e6700: um quadro de 16px do main.dds por classe)
   e o de reencarnação no 4011 (main.dds, x = 205 + 24 x reencarnações, y = 511, 20x20).
 - CCreateCharacterWnd (FUN_009c19f0) limita a caixa do nome (elemento 6000) a 12 caracteres.
+
+Os preços e o dinheiro também vêm do código, sempre em três textos: ouro, prata e bronze.
+O número termina no WindowLeft do controle (TextAlign 2) e fica centralizado no WindowTop.
 """
 
 from __future__ import annotations
@@ -33,6 +36,47 @@ SAMPLE_TEXTS: dict[str, dict[str, str]] = {
         "3200": "999999/999999",
     },
 }
+
+SAMPLE_COINS = ("999999", "99", "99")  # prata e bronze viram a moeda de cima ao passar de 99
+
+
+def _rows(first: int, last: int, step: int = 10) -> tuple[tuple[int, int, int], ...]:
+    return tuple((gold, gold + 1, gold + 2) for gold in range(first, last + 1, step))
+
+
+# arquivo -> (ouro, prata, bronze) de cada linha. Iguais nas UIs Violet e Black e nas da
+# comunidade; os da casa de leilão, que a Violet não tem, vêm só das da comunidade.
+_COINS: dict[str, tuple[tuple[int, int, int], ...]] = {
+    "auctionbuy.xml": ((3310, 3311, 3312), *_rows(3500, 3560)),
+    "auctionsell.xml": ((3310, 3311, 3312), *_rows(3500, 3570), (3700, 3701, 3702)),
+    "buybacklist.xml": _rows(2100, 2200),
+    "carvingwnd.xml": ((3010, 3020, 3030),),
+    "combine.xml": ((3010, 3020, 3030),),
+    "cook.xml": ((22000, 22001, 22002),),
+    "crystalcombo.xml": ((3001, 3002, 3003),),
+    "elfcollect.xml": ((2005, 2006, 2007),),
+    "elfdecompose.xml": ((2007, 2008, 2009),),
+    "elfsend.xml": ((2060, 2070, 2080),),
+    "elftrain.xml": ((2005, 2006, 2007),),
+    "elftrainsend.xml": ((2060, 2070, 2080),),
+    "elfwork.xml": ((2005, 2006, 2007),),
+    "fellowship_familyaffairs.xml": ((24, 25, 26),),
+    "inventory.xml": ((4001, 4002, 4003),),
+    "mailread.xml": ((3200, 3201, 3202),),
+    "mailsend.xml": ((3100, 3101, 3102),),
+    "newstarcombo.xml": ((3001, 3002, 3003),),
+    "runerecombo.xml": ((3001, 3002, 3003),),
+    "shop.xml": _rows(2100, 2200),
+    "spellstorage.xml": _rows(2100, 2200),
+    "starcombo.xml": ((3001, 3002, 3003),),
+    "starshop.xml": _rows(11020, 13020, 1000),
+    "strengthen.xml": ((3010, 3020, 3030),),
+    "transport.xml": ((3070, 3050, 3060),),
+}
+for _name, _coin_rows in _COINS.items():
+    SAMPLE_TEXTS.setdefault(_name, {}).update(
+        (str(window_id), text) for row in _coin_rows for window_id, text in zip(row, SAMPLE_COINS)
+    )
 
 # arquivo -> WindowID -> (textura, (x, y, largura, altura))
 SAMPLE_ICONS: dict[str, dict[str, tuple[str, tuple[int, int, int, int]]]] = {
