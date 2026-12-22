@@ -1,0 +1,172 @@
+"""Traz para a UI as janelas que ela não tem, com a planta da UI Violet/Black e as cores dela.
+
+Cada janela usa a textura da própria UI quando a arte está lá. O que falta é pintado a partir da
+Violet: textura inteira com o nome oficial, `vl-<textura>` quando a UI já tem uma com esse nome mas
+sem a arte, ou `bg-<janela>-<id>` para um fundo só.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+import re
+import tempfile
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from . import game_updates, theme_engine
+from .xml_document import UIDocument
+
+if TYPE_CHECKING:
+    from .ui_health import _Checker, _Control
+
+_RELIABLE = 0.5  # UI de cor lisa passa de 0,55; degradê fica abaixo de 0,2
+_IMAGE = "268435456"
+_HIGHLIGHT = "vl-destaque.dds"
+# Na própria UI Violet a arte destas não casa com os controles: precisam ser desenhadas.
+_BROKEN_IN_BASE = {"autoelflotterygosetting.xml", "commondlgj.xml", "contractwnd.xml"}
+
+
+def textures(checker: "_Checker", relative: str) -> set[str]:
+    from .ui_health import _controls
+
+    text = game_updates.reference_text(checker.family.folder, relative) or ""
+    return {
+        control.texture.lower() for control in _controls(text)
+        if control.states and control.texture.lower().endswith(".dds") and not control.texture.lower().startswith("slot")
+    }
+
+
+def can_import(checker: "_Checker", relative: str) -> bool:
+    if Path(relative).name.lower() in _BROKEN_IN_BASE:
+        return False
+    if checker.reliability is None:
+        checker.reliability = checker.painter.reliability()
+    return checker.reliability >= _RELIABLE and all(name in checker.reference_art for name in textures(checker, relative))
+
+
+def _swap(text: str, window_id: str, texture: str) -> str:
+    from .ui_health import _TEXTURE_RE, _controls
+
+    control = next(item for item in _controls(text) if item.window_id == window_id)
+    block = _TEXTURE_RE.sub(f'BGmap="{texture}"', text[control.start:control.end], count=1)
+    return text[:control.start] + block + text[control.end:]
+
+
+def _crop(pixels: np.ndarray, rect: tuple[int, int, int, int]) -> np.ndarray | None:
+    left, top, width, height = rect
+    if left < 0 or top < 0:
+        return None
+    area = pixels[top:top + height, left:left + width]
+    return area if area.shape[:2] == (height, width) else None
+
+
+def _leaks(checker: "_Checker", control: "_Control", below: list["_Control"]) -> bool:
+    """O painel é opaco na Violet e transparente aqui, e há desenho embaixo que apareceria."""
+    pair = checker.art_pair(control.texture.lower())
+    if pair is None:
+        return False
+    art, mine = _crop(pair[0], control.states[0]), _crop(pair[1], control.states[0])
+    if art is None or mine is None or art[..., 3].min() < 250 or mine[..., 3].min() >= 250:
+        return False
+    x, y, width, height = control.rect
+    for other in below:
+        left, top, wide, high = other.rect
+        under = checker.art_pair(other.texture.lower())
+        crop = _crop(under[1], other.states[0]) if under is not None and other.states[0][2:] == (wide, high) else None
+        if crop is None or x < left or y < top or x + width > left + wide or y + height > top + high:
+            continue
+        hidden = crop[y - top + 4:y - top + height - 4, x - left + 4:x - left + width - 4]
+        if hidden.size and (hidden[..., :3].max(2).astype(float) * hidden[..., 3] / 255).std() > 8:
+            return True
+    return False
+
+
+def import_windows(checker: "_Checker", files: list[str], step: Callable[[], None] = lambda: None) -> list[str]:
+    from .ui_health import _pixels, _controls, _use_texture
+
+    project, changed = checker.project, []
+
+    def write(name: str, fill: Callable[[Path], None]) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            staged = Path(folder) / Path(name).name
+            fill(staged)
+            project.write_from(name, staged)
+        changed.append(name)
+
+    def write_texture(name: str, pixels: np.ndarray) -> None:
+        if name not in changed:
+            write(name, lambda path: theme_engine.write_dds_bgra(
+                path, theme_engine.make_bgra32_dds_header(pixels.shape[1], pixels.shape[0]), pixels, compress_large=False
+            ))
+
+    def paint(texture: str, name: str) -> bool:
+        if name in changed:
+            return True
+        art = _pixels(checker.reference_art[texture])
+        if art is None:
+            return False
+        write_texture(name, checker.painter.paint_all(texture, art))
+        return True
+
+    for relative in files:
+        step()
+        text = game_updates.reference_text(checker.family.folder, relative)
+        if not text or project.resolve(relative).is_file():
+            continue
+        below: list["_Control"] = []
+        for control in _controls(text):
+            texture = control.texture.lower()
+            if not control.states or not texture.endswith(".dds") or texture.startswith("slot") or texture not in checker.reference_art:
+                continue
+            size = checker_size(checker, texture)
+            left, top, width, height = control.states[0]
+            if size is not None and control.style == _IMAGE and (left >= size[0] or top >= size[1]):
+                # a própria base recorta fora da textura: é a faixa de item selecionado
+                write_texture(_HIGHLIGHT, np.full((16, 16, 4), (255, 255, 255, 60), np.uint8))
+                text = _fit(_use_texture(text, control.window_id, _HIGHLIGHT), control.window_id, 16)
+                continue
+            if texture not in checker.textures:
+                paint(texture, texture)
+                continue
+            name = f"bg-{Path(relative).stem.lower()}-{control.window_id}.dds"
+            if not checker.has_art(control):
+                if paint(texture, f"vl-{texture}"):
+                    text = _swap(text, control.window_id, f"vl-{texture}")
+                continue
+            if control.style != _IMAGE or not control.visible:
+                continue
+            pair = checker.art_pair(texture)
+            if pair is not None and _leaks(checker, control, below):
+                panel = _crop(pair[1], control.states[0]).copy()
+                panel[..., 3] = 255
+                write_texture(name, panel)
+                text = _use_texture(text, control.window_id, name)
+            elif pair is not None and min(width, height) >= 90:
+                prediction = checker.painter.compare(texture, control.states[0])
+                if prediction is not None and prediction.changed.any() and prediction.trust >= 0.8:
+                    pixels = _crop(pair[1], control.states[0]).copy()
+                    pixels[prediction.changed] = prediction.pixels[prediction.changed]
+                    write_texture(name, pixels)
+                    text = _use_texture(text, control.window_id, name)
+            below.append(control)
+        data = game_updates.encodable(text).encode(UIDocument.encoding, "replace")
+        write(relative, lambda path, data=data: path.write_bytes(data) and None)
+    project.invalidate_changes()
+    return changed
+
+
+def checker_size(checker: "_Checker", texture: str) -> tuple[int, int] | None:
+    from .ui_health import _dds_size
+
+    return _dds_size(checker.reference_art[texture])
+
+
+def _fit(text: str, window_id: str, side: int) -> str:
+    """Recorte do tamanho da textura (quadrada)."""
+    from .ui_health import _controls
+
+    control = next(item for item in _controls(text) if item.window_id == window_id)
+    block = re.sub(r'(\bNorUV(?:Width|Height)\s*=\s*")[^"]*(")', rf"\g<1>{side}\g<2>", text[control.start:control.end])
+    return text[:control.start] + block + text[control.end:]

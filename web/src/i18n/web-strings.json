@@ -3454,11 +3454,6 @@
     "es_ES": "Ventanas que esta UI no tiene",
     "fr_FR": "Fenêtres absentes de cette UI"
   },
-  "O jogo mostra essas janelas com a arte da UI Padrão.": {
-    "en_US": "The game shows these windows with the Standard UI art.",
-    "es_ES": "El juego muestra estas ventanas con el arte de la UI Estándar.",
-    "fr_FR": "Le jeu affiche ces fenêtres avec les images de l'UI Standard."
-  },
   "Mesma planta de textura da UI Violet ({match}% dos recortes iguais).": {
     "en_US": "Same texture layout as UI Violet ({match}% of the crops match).",
     "es_ES": "Misma distribución de textura que la UI Violet ({match}% de los recortes iguales).",
@@ -3533,5 +3528,60 @@
     "en_US": "Selects the same control in every row, to move them together. Use Ctrl+click to pick more than one first.",
     "es_ES": "Selecciona el mismo control en todas las filas para moverlo todo junto. Con Ctrl+clic puedes elegir más de uno antes.",
     "fr_FR": "Sélectionne le même contrôle dans toutes les lignes pour tout déplacer ensemble. Avec Ctrl+clic, choisissez-en plusieurs avant."
+  },
+  "Janela com a planta antiga": {
+    "en_US": "Window with an old layout",
+    "es_ES": "Ventana con la distribución antigua",
+    "fr_FR": "Fenêtre avec une ancienne disposition"
+  },
+  "Os controles novos ficaram por cima dos botões dela. Corrigir usa a janela da UI Violet ou UI Black com a arte desta UI; mudanças de posição feitas nela se perdem.": {
+    "en_US": "The new controls ended up on top of its buttons. Fixing uses the UI Violet or UI Black window with this UI's art; position changes made to it are lost.",
+    "es_ES": "Los controles nuevos quedaron encima de sus botones. Corregir usa la ventana de UI Violet o UI Black con el arte de esta UI; se pierden los cambios de posición hechos en ella.",
+    "fr_FR": "Les nouveaux contrôles se retrouvent par-dessus ses boutons. La correction utilise la fenêtre de l'UI Violet ou UI Black avec les images de cette UI ; les changements de position faits dessus sont perdus."
+  },
+  "PENDENTES · {count}": {
+    "en_US": "PENDING · {count}",
+    "es_ES": "PENDIENTES · {count}",
+    "fr_FR": "EN ATTENTE · {count}"
+  },
+  "{count} controle(s) importado(s) ainda sem ajuste: {ids}": {
+    "en_US": "{count} imported control(s) not adjusted yet: {ids}",
+    "es_ES": "{count} control(es) importado(s) aún sin ajustar: {ids}",
+    "fr_FR": "{count} contrôle(s) importé(s) pas encore ajusté(s) : {ids}"
+  },
+  "{count} janela(s) que esta UI não tem": {
+    "en_US": "{count} window(s) this UI does not have",
+    "es_ES": "{count} ventana(s) que esta UI no tiene",
+    "fr_FR": "{count} fenêtre(s) absente(s) de cette UI"
+  },
+  "Marcar {file} como revisado": {
+    "en_US": "Mark {file} as reviewed",
+    "es_ES": "Marcar {file} como revisado",
+    "fr_FR": "Marquer {file} comme vérifié"
+  },
+  "Já conferi: tirar dos pendentes": {
+    "en_US": "Reviewed: remove from pending",
+    "es_ES": "Ya lo revisé: quitar de pendientes",
+    "fr_FR": "Vérifié : retirer de la liste"
+  },
+  "Fundo com o desenho antigo": {
+    "en_US": "Background with the old artwork",
+    "es_ES": "Fondo con el dibujo antiguo",
+    "fr_FR": "Fond avec l'ancien dessin"
+  },
+  "Os controles estão no lugar, mas a arte da janela é anterior a eles. Corrigir pinta o fundo novo nas cores da UI, num .dds separado; sem caixa de seleção, precisa ser desenhado à mão.": {
+    "en_US": "The controls are in place, but the window art predates them. Fixing paints the new background in the UI's colors, in a separate .dds; without a checkbox, it has to be drawn by hand.",
+    "es_ES": "Los controles están en su lugar, pero el arte de la ventana es anterior a ellos. Corregir pinta el fondo nuevo con los colores de la UI, en un .dds aparte; sin casilla, hay que dibujarlo a mano.",
+    "fr_FR": "Les contrôles sont en place, mais l'image de la fenêtre leur est antérieure. La correction peint le nouveau fond aux couleurs de l'UI, dans un .dds séparé ; sans case à cocher, il faut le dessiner à la main."
+  },
+  "O jogo continua com as da UI que estava aplicada antes: podem aparecer com outras cores ou em rosa, sem textura. Corrigir traz a janela da UI Violet ou UI Black pintada nas cores desta UI; sem caixa de seleção, precisa ser desenhada à mão.": {
+    "en_US": "The game keeps the ones from the previously applied UI: they may show other colors or appear in pink, without a texture. Fixing brings the UI Violet or UI Black window painted in this UI's colors; without a checkbox, it has to be drawn by hand.",
+    "es_ES": "El juego conserva las de la UI que estaba aplicada antes: pueden aparecer con otros colores o en rosa, sin textura. Corregir trae la ventana de UI Violet o UI Black pintada con los colores de esta UI; sin casilla, hay que dibujarla a mano.",
+    "fr_FR": "Le jeu garde celles de l'UI appliquée auparavant : elles peuvent avoir d'autres couleurs ou apparaître en rose, sans texture. La correction ajoute la fenêtre de l'UI Violet ou UI Black peinte aux couleurs de cette UI ; sans case à cocher, il faut la dessiner à la main."
+  },
+  "Conferindo o resultado…": {
+    "en_US": "Checking the result…",
+    "es_ES": "Comprobando el resultado…",
+    "fr_FR": "Vérification du résultat…"
   }
 }

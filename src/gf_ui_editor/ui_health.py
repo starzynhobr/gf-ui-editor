@@ -17,18 +17,23 @@ import tempfile
 
 import numpy as np
 
-from . import family_base, game_updates, gamedata, project as project_module, theme_engine
+from . import family_base, game_updates, gamedata, missing_windows, project as project_module, repaint, theme_engine
 from .xml_document import DocumentError, UIDocument
 
 GUIDE = (0, 255, 33)  # cor das linhas-guia das texturas da família da UI Violet
 SHIFT = 3  # maior desalinhamento procurado, em pixels
 FIXABLE = ("guide_lines", "wrong_type", "shifted")
-ORDER = ("broken_xml", "wrong_type", "missing_texture", "outside_texture", "outside_window", "shifted", "guide_lines", "missing_window")
+ORDER = ("broken_xml", "old_layout", "old_background", "wrong_type", "missing_texture", "outside_texture", "outside_window", "shifted", "guide_lines", "missing_window")
 
 _STATE_RE = re.compile(r"<(\w+?)UV\b([^>]*)>")
 _STYLE_RE = re.compile(r'\bCtrlType\s*=\s*"([^"]*)"')
 _TEXTURE_RE = re.compile(r'\bBGmap\s*=\s*"([^"]*)"')
 _BUTTONS = {"262144", "131072"}  # botão e botão de marcar/aba
+# Sempre na tela, no lugar que o autor escolheu: a planta da base não serve.
+_HUD = {"menu.xml", "basicchar.xml", "radar.xml", "target.xml"}
+# Botões sobrepostos de propósito: abas do chat, entrada e escolha de personagem.
+_STACKED = {"channel.xml", "channelgroup.xml", "loginwnd.xml", "selectcharacterwnd.xml"}
+_TRUST = 0.8  # abaixo disso a pintura não sai no estilo da UI (degradê, foto)
 _OVERFLOW = 2  # sobra de 1 ou 2 pixels na borda da textura não aparece
 _SKIP_STATES = {"offset", "foreground", "thumb"}
 
@@ -43,10 +48,13 @@ class Issue:
     texture: str = ""
     inherited: bool = False  # a UI Violet/Black tem o mesmo defeito, no mesmo lugar
     from_family: bool = False  # a UI Violet/Black tem o controle no lugar e com a textura certos
+    repairable: bool = False  # XML que volta a abrir só separando os atributos
+    replaceable: bool = False  # a UI tem a arte para usar a janela inteira da UI Violet/Black
+    paintable: bool = False  # dá para pintar o fundo novo nas cores da UI
 
     @property
     def fixable(self) -> bool:
-        return self.kind in FIXABLE or self.from_family
+        return self.kind in FIXABLE or self.from_family or self.repairable or self.replaceable or self.paintable
 
 
 @dataclass
@@ -180,6 +188,19 @@ def _loaded_windows(game_dir: Path) -> frozenset[str]:
     return _loaded_cache[key]
 
 
+def _collisions(controls: list[_Control]) -> list[tuple[_Control, _Control]]:
+    """Pares que se cobrem de verdade; um controle muito maior que o outro é fundo, não botão vizinho."""
+    found = []
+    for index, first in enumerate(controls):
+        for second in controls[index + 1:]:
+            (ax, ay, aw, ah), (bx, by, bw, bh) = first.rect, second.rect
+            width, height = min(ax + aw, bx + bw) - max(ax, bx), min(ay + ah, by + bh) - max(ay, by)
+            small, large = sorted((aw * ah, bw * bh))
+            if width > 0 and height > 0 and width * height > 0.12 * small and large <= 6 * small:
+                found.append((first, second))
+    return found
+
+
 def _gap(control: _Control, root: Rect) -> int:
     """Distância entre o controle e a janela; 0 ou menos se encostam."""
     left, top, width, height = control.rect
@@ -197,6 +218,10 @@ class _Checker:
         }
         self.loaded = _loaded_windows(self.game_dir)
         self.official = gamedata.official_ui_files(self.game_dir)
+        self._opaque: dict[Path, np.ndarray | None] = {}
+        self._pairs: dict[str, tuple[np.ndarray, np.ndarray] | None] = {}
+        self.painter = repaint.Painter(self.art_pair)
+        self.reliability: float | None = None
         self.sizes: dict[str, tuple[int, int] | None] = {}
         art = project_module.PROJECTS_ROOT / family_base.THEME_BASE
         self.reference_art = (
@@ -234,6 +259,126 @@ class _Checker:
         rest = [window_id for window_id in issue.ids if window_id not in ready]
         return [replace(issue, ids=ready, from_family=True)] * bool(ready) + [replace(issue, ids=rest)] * bool(rest)
 
+    def _old_layout(self, relative: str, controls: list[_Control]) -> list[str]:
+        """Controles iguais aos da base que ficaram por cima de botões da UI: a planta dela é anterior a eles."""
+        text = game_updates.reference_text(self.family.folder, relative)
+        base = {control.window_id: control for control in _controls(text)} if text else {}
+        if not base or Path(relative).name.lower() in _STACKED:
+            return []
+
+        def buttons(items) -> list[_Control]:
+            return [
+                item for item in items
+                if item.style in _BUTTONS and item.visible and item.states and not item.is_root
+                and not item.texture.lower().startswith("slot") and min(item.rect[2:]) > 5
+            ]
+
+        def same(control: _Control) -> bool:
+            known = base.get(control.window_id)
+            return known is not None and (known.rect, known.texture.lower(), known.states) == (
+                control.rect, control.texture.lower(), control.states
+            )
+
+        expected = {frozenset((a.window_id, b.window_id)) for a, b in _collisions(buttons(base.values()))}
+        found = []
+        for first, second in _collisions(buttons(controls)):
+            if same(first) != same(second) and frozenset((first.window_id, second.window_id)) not in expected:
+                found.append((first if same(first) else second).window_id)
+        return sorted(set(found), key=lambda item: (len(item), item))
+
+    def art_pair(self, texture: str) -> tuple[np.ndarray, np.ndarray] | None:
+        """A textura na UI Violet e nesta UI."""
+        if texture not in self._pairs:
+            pair = None
+            if texture in self.reference_art and texture in self.textures:
+                art, mine = _pixels(self.reference_art[texture]), _pixels(self.textures[texture])
+                pair = (art, mine) if art is not None and mine is not None else None
+            self._pairs[texture] = pair
+        return self._pairs[texture]
+
+    def old_backgrounds(self, relative: str, controls: list[_Control]) -> list[tuple[_Control, repaint.Prediction]]:
+        """Fundos que a UI desenhou para a planta antiga, numa janela que já usa a planta da base."""
+        if self.family.folder is None or Path(relative).name.lower() in _HUD | _STACKED:
+            return []
+        text = game_updates.reference_text(self.family.folder, relative)
+        base = {control.window_id: control for control in _controls(text)} if text else {}
+        placed = [control for control in controls if control.window_id in base]
+        if not placed or sum(control.rect == base[control.window_id].rect for control in placed) < 0.9 * len(controls):
+            return []
+        original = self.project.base_bytes(relative)
+        if original is None:
+            return []
+        before = {control.window_id: control.rect for control in _controls(original.decode(UIDocument.encoding, "replace"))}
+        # Sem controle novo ou mudado de lugar, desenho diferente é escolha do autor.
+        moved = [
+            control.rect for control in controls
+            if control.visible and not control.is_root
+            and (control.window_id not in before or max(abs(a - b) for a, b in zip(control.rect, before[control.window_id])) > 3)
+        ]
+        if not before or not moved:
+            return []
+        found = []
+        for control in placed:
+            known = base[control.window_id]
+            texture = control.texture.lower()
+            if (
+                control.style != "268435456" or not control.visible or not control.states or not known.states
+                or texture != known.texture.lower() or control.states[0] != known.states[0]
+                or min(control.states[0][2:]) < 90 or texture.startswith(("map", "slot"))
+            ):
+                continue
+            prediction = self.painter.compare(texture, control.states[0])
+            if prediction is None:
+                continue
+            left, top = control.rect[:2]
+            if any(
+                prediction.changed[max(y - top, 0):max(y - top + max(height, 1), 0), max(x - left, 0):max(x - left + max(width, 1), 0)].any()
+                for x, y, width, height in moved if (x, y, width, height) != control.rect
+            ):
+                found.append((control, prediction))
+        return found
+
+    def _can_replace(self, relative: str) -> bool:
+        """A UI tem, na própria textura, a arte de tudo que a janela da base desenha."""
+        if Path(relative).name.lower() in _HUD:
+            return False
+        text = game_updates.reference_text(self.family.folder, relative) or ""
+        return all(self.has_art(control) for control in _controls(text))
+
+    def has_art(self, control: _Control) -> bool:
+        """A textura desta UI tem algo desenhado onde o controle da base recorta."""
+        texture = control.texture.lower()
+        if not control.states or not texture.endswith(".dds") or texture.startswith("slot"):
+            return True
+        size = self.size(texture)
+        if size is None:
+            return False
+        art = self._art(self.reference_art.get(texture))
+        mine = self._art(self.textures[texture])
+        for left, top, width, height in control.states:
+            if width <= 0 or height <= 0:
+                continue
+            area = slice(top, top + height), slice(left, left + width)
+            expected = art[area] if art is not None else None
+            if left + width > size[0] or top + height > size[1]:
+                if expected is not None and expected.shape == (height, width):
+                    return False
+                continue  # a base também recorta fora da textura
+            if expected is None or mine is None or expected.shape != (height, width) or width * height < 400:
+                continue
+            if expected.mean() > 0.2 and (mine[area] & expected).sum() < 0.6 * expected.sum():
+                return False
+        return True
+
+    def _art(self, path: Path | None) -> np.ndarray | None:
+        """Onde a textura tem alguma coisa desenhada."""
+        if path is None:
+            return None
+        if path not in self._opaque:
+            pixels = _pixels(path)
+            self._opaque[path] = None if pixels is None else pixels[..., 3] > 0
+        return self._opaque[path]
+
     def run(self, progress: Callable[[int, int], None] | None = None) -> list[Issue]:
         issues: list[Issue] = []
         used: dict[str, list[Rect]] = {}
@@ -247,7 +392,7 @@ class _Checker:
             path = self.project.resolve(entry.relative)
             if not path.is_file():
                 if self.family.folder is not None and (self.family.folder / entry.relative).is_file():
-                    issues.append(Issue("missing_window", entry.relative))
+                    issues.append(Issue("missing_window", entry.relative, paintable=missing_windows.can_import(self, entry.relative)))
                 continue
             text = path.read_bytes().decode(UIDocument.encoding, "replace")
             reference = game_updates.reference_text(self.family.folder, entry.relative)
@@ -255,7 +400,7 @@ class _Checker:
                 try:
                     UIDocument.load(path, xml_encoding=False)
                 except (DocumentError, OSError):
-                    issues.append(Issue("broken_xml", entry.relative))
+                    issues.append(Issue("broken_xml", entry.relative, repairable=repaired_xml(path.read_bytes()) is not None))
             self._check_file(entry.relative, text, issues, used, backgrounds)
         self._check_textures(issues, used, backgrounds)
         return sorted(issues, key=lambda issue: (ORDER.index(issue.kind), issue.file.lower()))
@@ -306,6 +451,13 @@ class _Checker:
                 on_panel = any(_gap(control, image.rect) <= 0 for image in images)
                 if not on_panel and not (known is not None and _gap(known, reference_root) > 0):
                     outside_window.append(control.window_id)
+        overlapping = self._old_layout(relative, controls) if self.family.folder is not None else []
+        if overlapping:
+            issues.append(Issue("old_layout", relative, overlapping, replaceable=self._can_replace(relative)))
+        for control, prediction in self.old_backgrounds(relative, controls):
+            issues.append(Issue(
+                "old_background", relative, [control.window_id], control.texture.lower(), paintable=prediction.trust >= _TRUST
+            ))
         if wrong:
             issues.append(Issue("wrong_type", relative, wrong))
         if outside_window:
@@ -339,6 +491,21 @@ def check(project: project_module.Project, progress: Callable[[int, int], None] 
 
 
 # ---- correções -----------------------------------------------------------------
+def repaired_xml(raw: bytes) -> bytes | None:
+    """XML com atributos colados (`WindowID="1"WindowHeight="492"`) separados; None se não basta isso."""
+    fixed, count = re.subn(rb'"([A-Za-z_]\w*\s*=\s*")', rb'" \1', raw)
+    if not count:
+        return None
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "janela.xml"
+        path.write_bytes(fixed)
+        try:
+            UIDocument.load(path, xml_encoding=False)
+        except (DocumentError, OSError):
+            return None
+    return fixed
+
+
 def _replace_tag_values(block: str, values: dict[str, int]) -> str:
     """Troca atributos da primeira tag BaseWndProperty do bloco."""
     start = block.index("<BaseWndProperty")
@@ -373,6 +540,17 @@ def replace_controls(text: str, reference: str, ids: list[str], *, keep_geometry
     return text
 
 
+def _use_texture(text: str, window_id: str, texture: str) -> str:
+    """O controle passa a desenhar esta textura desde o canto."""
+    control = next(item for item in _controls(text) if item.window_id == window_id)
+    block = _TEXTURE_RE.sub(f'BGmap="{texture}"', text[control.start:control.end], count=1)
+    tag = re.search(r"<NorUV\b[^>]*>", block)
+    if tag is None:
+        return text
+    fixed = re.sub(r'(\bNorUV(?:Left|Top)\s*=\s*")[^"]*(")', r"\g<1>0\g<2>", tag.group())
+    return text[:control.start] + block[:tag.start()] + fixed + block[tag.end():] + text[control.end:]
+
+
 def _fix_shift(text: str, window_id: str, dx: int, dy: int) -> str:
     control = next(item for item in _controls(text) if item.window_id == window_id)
     block = text[control.start:control.end]
@@ -389,12 +567,21 @@ def _fix_shift(text: str, window_id: str, dx: int, dy: int) -> str:
     return text[:control.start] + block + text[control.end:]
 
 
-def fix(project: project_module.Project, issues: list[Issue]) -> list[str]:
+def fix(
+    project: project_module.Project, issues: list[Issue], progress: Callable[[int, int], None] | None = None
+) -> list[str]:
     """Aplica as correções seguras e devolve os arquivos alterados. Quem chama guarda a versão antes."""
     from .document_session import save_document
 
     checker = _Checker(project)
     changed: list[str] = []
+    done = 0
+
+    def step() -> None:
+        nonlocal done
+        done += 1
+        if progress is not None:
+            progress(min(done, len(issues)), len(issues))
 
     def edit(relative: str, transform: Callable[[str], str]) -> None:
         target = project.ui_dir / relative
@@ -405,8 +592,25 @@ def fix(project: project_module.Project, issues: list[Issue]) -> list[str]:
             save_document(document.with_text(after), project)
             changed.append(relative)
 
-    for issue in issues:
-        if issue.kind == "wrong_type":
+    replaced: set[str] = set()
+    for issue in sorted(issues, key=lambda issue: ORDER.index(issue.kind)):
+        if not (issue.paintable or issue.kind == "guide_lines"):
+            step()
+        if issue.file in replaced:
+            continue  # a janela inteira já veio da base
+        if issue.kind == "old_layout" and issue.replaceable and checker.family.folder is not None:
+            project.write_from(issue.file, checker.family.folder / issue.file)
+            replaced.add(issue.file)
+            changed.append(issue.file)
+        elif issue.kind == "broken_xml":
+            fixed = repaired_xml(project.resolve(issue.file).read_bytes())
+            if fixed is not None:
+                with tempfile.TemporaryDirectory() as folder:
+                    staged = Path(folder) / Path(issue.file).name
+                    staged.write_bytes(fixed)
+                    project.write_from(issue.file, staged)
+                changed.append(issue.file)
+        elif issue.kind == "wrong_type":
             reference = game_updates.reference_text(checker.family.folder, issue.file) or game_updates.official_text_for(
                 checker.game_dir, issue.file
             )
@@ -430,8 +634,40 @@ def fix(project: project_module.Project, issues: list[Issue]) -> list[str]:
                 inside = 0 <= left + dx and 0 <= top + dy and left + dx + width <= mine.shape[1] and top + dy + height <= mine.shape[0]
                 if (dx, dy) != (0, 0) and inside:
                     edit(issue.file, lambda text, i=control.window_id, x=dx, y=dy: _fix_shift(text, i, x, y))
+    missing = [issue.file for issue in issues if issue.kind == "missing_window" and issue.paintable]
+    if missing:
+        changed.extend(missing_windows.import_windows(checker, missing, step))
+    painted = replaced | {issue.file for issue in issues if issue.kind == "old_background" and issue.paintable}
+    for relative in sorted(painted):
+        if relative not in replaced:
+            step()
+        text = project.resolve(relative).read_bytes().decode(UIDocument.encoding, "replace")
+        for control, prediction in checker.old_backgrounds(relative, _controls(text)):
+            pair = checker.art_pair(control.texture.lower())
+            if prediction.trust < _TRUST or pair is None:
+                continue
+            left, top, width, height = control.states[0]
+            pixels = pair[1][top:top + height, left:left + width].copy()
+            pixels[prediction.changed] = prediction.pixels[prediction.changed]
+            # .dds próprio: outras janelas recortam a mesma textura
+            name = f"bg-{Path(relative).stem.lower()}-{control.window_id}.dds"
+            with tempfile.TemporaryDirectory() as folder:
+                staged = Path(folder) / name
+                theme_engine.write_dds_bgra(
+                    staged, theme_engine.make_bgra32_dds_header(width, height), pixels, compress_large=False
+                )
+                project.write_from(name, staged)
+            edit(relative, lambda text, i=control.window_id, name=name: _use_texture(text, i, name))
+            changed.append(name)
     # Por último: as medidas acima leem as texturas como estavam.
-    for texture in {issue.texture for issue in issues if issue.kind == "guide_lines"} & set(checker.textures):
+    guides = {issue.texture for issue in issues if issue.kind == "guide_lines"}
+    for relative in missing:  # as janelas novas usam texturas que ninguém recortava antes
+        for texture in missing_windows.textures(checker, relative) & set(checker.textures) - guides:
+            pair = checker.art_pair(texture)
+            if pair is not None and _guides(pair[1]).any():
+                guides.add(texture)
+    for texture in sorted(guides & set(checker.textures)):
+        step()
         pixels = _pixels(checker.textures[texture])
         if pixels is None:
             continue
@@ -445,4 +681,6 @@ def fix(project: project_module.Project, issues: list[Issue]) -> list[str]:
             )
             project.write_from(name, staged)
         changed.append(name)
-    return changed
+    if progress is not None and issues:
+        progress(len(issues), len(issues))
+    return list(dict.fromkeys(changed))

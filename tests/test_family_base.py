@@ -7,7 +7,7 @@ import zlib
 import numpy as np
 import pytest
 
-from gf_ui_editor import family_base, game_updates, project as project_module, theme_engine, ui_health
+from gf_ui_editor import family_base, game_updates, pending, repaint, project as project_module, theme_engine, ui_health
 from gf_ui_editor.project import Project
 
 BUTTON, IMAGE, TEXT = "262144", "268435456", "33554432"
@@ -166,3 +166,177 @@ def test_incomplete_official_copy_says_nothing_about_the_family(game: Path, tmp_
     _apply(game, "violet", SHARED)
     family_base.capture(game)
     assert family_base.detect(game, _ui(tmp_path, SHARED, "ui2")).name == "violet"
+
+
+def test_check_repairs_glued_attributes(game: Path, tmp_path: Path) -> None:
+    ui = _ui(tmp_path, SHARED)
+    good = (ui / "T.xml").read_bytes()
+    (ui / "T.xml").write_bytes(good.replace(b'WindowID="1" WindowLeft', b'WindowID="1"WindowLeft', 1))
+    project = _project(game, ui)
+    issue = next(item for item in ui_health.check(project).issues if item.kind == "broken_xml")
+    assert issue.fixable
+    assert ui_health.fix(project, [issue]) == ["T.xml"]
+    assert project.resolve("T.xml").read_bytes() == good
+    assert ui_health.repaired_xml(b"<a><b></a>") is None
+
+
+def test_check_replaces_a_window_whose_layout_predates_the_new_controls(game: Path, tmp_path: Path) -> None:
+    # na base o botão novo tem lugar; na UI antiga ele cai em cima do 502
+    base = [*SHARED, _control(502, BUTTON, 80, 60, (0, 20, 20, 10)), NEW_BUTTON]
+    _apply(game, "violet", base)
+    family_base.capture(game)
+    ui = _ui(tmp_path, [*SHARED, _control(502, BUTTON, 45, 62, (0, 20, 20, 10)), NEW_BUTTON])
+    _dds(ui / "main.dds", np.full((100, 100, 4), 200, np.uint8))
+    project = _project(game, ui)
+    issue = next(item for item in ui_health.check(project).issues if item.kind == "old_layout")
+    assert issue.ids == ["500"] and issue.fixable
+    assert ui_health.fix(project, ui_health.check(project).issues) == ["T.xml"]
+    assert project.resolve("T.xml").read_bytes() == _window(base)
+    assert not [item for item in ui_health.check(project).issues if item.kind == "old_layout"]
+
+
+def test_window_is_not_replaced_without_the_art_for_it(game: Path, tmp_path: Path) -> None:
+    base = [*SHARED, _control(502, BUTTON, 80, 60, (0, 20, 20, 10)), NEW_BUTTON, _control(700, IMAGE, 0, 0, (0, 0, 20, 10), "nova.dds")]
+    _apply(game, "violet", base)
+    family_base.capture(game)
+    ui = _ui(tmp_path, [*SHARED, _control(502, BUTTON, 45, 62, (0, 20, 20, 10)), NEW_BUTTON])
+    _dds(ui / "main.dds", np.full((100, 100, 4), 200, np.uint8))
+    issue = next(item for item in ui_health.check(_project(game, ui)).issues if item.kind == "old_layout")
+    assert not issue.fixable
+
+
+def test_imported_controls_stay_pending_until_adjusted_or_reviewed(game: Path, tmp_path: Path) -> None:
+    _apply(game, "violet", [*SHARED, NEW_BUTTON])
+    family_base.capture(game)
+    project = _project(game, _ui(tmp_path, SHARED))
+    assert pending.pending(project) == {"files": [], "missing": 0}
+
+    def write(controls: list[str]) -> None:
+        staged = tmp_path / "staged.xml"
+        staged.write_bytes(_window(controls))
+        project.write_from("T.xml", staged)
+        project.invalidate_changes()
+
+    write([*SHARED, NEW_BUTTON])
+    assert [(item["file"], item["controls"]) for item in pending.pending(project)["files"]] == [("T.xml", ["500"])]
+    write([*SHARED, _control(500, BUTTON, 44, 60, (0, 20, 20, 10))])  # a pessoa arrumou o lugar
+    assert pending.pending(project)["files"] == []
+    write([*SHARED, NEW_BUTTON])
+    pending.mark_reviewed(project, "T.xml")
+    assert pending.pending(Project.load(project.root))["files"] == []
+
+    pending.record_check(project, [ui_health.Issue("outside_window", "T.xml", ["101"]), ui_health.Issue("missing_window", "X.xml")])
+    result = pending.pending(project)
+    assert result["missing"] == 1 and result["files"][0]["issues"] == [{"kind": "outside_window", "ids": ["101"]}]
+    assert result["files"][0]["controls"] == []
+
+
+PURPLE, DARK, RED, BLACK, WHITE = (80, 30, 130, 255), (30, 0, 60, 255), (240, 14, 0, 255), (5, 5, 5, 255), (250, 250, 250, 255)
+
+
+def _shop(box: tuple, line: tuple, second_field: bool, coin: tuple) -> np.ndarray:
+    """Fundo com um ou dois campos; a moeda do segundo só existe na planta nova."""
+    art = np.zeros((200, 200, 4), np.uint8)
+    art[:] = box
+    art[::40, :] = line
+    art[20:30, 100:180] = line
+    if second_field:
+        art[60:76, 100:180] = line
+        art[60:76, 182:196] = coin
+    return art
+
+
+def test_background_is_painted_only_where_the_drawing_changed(game: Path, tmp_path: Path) -> None:
+    art, mine = _shop(PURPLE, DARK, True, RED), _shop(BLACK, WHITE, False, RED)
+    mine[100:110, 5:9] = (9, 200, 9, 255)  # detalhe do autor, pequeno: fica
+    prediction = repaint.Painter(lambda name: (art, mine) if name == "fundo.dds" else None).compare("fundo.dds", (0, 0, 200, 200))
+    assert prediction is not None and prediction.trust > 0.95
+    assert prediction.changed[60:76, 100:180].all() and not prediction.changed[100:110, 5:9].any()
+    assert tuple(prediction.pixels[65, 120]) == WHITE and tuple(prediction.pixels[90, 120]) == BLACK
+    assert tuple(prediction.pixels[65, 188]) == RED  # cor de ícone não vira a do fundo
+
+
+def test_check_paints_the_background_of_a_new_layout(game: Path, tmp_path: Path) -> None:
+    ground = '<Style ParentNode="1" CtrlType="268435456" />\n<BaseWndProperty WindowID="2" WindowLeft="0" WindowTop="0" WindowHeight="200" WindowWidth="200" Visible="1">\n<BackGroundMap BGmap="fundo.dds"><NorUV NorUVLeft="0" NorUVTop="0" NorUVWidth="200" NorUVHeight="200" /></BackGroundMap></BaseWndProperty>\n'
+    new_field = _control(500, TEXT, 110, 62, (0, 0, 0, 0))
+    _apply(game, "violet", [ground, *SHARED, new_field])
+    family_base.capture(game)
+    theme = project_module.PROJECTS_ROOT / family_base.THEME_BASE
+    theme.mkdir(parents=True, exist_ok=True)
+    _dds(theme / "fundo.dds", _shop(PURPLE, DARK, True, RED))
+    ui = _ui(tmp_path, [ground, *SHARED])
+    _dds(ui / "fundo.dds", _shop(BLACK, WHITE, False, RED))
+    _dds(ui / "main.dds", np.full((100, 100, 4), 200, np.uint8))
+    project = _project(game, ui)
+    assert not [item for item in ui_health.check(project).issues if item.kind == "old_background"]  # planta antiga inteira
+
+    staged = tmp_path / "staged.xml"
+    staged.write_bytes(_window([ground, *SHARED, new_field]))
+    project.write_from("T.xml", staged)
+    found = [item for item in ui_health.check(project).issues if item.kind == "old_background"]
+    assert [item.ids for item in found] == [["2"]] and found[0].fixable
+    before = project.resolve("fundo.dds").read_bytes()
+    assert ui_health.fix(project, found) == ["T.xml", "bg-t-2.dds"]
+    assert project.resolve("fundo.dds").read_bytes() == before
+    assert 'BGmap="bg-t-2.dds"' in project.resolve("T.xml").read_text("big5")
+    assert not [item for item in ui_health.check(project).issues if item.kind == "old_background"]
+
+
+def _missing_window_project(game: Path, tmp_path: Path, mine) -> Project:
+    """UI sem a janela T.xml da base, com as texturas que medem se a pintura funciona nela."""
+    def ground(window_id: int, texture: str, size: int) -> str:
+        block = _control(window_id, IMAGE, 0, 0, (0, 0, size, size), texture)
+        return block.replace('WindowHeight="20" WindowWidth="10"', f'WindowHeight="{size}" WindowWidth="{size}"')
+
+    _apply(game, "violet", [ground(2, "fundo.dds", 200), ground(3, "painel.dds", 120), _control(9, IMAGE, 0, 0, (0, 0, 64, 64), "nova.dds"), *SHARED])
+    family_base.capture(game)
+    theme = project_module.PROJECTS_ROOT / family_base.THEME_BASE
+    theme.mkdir(parents=True, exist_ok=True)
+    ui = tmp_path / "ui"
+    ui.mkdir()
+    (ui / "Outra.xml").write_bytes(_window(SHARED))
+    flat = np.full((120, 120, 4), PURPLE, np.uint8)
+    for name, art in {"fundo.dds": _shop(PURPLE, DARK, True, RED), "uiobj15.dds": _shop(PURPLE, DARK, False, RED), "painel.dds": flat,
+                      "main.dds": _shop(PURPLE, DARK, False, RED), "nova.dds": flat[:64, :64]}.items():
+        _dds(theme / name, art)
+        if name != "nova.dds":
+            _dds(ui / name, mine(name, art))
+    return _project(game, ui)
+
+
+def _dark_ui(name: str, art: np.ndarray) -> np.ndarray:
+    result = art.copy()
+    result[(art == PURPLE).all(2)] = BLACK if name != "painel.dds" else (*BLACK[:3], 200)
+    result[(art == DARK).all(2)] = WHITE
+    return result
+
+
+def test_missing_window_comes_painted_and_covers_what_would_leak(game: Path, tmp_path: Path, monkeypatch) -> None:
+    project = _missing_window_project(game, tmp_path, _dark_ui)
+    monkeypatch.setattr(family_base, "detect", lambda *_args: family_base.Family("violet", 1.0, family_base.base_folder(), True))
+    issue = next(item for item in ui_health.check(project).issues if item.kind == "missing_window")
+    assert issue.fixable
+    steps: list[tuple[int, int]] = []
+    changed = ui_health.fix(project, [issue], lambda done, total: steps.append((done, total)))
+    assert steps[-1] == (1, 1)
+    assert "T.xml" in changed and "nova.dds" in changed and "bg-t-3.dds" in changed
+    assert tuple(theme_engine.read_dds_any(project.resolve("nova.dds"))[1][5, 5]) == BLACK  # pintada
+    assert theme_engine.read_dds_any(project.resolve("bg-t-3.dds"))[1][..., 3].min() == 255  # painel tampa o desenho de baixo
+    assert not [item for item in ui_health.check(project).issues if item.kind in ("missing_window", "missing_texture")]
+
+
+def test_missing_window_is_left_for_hand_drawing_when_colors_are_not_learnable(game: Path, tmp_path: Path, monkeypatch) -> None:
+    noise = np.random.default_rng(1)
+    project = _missing_window_project(game, tmp_path, lambda _name, art: noise.integers(0, 255, art.shape, np.uint8) | np.uint8([0, 0, 0, 255]))
+    monkeypatch.setattr(family_base, "detect", lambda *_args: family_base.Family("violet", 1.0, family_base.base_folder(), True))
+    assert not next(item for item in ui_health.check(project).issues if item.kind == "missing_window").fixable
+
+
+def test_painting_a_gradient_does_not_leave_streaks() -> None:
+    art = np.full((40, 40, 4), 255, np.uint8)
+    art[..., :3] = np.linspace(40, 90, 40).astype(np.uint8)[:, None, None]
+    painted = np.full((40, 40, 4), BLACK, np.uint8)
+    painted[20] = WHITE  # um tom do degradê também era a cor da borda
+    art[30], painted[30] = DARK, WHITE  # borda de verdade: contrasta na arte
+    result = repaint._without_streaks(art, painted, np.zeros((40, 40), bool))
+    assert (result[20] == BLACK).all() and (result[30] == WHITE).all()

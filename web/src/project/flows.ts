@@ -309,6 +309,16 @@ export async function resolveGameError(): Promise<void> {
   await openOfficialCompare(id)
 }
 
+/** Abre o XML com estes controles já selecionados. */
+export async function openControls(path: string, ids: string[], page?: 'elements'): Promise<void> {
+  await openXml(path)
+  if (!same(useShell.getState().shell?.open_path, path)) return
+  useShell.setState(page ? { view: 'workspace', page } : { view: 'workspace' })
+  await waitForDocument(path)
+  const wanted = new Set(ids)
+  selectElements((docState().doc?.elements ?? []).filter((item) => wanted.has(item.id)).map((item) => item.index))
+}
+
 // ---- verificar a UI -------------------------------------------------------------------------------
 export async function openUiCheck(): Promise<void> {
   const title = t('Verificar UI')
@@ -319,15 +329,11 @@ export async function openUiCheck(): Promise<void> {
     const choice = await openUiCheckDialog(report)
     if (!choice) return
     if (choice.open) {
-      await openXml(choice.open.path)
-      if (!same(useShell.getState().shell?.open_path, choice.open.path)) return
-      useShell.setState({ view: 'workspace', page: 'elements' })
-      await waitForDocument(choice.open.path)
-      const wanted = new Set(choice.open.ids)
-      selectElements((docState().doc?.elements ?? []).filter((item) => wanted.has(item.id)).map((item) => item.index))
+      await openControls(choice.open.path, choice.open.ids, 'elements')
       return
     }
     const result = await withProgress(t('Corrigindo a UI…'), () => toolsApi.uiCheckFix(choice.fix))
+    await withProgress(t('Conferindo o resultado…'), () => toolsApi.uiCheckRecord())
     await projectFilesChanged(root, result.open_affected)
     await message(
       'info',

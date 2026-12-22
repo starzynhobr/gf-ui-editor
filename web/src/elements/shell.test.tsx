@@ -197,6 +197,32 @@ describe('painel de propriedades', () => {
     expect(mock.calls.applyEdits.mock.calls.slice(1).map(([edits]) => [edits[0].before[0], edits[0].after[0]])).toEqual([[42, 43], [43, 44]])
   })
 
+  it('Selecionar iguais e Enter devolvem o foco ao canvas, para as setas moverem a seleção', () => {
+    const canvas = document.createElement('div')
+    canvas.className = 'gf-canvas-viewport'
+    canvas.tabIndex = 0
+    document.body.appendChild(canvas)
+    try {
+      const doc = mock.sampleDocument()
+      const source = doc.elements[3]
+      doc.elements.push({ ...source, index: 4, id: '13', geometry: [source.geometry[0], source.geometry[1] + 40, source.geometry[2], source.geometry[3]] })
+      mock.loadMockDocument(shellState.open_path, doc)
+      act(() => mock.select([3]))
+      render(<PropertiesPanel />)
+      const button = screen.getByTestId('select-peers')
+      button.focus()
+      fireEvent.click(button)
+      expect([...mock.useDoc.getState().selection].sort()).toEqual([3, 4])
+      expect(document.activeElement).toBe(canvas)
+      const field = document.querySelector('input[name=geometry-x]') as HTMLInputElement
+      act(() => field.focus())
+      fireEvent.keyDown(field, { key: 'Enter' })
+      expect(document.activeElement).toBe(canvas)
+    } finally {
+      canvas.remove()
+    }
+  })
+
   it('a roda do mouse não muda o campo', () => {
     act(() => mock.select([1]))
     render(<PropertiesPanel />)

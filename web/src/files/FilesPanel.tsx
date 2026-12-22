@@ -19,6 +19,7 @@ import { EmptyState } from '../ui/EmptyState'
 import { openMenu, type MenuItem } from '../ui/Menu'
 import { TexturePeek, useTexturePeek } from './TexturePeek'
 import StandaloneFiles from '../doc/StandaloneFiles'
+import PendingSection from './PendingSection'
 
 const ROW_HEIGHT = 24
 const HEADER_HEIGHT = 28
@@ -334,6 +335,9 @@ export default function FilesPanel() {
             })}
           </div>
         </div>
+      )}
+      {mode === 'xml' && data?.in_project && data.directory && (
+        <PendingSection directory={data.directory} filter={needle} openPath={openPath} refresh={data} />
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
       <SortableContext items={visible.map((section) => section.kind)} strategy={verticalListSortingStrategy}>

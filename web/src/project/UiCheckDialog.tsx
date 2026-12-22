@@ -6,10 +6,14 @@ import type { UiCheck, UiIssue, UiIssueKind } from './toolsApi'
 
 export type UiCheckChoice = { fix: number[]; open?: undefined } | { open: UiIssue; fix?: undefined }
 
-function kindText(kind: UiIssueKind): [string, string] {
+export function kindText(kind: UiIssueKind): [string, string] {
   switch (kind) {
     case 'broken_xml':
       return [t('XML com erro'), t('O editor não consegue abrir o arquivo.')]
+    case 'old_layout':
+      return [t('Janela com a planta antiga'), t('Os controles novos ficaram por cima dos botões dela. Corrigir usa a janela da UI Violet ou UI Black com a arte desta UI; mudanças de posição feitas nela se perdem.')]
+    case 'old_background':
+      return [t('Fundo com o desenho antigo'), t('Os controles estão no lugar, mas a arte da janela é anterior a eles. Corrigir pinta o fundo novo nas cores da UI, num .dds separado; sem caixa de seleção, precisa ser desenhado à mão.')]
     case 'wrong_type':
       return [t('Controle de tipo errado'), t('O jogo espera outro tipo de controle e pode não mostrar o conteúdo.')]
     case 'missing_texture':
@@ -23,7 +27,7 @@ function kindText(kind: UiIssueKind): [string, string] {
     case 'guide_lines':
       return [t('Linha verde na textura'), t('Linhas-guia de quem desenhou a UI, visíveis em volta de janelas e ícones.')]
     case 'missing_window':
-      return [t('Janelas que esta UI não tem'), t('O jogo mostra essas janelas com a arte da UI Padrão.')]
+      return [t('Janelas que esta UI não tem'), t('O jogo continua com as da UI que estava aplicada antes: podem aparecer com outras cores ou em rosa, sem textura. Corrigir traz a janela da UI Violet ou UI Black pintada nas cores desta UI; sem caixa de seleção, precisa ser desenhada à mão.')]
   }
 }
 

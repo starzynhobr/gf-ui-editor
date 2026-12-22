@@ -47,8 +47,8 @@ def _rows(first: int, last: int, step: int = 10) -> tuple[tuple[int, int, int], 
 # arquivo -> (ouro, prata, bronze) de cada linha. Iguais nas UIs Violet e Black e nas da
 # comunidade; os da casa de leilão, que a Violet não tem, vêm só das da comunidade.
 _COINS: dict[str, tuple[tuple[int, int, int], ...]] = {
-    "auctionbuy.xml": ((3310, 3311, 3312), *_rows(3500, 3560)),
-    "auctionsell.xml": ((3310, 3311, 3312), *_rows(3500, 3570), (3700, 3701, 3702)),
+    "auctionbuy.xml": ((3310, 3311, 3312), *_rows(3500, 3560), *_rows(5510, 5570)),
+    "auctionsell.xml": ((3310, 3311, 3312), *_rows(3500, 3570), *_rows(5500, 5570), (3700, 3701, 3702)),
     "buybacklist.xml": _rows(2100, 2200),
     "carvingwnd.xml": ((3010, 3020, 3030),),
     "combine.xml": ((3010, 3020, 3030),),

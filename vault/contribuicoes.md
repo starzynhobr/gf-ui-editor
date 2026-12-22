@@ -1,0 +1,22 @@
+# Registro de contribuições
+
+Quem sugeriu, testou ou achou cada coisa. Anotar na hora em que chega; antes de uma **estável**, passar os itens pendentes para o cartão "Quem ajudou a construir" (passos em [release.md](release.md#quem-ajudou-a-construir-sem-lançar-versão)).
+
+- **Tipo:** `ideia` (etiqueta `ideas`), `teste` (`qa`) ou `navegação` (`navigation`).
+- **Versão:** a primeira em que a pessoa vê o resultado, beta ou estável.
+- **No cartão:** `não`, ou a versão/data em que entrou no `contributors.json`.
+- Este arquivo é público: só o apelido, e só de quem não se importa de aparecer (`"anonymous": true` para quem preferir).
+
+## Pendentes
+
+| Pessoa | Tipo | O que foi | Versão | No cartão |
+|---|---|---|---|---|
+| Mahito | teste | Dono da UI azul (1920x1080 e 1600x900), redesenhada por completo e testada no jogo; foram elas que revelaram os controles que faltavam no corretor e deram origem ao Verificar UI | 0.9.1-beta.2 | não |
+| Wisin | teste | Achou o erro "O elemento mudou desde o início da edição" ao apertar Enter no painel | 0.9.1-beta.2 | não |
+| Wisin | ideia | Avisou que a UI Black costuma ser atualizada primeiro; o corretor passou a aceitar UI Black ou UI Violet como base | 0.9.1-beta.2 | não |
+| Wisin | teste | Cedeu as UIs Noir e Fade para testar o corretor | 0.9.1-beta.2 | não |
+| Wisin | ideia | Sugeriu mostrar no topo da lista os arquivos que ainda precisam de edição depois de importar controles (grupo Pendentes) | próxima | não |
+
+## Já no cartão
+
+Até a 0.7.0: Rosthy, Wisin e Harlem. O detalhe de cada um está no `contributors.json`.

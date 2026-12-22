@@ -19,7 +19,7 @@ from pathlib import Path
 import threading
 from typing import Any
 
-from .. import cleanup, family_base, game_sync, game_texts, game_updates, home, remote_manifest, text_data, ui_health, versions
+from .. import cleanup, family_base, game_sync, game_texts, game_updates, home, pending, remote_manifest, text_data, ui_health, versions
 from ..project import Project, ProjectNameTaken, selected_ui
 
 LAUNCHER_DEFAULT_UI = "UI Padrão"  # nome da UI oficial no launcher (no Launcher.ini é "padrao")
@@ -386,8 +386,10 @@ class MaintenanceApi:
         if project is None or project.game_dir is None:
             raise ValueError("Projeto sem pasta do jogo.")
         family_base.capture(project.game_dir)
-        report = ui_health.check(project)
+        progress = getattr(self, "_progress", None)
+        report = ui_health.check(project, progress("check") if progress else None)
         self._health = (project.root, report)
+        pending.record_check(project, report.issues)
         return {
             "family": report.family,
             "match": round(report.match * 100),
@@ -412,7 +414,8 @@ class MaintenanceApi:
         if not chosen:
             return {"files": [], "backup": None, "open_affected": False}
         backup = versions.save_version(project, "antes de corrigir a UI")
-        files = ui_health.fix(project, chosen)
+        progress = getattr(self, "_progress", None)
+        files = ui_health.fix(project, chosen, progress("fix") if progress else None)
         open_path = getattr(self, "_open_path", None)
         changed = {str((project.ui_dir / name).resolve()).lower() for name in files}
         self._health = (None, None)
@@ -421,6 +424,25 @@ class MaintenanceApi:
             "backup": str(backup),
             "open_affected": open_path is not None and str(Path(open_path).resolve()).lower() in changed,
         }
+
+    def ui_check_record(self) -> None:
+        """Verifica de novo depois de corrigir: o que sobrou vai para os Pendentes."""
+        project = getattr(self, "_project", None)
+        if project is None or project.game_dir is None:
+            return
+        progress = getattr(self, "_progress", None)
+        pending.record_check(project, ui_health.check(project, progress("check") if progress else None).issues)
+
+    def pending_files(self) -> dict:
+        """Arquivos que ainda pedem um olhar (topo da lista de XMLs)."""
+        project = getattr(self, "_project", None)
+        return pending.pending(project) if project is not None else {"files": [], "missing": 0}
+
+    def pending_reviewed(self, file: str) -> dict:
+        project = getattr(self, "_project", None)
+        if project is not None:
+            pending.mark_reviewed(project, file)
+        return self.pending_files()
 
     # ---- resolver erro do jogo ---------------------------------------------------------
     def locate_game_error(self, text: str) -> dict:

@@ -15,6 +15,13 @@ import { Icon } from '../ui/Icon'
 import { peersOf } from './peers'
 import { FONT_FIELDS, gameColorToHex, hexToGameColor, kindLabel } from './kinds'
 
+/** Foco no canvas, para as setas do teclado moverem a seleção. */
+function focusCanvas(): boolean {
+  const canvas = document.querySelector<HTMLElement>('.gf-canvas-viewport')
+  canvas?.focus({ preventScroll: true })
+  return canvas !== null
+}
+
 /** Campo numérico: setas ±1 (Shift ±10), Enter/sair do campo grava, roda do mouse não muda. */
 function NumberField({
   prefix,
@@ -79,7 +86,7 @@ function NumberField({
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
             commit(event.currentTarget.value)
-            event.currentTarget.blur()
+            if (!focusCanvas()) event.currentTarget.blur()
           } else if (event.key === 'Escape') {
             editing.current = false
             setText(String(value))
@@ -233,7 +240,10 @@ function Crops({ element, disabled }: { element: CanvasElement; disabled: boolea
             className="btn h-7 w-full"
             disabled={disabled}
             title={t('Usa a largura e a altura do recorte Normal nos outros estados e no botão')}
-            onClick={() => void equalize()}
+            onClick={() => {
+              void equalize()
+              focusCanvas()
+            }}
           >
             {t('Igualar tamanhos')}
           </button>
@@ -330,7 +340,10 @@ export default function PropertiesPanel() {
             className="btn h-7 w-full"
             data-testid="select-peers"
             title={t('Seleciona o mesmo controle em todas as linhas, para mover tudo junto. Com Ctrl+clique você escolhe mais de um antes.')}
-            onClick={() => selectElements(peers)}
+            onClick={() => {
+              selectElements(peers)
+              focusCanvas()
+            }}
           >
             {t('Selecionar iguais ({count})', { count: peers.length })}
           </button>

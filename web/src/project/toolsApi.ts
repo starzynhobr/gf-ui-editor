@@ -75,7 +75,7 @@ export interface OfficialFixAllResult {
 }
 
 export type UiIssueKind =
-  | 'broken_xml' | 'wrong_type' | 'missing_texture' | 'outside_texture' | 'outside_window' | 'shifted' | 'guide_lines' | 'missing_window'
+  | 'broken_xml' | 'old_layout' | 'old_background' | 'wrong_type' | 'missing_texture' | 'outside_texture' | 'outside_window' | 'shifted' | 'guide_lines' | 'missing_window'
 
 export interface UiIssue {
   kind: UiIssueKind
@@ -93,6 +93,19 @@ export interface UiCheck {
   match: number
   base_available: boolean
   issues: UiIssue[]
+}
+
+export interface PendingFile {
+  file: string
+  /** Controles importados que continuam como vieram. */
+  controls: string[]
+  issues: { kind: UiIssueKind; ids: string[] }[]
+}
+
+export interface PendingFiles {
+  files: PendingFile[]
+  /** Janelas que a UI não tem, na última verificação. */
+  missing: number
 }
 
 export interface GameErrorLocation {
@@ -128,6 +141,9 @@ export const toolsApi = {
   officialControls: (path: string) => call<OfficialControls>('official_controls', path),
   officialFixAll: (files?: string[]) => call<OfficialFixAllResult>('official_fix_all', files ?? null),
   uiCheck: () => call<UiCheck>('ui_check'),
+  pendingFiles: () => call<PendingFiles>('pending_files'),
+  pendingReviewed: (file: string) => call<PendingFiles>('pending_reviewed', file),
+  uiCheckRecord: () => call<void>('ui_check_record'),
   uiCheckFix: (indexes: number[]) =>
     call<{ files: string[]; backup: string | null; open_affected: boolean }>('ui_check_fix', indexes),
   locateGameError: (text: string) => call<GameErrorLocation>('locate_game_error', text),
