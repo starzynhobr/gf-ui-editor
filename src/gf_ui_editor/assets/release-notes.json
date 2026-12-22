@@ -1,97 +1,175 @@
 {
-  "version": "0.9.0-beta.1",
-  "date": "2026-12-21",
+  "version": "0.9.0-beta.2",
+  "date": "2026-12-22",
   "notes": {
     "pt_BR": {
       "new": [
         [
-          "Catálogo de UIs (prévia).",
-          "Explore, instale e atualize UIs completas, ajustes parciais, kits de textos e ícones de skill da comunidade, ou envie seus próprios projetos com capa personalizada e novas versões. Para testar nesta beta, ative em Configurações → Atualizações → Recursos em teste → Catálogo de UIs (prévia)."
-        ],
-        [
-          "Textos guardados por idioma do jogo.",
-          "As edições de textos (itens, skills, NPCs…) agora ficam separadas por idioma do jogo. Trocar o idioma no launcher não sobrescreve nem mistura as edições do outro idioma."
+          "Atualização dos controles da UI em um clique.",
+          "Ao abrir uma UI desatualizada, um aviso no topo e a seção DESATUALIZADOS no topo da lista de XMLs destacam os arquivos sem os novos controles do jogo e permitem corrigir todos de uma vez, com backup automático em Versões e preservando controles removidos de propósito pela UI."
         ]
       ],
       "fixed": [
         [
-          "Envio para o jogo mais resistente no Windows.",
-          "Evita falhas pontuais de acesso negado ao substituir arquivos na pasta UI do jogo quando o antivírus ou o sistema segura o arquivo por instantes, ou quando ele está como somente leitura."
+          "Criar projeto a partir de um arquivo .zip.",
+          "Corrigido o filtro do seletor de arquivos que impedia abrir um .zip ao criar um novo projeto."
         ],
         [
-          "Aviso de UI oficial incompleta mais preciso.",
-          "Ao instalar um pacote do catálogo, arquivos que o próprio pacote acabou de aplicar não geram mais aviso de ausência na referência oficial."
+          "Avisos de atualização sincronizados ao salvar.",
+          "O aviso no topo e o contador +N agora atualizam imediatamente após salvar um XML corrigido, sem precisar reabrir o projeto."
         ]
       ]
     },
     "en_US": {
       "new": [
         [
-          "UI Catalog (preview).",
-          "Browse, install and update community full UIs, partial tweaks, text kits and skill icons, or submit your own projects with a custom cover and new versions. To test in this beta, enable Settings → Updates → Features in testing → UI Catalog (preview)."
-        ],
-        [
-          "Texts stored per game language.",
-          "Text edits (items, skills, NPCs…) are now kept separately for each game language. Switching language in the launcher no longer overwrites or mixes edits from another language."
+          "One-click UI controls update.",
+          "When opening an outdated UI, a banner at the top and an OUTDATED section at the top of the XML list highlight files missing new game controls and let you fix them all at once, with an automatic backup in Versions while preserving controls intentionally removed by the UI."
         ]
       ],
       "fixed": [
         [
-          "More resilient send-to-game on Windows.",
-          "Avoids transient access-denied errors when replacing files in the game's UI folder while antivirus or Windows briefly holds a file, or when a target file is read-only."
+          "Creating a project from a .zip file.",
+          "Fixed the file picker filter that prevented opening a .zip when creating a new project."
         ],
         [
-          "More accurate incomplete official UI warning.",
-          "When installing a catalog package, files provided by the package itself no longer trigger a missing official reference warning."
+          "Update warnings synced on save.",
+          "The banner and +N counter now refresh immediately after saving a fixed XML, without needing to reopen the project."
         ]
       ]
     },
     "es_ES": {
       "new": [
         [
-          "Catálogo de UIs (vista previa).",
-          "Explora, instala y actualiza UIs completas, ajustes parciales, kits de textos e iconos de habilidad de la comunidad, o envía tus propios proyectos con portada personalizada y nuevas versiones. Para probar en esta beta, activa Configuración → Actualizaciones → Funciones en prueba → Catálogo de UIs (vista previa)."
-        ],
-        [
-          "Textos guardados por idioma del juego.",
-          "Las ediciones de textos (objetos, habilidades, NPCs…) ahora se guardan por separado según el idioma del juego. Cambiar el idioma en el launcher ya no sobrescribe ni mezcla ediciones de otro idioma."
+          "Actualización de controles de la UI en un clic.",
+          "Al abrir una UI desactualizada, un aviso en la parte superior y la sección DESACTUALIZADOS arriba en la lista de XMLs destacan los archivos a los que les faltan nuevos controles del juego y te permiten corregirlos todos de una vez, con copia automática en Versiones y conservando los controles eliminados a propósito por la UI."
         ]
       ],
       "fixed": [
         [
-          "Envío al juego más estable en Windows.",
-          "Evita fallos puntuales de acceso denegado al reemplazar archivos en la carpeta UI del juego cuando el antivirus o Windows retienen el archivo unos instantes, o cuando es de solo lectura."
+          "Crear un proyecto desde un archivo .zip.",
+          "Corregido el filtro del selector de archivos que impedía abrir un .zip al crear un proyecto nuevo."
         ],
         [
-          "Aviso de UI oficial incompleta más preciso.",
-          "Al instalar un paquete del catálogo, los archivos que el propio paquete acaba de aplicar ya no muestran aviso de ausencia en la referencia oficial."
+          "Avisos de actualización sincronizados al guardar.",
+          "El aviso superior y el contador +N ahora se actualizan de inmediato tras guardar un XML corregido, sin necesidad de volver a abrir el proyecto."
         ]
       ]
     },
     "fr_FR": {
       "new": [
         [
-          "Catalogue d'UIs (aperçu).",
-          "Parcourez, installez et mettez à jour des UIs complètes, ajustements partiels, kits de textes et icônes de compétence de la communauté, ou envoyez vos propres projets avec couverture personnalisée et nouvelles versions. Pour tester dans cette bêta, activez Paramètres → Mises à jour → Fonctionnalités en test → Catalogue d'UIs (aperçu)."
-        ],
-        [
-          "Textes enregistrés par langue du jeu.",
-          "Les modifications de textes (objets, compétences, PNJ…) sont désormais conservées séparément pour chaque langue du jeu. Changer la langue dans le lanceur n'écrase ni ne mélange plus les éditions d'une autre langue."
+          "Mise à jour des contrôles de l'UI en un clic.",
+          "À l'ouverture d'une UI obsolète, un bandeau en haut et la section OBSOLÈTES en haut de la liste des XML mettent en évidence les fichiers auxquels il manque de nouveaux contrôles du jeu et permettent de tous les corriger d'un coup, avec une sauvegarde automatique dans Versions tout en conservant les contrôles retirés volontairement par l'UI."
         ]
       ],
       "fixed": [
         [
-          "Envoi vers le jeu plus fiable sous Windows.",
-          "Évite les erreurs ponctuelles d'accès refusé lors du remplacement des fichiers dans le dossier UI du jeu quand l'antivirus ou Windows verrouille brièvement un fichier, ou lorsqu'il est en lecture seule."
+          "Créer un projet à partir d'un fichier .zip.",
+          "Correction du filtre du sélecteur de fichiers qui empêchait d'ouvrir un .zip lors de la création d'un nouveau projet."
         ],
         [
-          "Avertissement d'UI officielle incomplète plus précis.",
-          "Lors de l'installation d'un paquet du catalogue, les fichiers fournis par le paquet lui-même ne déclenchent plus d'avertissement de référence officielle manquante."
+          "Avertissements de mise à jour synchronisés à l'enregistrement.",
+          "Le bandeau et le compteur +N se mettent désormais à jour immédiatement après l'enregistrement d'un XML corrigé, sans avoir à rouvrir le projet."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.0-beta.1",
+      "date": "2026-12-21",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Catálogo de UIs (prévia).",
+              "Explore, instale e atualize UIs completas, ajustes parciais, kits de textos e ícones de skill da comunidade, ou envie seus próprios projetos com capa personalizada e novas versões. Para testar nesta beta, ative em Configurações → Atualizações → Recursos em teste → Catálogo de UIs (prévia)."
+            ],
+            [
+              "Textos guardados por idioma do jogo.",
+              "As edições de textos (itens, skills, NPCs…) agora ficam separadas por idioma do jogo. Trocar o idioma no launcher não sobrescreve nem mistura as edições do outro idioma."
+            ]
+          ],
+          "fixed": [
+            [
+              "Envio para o jogo mais resistente no Windows.",
+              "Evita falhas pontuais de acesso negado ao substituir arquivos na pasta UI do jogo quando o antivírus ou o sistema segura o arquivo por instantes, ou quando ele está como somente leitura."
+            ],
+            [
+              "Aviso de UI oficial incompleta mais preciso.",
+              "Ao instalar um pacote do catálogo, arquivos que o próprio pacote acabou de aplicar não geram mais aviso de ausência na referência oficial."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "UI Catalog (preview).",
+              "Browse, install and update community full UIs, partial tweaks, text kits and skill icons, or submit your own projects with a custom cover and new versions. To test in this beta, enable Settings → Updates → Features in testing → UI Catalog (preview)."
+            ],
+            [
+              "Texts stored per game language.",
+              "Text edits (items, skills, NPCs…) are now kept separately for each game language. Switching language in the launcher no longer overwrites or mixes edits from another language."
+            ]
+          ],
+          "fixed": [
+            [
+              "More resilient send-to-game on Windows.",
+              "Avoids transient access-denied errors when replacing files in the game's UI folder while antivirus or Windows briefly holds a file, or when a target file is read-only."
+            ],
+            [
+              "More accurate incomplete official UI warning.",
+              "When installing a catalog package, files provided by the package itself no longer trigger a missing official reference warning."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Catálogo de UIs (vista previa).",
+              "Explora, instala y actualiza UIs completas, ajustes parciales, kits de textos e iconos de habilidad de la comunidad, o envía tus propios proyectos con portada personalizada y nuevas versiones. Para probar en esta beta, activa Configuración → Actualizaciones → Funciones en prueba → Catálogo de UIs (vista previa)."
+            ],
+            [
+              "Textos guardados por idioma del juego.",
+              "Las ediciones de textos (objetos, habilidades, NPCs…) ahora se guardan por separado según el idioma del juego. Cambiar el idioma en el launcher ya no sobrescribe ni mezcla ediciones de otro idioma."
+            ]
+          ],
+          "fixed": [
+            [
+              "Envío al juego más estable en Windows.",
+              "Evita fallos puntuales de acceso denegado al reemplazar archivos en la carpeta UI del juego cuando el antivirus o Windows retienen el archivo unos instantes, o cuando es de solo lectura."
+            ],
+            [
+              "Aviso de UI oficial incompleta más preciso.",
+              "Al instalar un paquete del catálogo, los archivos que el propio paquete acaba de aplicar ya no muestran aviso de ausencia en la referencia oficial."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Catalogue d'UIs (aperçu).",
+              "Parcourez, installez et mettez à jour des UIs complètes, ajustements partiels, kits de textes et icônes de compétence de la communauté, ou envoyez vos propres projets avec couverture personnalisée et nouvelles versions. Pour tester dans cette bêta, activez Paramètres → Mises à jour → Fonctionnalités en test → Catalogue d'UIs (aperçu)."
+            ],
+            [
+              "Textes enregistrés par langue du jeu.",
+              "Les modifications de textes (objets, compétences, PNJ…) sont désormais conservées séparément pour chaque langue du jeu. Changer la langue dans le lanceur n'écrase ni ne mélange plus les éditions d'une autre langue."
+            ]
+          ],
+          "fixed": [
+            [
+              "Envoi vers le jeu plus fiable sous Windows.",
+              "Évite les erreurs ponctuelles d'accès refusé lors du remplacement des fichiers dans le dossier UI du jeu quand l'antivirus ou Windows verrouille brièvement un fichier, ou lorsqu'il est en lecture seule."
+            ],
+            [
+              "Avertissement d'UI officielle incomplète plus précis.",
+              "Lors de l'installation d'un paquet du catalogue, les fichiers fournis par le paquet lui-même ne déclenchent plus d'avertissement de référence officielle manquante."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.8.0",
       "date": "2026-12-13",

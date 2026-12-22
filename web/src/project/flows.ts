@@ -10,7 +10,7 @@ import { chooseFromList } from '../ui/ChooseDialog'
 import { confirm, message, prompt } from '../ui/dialogs'
 import { promptMultiline } from '../ui/MultilinePrompt'
 import { openCleanupDialog } from './CleanupDialog'
-import { openOfficialControlsDialog, openOfficialReferenceDialog } from './OfficialDialogs'
+import { openOfficialControlsDialog, openOfficialFixAllDialog, openOfficialReferenceDialog } from './OfficialDialogs'
 import { officialKey, refreshOfficialStatus, startOfficialScan, useOfficial } from './official'
 import { openPullDialog } from './PullDialog'
 import { toolsApi, type PullCandidate } from './toolsApi'
@@ -204,6 +204,38 @@ export async function openOfficialCompare(focusId: string | null = null): Promis
   } catch (error) {
     if (error instanceof StoreUnavailable) showStatus(t('Edição indisponível: o canvas editável ainda não chegou nesta versão.'), 8)
     else await message('error', t('Não foi possível adicionar'), errorText(error))
+  }
+}
+
+export async function openOfficialFixAll(): Promise<void> {
+  const shell = useShell.getState().shell
+  const root = shell?.project?.root
+  if (!root) return
+  const outdated = Object.values(useOfficial.getState().diffs)
+    .filter((item) => item.new_ids.length > 0)
+    .sort((a, b) => a.relative.localeCompare(b.relative))
+  if (!outdated.length) return
+  const selected = await openOfficialFixAllDialog(outdated, () => void resolveGameError())
+  if (!selected?.length) return
+  const openKey = officialKey(shell.project?.ui_dir, shell.open_path)
+  if (openKey && selected.some((rel) => rel.replace(/\\/g, '/').toLowerCase() === openKey) && docState().dirty) {
+    if (!(await saveBeforeProjectAction())) return
+  }
+  try {
+    const result = await withProgress(t('Corrigindo controles da atualização…'), () => toolsApi.officialFixAll(selected))
+    await projectFilesChanged(root, result.open_affected)
+    if (result.inserted_controls > 0) {
+      await message(
+        'info',
+        t('Controles atualizados'),
+        t('{controls} controle(s) adicionado(s) em {files} arquivo(s). Um backup foi salvo em Versões; clique em Enviar para o jogo para testar.', {
+          controls: result.inserted_controls,
+          files: result.fixed_files,
+        }),
+      )
+    }
+  } catch (error) {
+    await message('error', t('Não foi possível corrigir'), errorText(error))
   }
 }
 

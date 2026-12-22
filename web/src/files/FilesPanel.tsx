@@ -2,6 +2,7 @@
 // salvas, como a clássica), filtro e lista virtualizada (com ícones são ~18 mil arquivos).
 import { call } from '../bridge'
 import { useOfficial } from '../project/official'
+import { openOfficialFixAll } from '../project/flows'
 import { atlasModule } from '../shell/atlas'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -87,6 +88,18 @@ export default function FilesPanel() {
     [data],
   )
   const needle = filter.trim().toLowerCase()
+  const outdatedIndices = useMemo(() => {
+    if (!data || mode !== 'xml' || !data.in_project) return []
+    const out: number[] = []
+    for (let index = 0; index < data.files.length; index++) {
+      const relative = data.files[index]
+      const diff = officialDiffs[relative.replace(/\\/g, '/').toLowerCase()]
+      if (!diff?.new_ids.length) continue
+      if (needle && !relative.toLowerCase().includes(needle)) continue
+      out.push(index)
+    }
+    return out
+  }, [data, mode, needle, officialDiffs])
   const sections = useMemo(() => {
     if (!data) return []
     return data.sections.map((section) => ({
@@ -287,6 +300,39 @@ export default function FilesPanel() {
             'O projeto {projects} também envia para UICustom/{folder}: um sobrescreve o outro no jogo. Troque em Projeto → Pasta de publicação…',
             { projects: data.shared_publish.join(', '), folder: shell.project.custom_name },
           )}
+        </div>
+      )}
+      {outdatedIndices.length > 0 && data && data.directory && (
+        <div className="mb-1 shrink-0 border-t border-warning-border/60 bg-warning-bg/50" data-testid="files-outdated-section">
+          <div className="flex h-7 items-center gap-1 px-3">
+            <span className="section-label flex-1 text-warning">{t('DESATUALIZADOS · {count}', { count: outdatedIndices.length })}</span>
+            <button
+              className="btn h-5 border-warning-border bg-transparent px-1.5 text-[10.5px] text-warning"
+              onClick={() => void openOfficialFixAll()}
+              data-testid="files-outdated-fix"
+            >
+              {t('Corrigir')}
+            </button>
+          </div>
+          <div className="max-h-36 overflow-y-auto">
+            {outdatedIndices.map((index) => {
+              const relative = data.files[index]
+              const count = officialDiffs[relative.replace(/\\/g, '/').toLowerCase()]?.new_ids.length ?? 0
+              const isOpen = openPath != null && norm(joinPath(data.directory!, relative)) === openPath
+              return (
+                <button
+                  key={relative}
+                  className={`flex h-6 w-full items-center gap-2 px-3 text-left ${isOpen ? 'bg-selected font-semibold text-bright' : 'text-text hover:bg-hover'}`}
+                  onClick={() => activate(index)}
+                  title={relative}
+                >
+                  <Icon name="alert" size={13} className="shrink-0 text-warning" />
+                  <span className="min-w-0 flex-1 truncate text-[12.5px]">{relative}</span>
+                  <span className="font-mono text-[10.5px] text-warning">+{count}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>

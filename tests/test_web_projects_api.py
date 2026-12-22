@@ -259,5 +259,41 @@ def test_settings_language_and_ui_mode(tmp_path: Path) -> None:
     assert api.set_ui_mode("web") == "web" and api.prefs.ui_mode == "web"
     with pytest.raises(ValueError):
         api.set_ui_mode("other")
+
+
+def test_all_web_api_file_filters_are_valid_for_pywebview(tmp_path: Path, game: Path, projects: Path) -> None:
+    import re
+    from webview.util import parse_file_type
+    from gf_ui_editor.web_api.maintenance import MaintenanceApi
+
+    class FullApi(Api, MaintenanceApi):
+        pass
+
+    captured: list[tuple[str, ...]] = []
+
+    def fake_dialog(kind, directory, file_types, save_name):
+        if file_types:
+            captured.append(tuple(file_types))
+        return None
+
+    api = FullApi(tmp_path, game=game)
+    api._dialogs = fake_dialog
+    _create(api, game)
+
+    api.pick_source("zip")
+    api.pick_export_target()
+    api.texts_pick_export()
+    assert len(captured) == 3
+    for file_types in captured:
+        for file_filter in file_types:
+            parse_file_type(file_filter)
+
+    web_api_dir = Path(__file__).resolve().parents[1] / "src" / "gf_ui_editor" / "web_api"
+    checked = 0
+    for path in sorted(web_api_dir.glob("*.py")):
+        for match in re.finditer(r'"([^"]*\(\*\.[^"]*\))"', path.read_text(encoding="utf-8")):
+            parse_file_type(match.group(1))
+            checked += 1
+    assert checked >= 8
     with pytest.raises(ValueError):
         api.open_url("file:///c:/windows")

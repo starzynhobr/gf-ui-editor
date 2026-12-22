@@ -198,3 +198,70 @@ def test_known_update_ids_are_new_and_unknown_cpp_errors_search_by_id(
     assert diffs[filename.lower()].other_ids == ["8301"]
     assert files_missing_id(game, ui, required_id) == [filename]
     assert files_missing_id(game, ui, "2") == []
+
+
+def test_elfinventory_9547_is_inserted_hidden_when_missing() -> None:
+    official_elf = """<Root_Node>
+    <BaseWndProperty WindowID="1" WindowText="Elf" WindowLeft="0" WindowTop="0" WindowHeight="100" WindowWidth="100">
+        <Container_Node Child_Cnt="2">
+            <Style CtrlType="1" />
+            <BaseWndProperty WindowID="4" WindowLeft="0" WindowTop="0" WindowHeight="10" WindowWidth="10" Visible="1" />
+            <Style CtrlType="2097152" />
+            <BaseWndProperty WindowID="9547" WindowText="" WindowLeft="290" WindowTop="0" WindowHeight="11" WindowWidth="257" Visible="1" FixSize="0" Drag="0" Drop="0">
+                <BackGroundMap BGmap="main.dds">
+                    <NorUV NorUVLeft="0" NorUVTop="0" NorUVWidth="5" NorUVHeight="6" />
+                </BackGroundMap>
+                <TrackNode Max="1" Min="1" cur="0" Page="1">
+                    <ThumbUV ThumbUVLeft="986" ThumbUVTop="301" ThumbUVWidth="11" ThumbUVHeight="46" />
+                </TrackNode>
+            </BaseWndProperty>
+        </Container_Node>
+    </BaseWndProperty>
+</Root_Node>"""
+    custom_without = """<Root_Node>
+    <BaseWndProperty WindowID="1" WindowText="Elf" WindowLeft="0" WindowTop="0" WindowHeight="100" WindowWidth="100">
+        <Container_Node Child_Cnt="1">
+            <Style CtrlType="1" />
+            <BaseWndProperty WindowID="4" WindowLeft="0" WindowTop="0" WindowHeight="10" WindowWidth="10" Visible="1" />
+        </Container_Node>
+    </BaseWndProperty>
+</Root_Node>"""
+
+    text, inserted = insert_controls(custom_without, official_elf, {"9547"}, relative="ElfInventory.xml")
+    assert inserted == ["9547"]
+    assert 'Child_Cnt="2"' in text
+    assert 'WindowID="9547"' in text
+    assert 'WindowHeight="0" WindowWidth="0" Visible="0"' in text
+    assert 'NorUVWidth="0" NorUVHeight="0"' in text
+    assert 'ThumbUVWidth="0" ThumbUVHeight="0"' in text
+    # Controle existente não é afetado
+    assert 'WindowID="4" WindowLeft="0" WindowTop="0" WindowHeight="10" WindowWidth="10" Visible="1"' in text
+
+
+def test_elfinventory_9547_existing_visible_control_is_untouched() -> None:
+    official_elf = """<Root_Node>
+    <BaseWndProperty WindowID="1">
+        <Container_Node Child_Cnt="1">
+            <Style CtrlType="2097152" />
+            <BaseWndProperty WindowID="9547" WindowHeight="11" WindowWidth="257" Visible="1">
+                <TrackNode Max="1" Min="1" cur="0" Page="1">
+                    <ThumbUV ThumbUVLeft="986" ThumbUVTop="301" ThumbUVWidth="11" ThumbUVHeight="46" />
+                </TrackNode>
+            </BaseWndProperty>
+        </Container_Node>
+    </BaseWndProperty>
+</Root_Node>"""
+
+    text, inserted = insert_controls(official_elf, official_elf, {"9547"}, relative="ElfInventory.xml")
+    assert inserted == []
+    assert text == official_elf
+
+
+def test_basicchar_5130_stays_visible_on_insert() -> None:
+    official_bc = OFFICIAL.replace(
+        'WindowID="5130" WindowLeft="9" WindowTop="3" WindowHeight="20" WindowWidth="8"',
+        'WindowID="5130" WindowLeft="9" WindowTop="3" WindowHeight="20" WindowWidth="8" Visible="1"',
+    )
+    text, inserted = insert_controls(CUSTOM, official_bc, {"5130"}, relative="BasicChar.xml")
+    assert inserted == ["5130"]
+    assert 'WindowID="5130" WindowLeft="9" WindowTop="3" WindowHeight="20" WindowWidth="8" Visible="1"' in text

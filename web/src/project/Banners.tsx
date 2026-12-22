@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useT } from '../i18n'
 import { useShell } from '../store'
 import { Icon } from '../ui/Icon'
-import { dismissOfficialBanner, openOfficialCompare, openOfficialReference, showGameBackups } from './flows'
+import { dismissOfficialBanner, openOfficialCompare, openOfficialFixAll, openOfficialReference, showGameBackups } from './flows'
 import { officialKey, useOfficial } from './official'
 import { acknowledgeTextUpdates, useTextUpdates, type GameLanguage } from './textUpdates'
 import { publishToGame } from '../actions'
@@ -30,10 +30,15 @@ export default function Banners() {
   const animate = useListAnimation()
   const t = useT()
   const shell = useShell((state) => state.shell)
-  const { status, diffs, dismissed, referenceDismissed, gameBackups } = useOfficial()
+  const { status, diffs, dismissed, projectBannerDismissed, referenceDismissed, gameBackups } = useOfficial()
   const key = officialKey(shell?.project?.ui_dir, shell?.open_path)
   const diff = key ? diffs[key] : undefined
   const showOfficial = Boolean(diff?.new_ids.length) && key != null && !dismissed.includes(key)
+  const outdated = Object.values(diffs)
+    .filter((item) => item.new_ids.length > 0)
+    .sort((a, b) => a.relative.localeCompare(b.relative))
+  const totalNew = outdated.reduce((sum, item) => sum + item.new_ids.length, 0)
+  const showProjectOutdated = Boolean(shell?.project) && !showOfficial && outdated.length > 0 && !projectBannerDismissed
   const showReference = Boolean(status?.has_list && !status.ready && !referenceDismissed)
   const { report, dismissed: textsDismissed } = useTextUpdates()
   const textUpdate = report?.update
@@ -78,6 +83,20 @@ export default function Banners() {
           onDismiss={() => void acknowledgeTextUpdates()}
         >
           {textParts.join(' ')}
+        </Banner>
+      )}
+      {showProjectOutdated && (
+        <Banner
+          testId="official-project-banner"
+          action={t('Corrigir agora')}
+          onAction={() => void openOfficialFixAll()}
+          onDismiss={() => useOfficial.setState({ projectBannerDismissed: true })}
+        >
+          {t('Esta UI está desatualizada: faltam {controls} controle(s) novo(s) do jogo em {files} arquivo(s) ({names}), o que pode causar erro no jogo.', {
+            controls: totalNew,
+            files: outdated.length,
+            names: outdated.slice(0, 3).map((item) => item.relative).join(', ') + (outdated.length > 3 ? '…' : ''),
+          })}
         </Banner>
       )}
       {showOfficial && diff && (

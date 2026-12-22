@@ -2768,5 +2768,70 @@
     "en_US": "Failed",
     "es_ES": "Falló",
     "fr_FR": "Échoué"
+  },
+  "Atualizar controles da UI": {
+    "en_US": "Update UI controls",
+    "es_ES": "Actualizar controles de la UI",
+    "fr_FR": "Mettre à jour les contrôles de l'UI"
+  },
+  "Ainda deu erro no jogo? Colar mensagem de erro": {
+    "en_US": "Still getting an in-game error? Paste error message",
+    "es_ES": "¿Aún hay error en el juego? Pegar mensaje de error",
+    "fr_FR": "Toujours une erreur en jeu ? Coller le message d'erreur"
+  },
+  "Corrigir {count} arquivo(s)": {
+    "en_US": "Fix {count} file(s)",
+    "es_ES": "Corregir {count} archivo(s)",
+    "fr_FR": "Corriger {count} fichier(s)"
+  },
+  "Estes arquivos estão sem {count} controle(s) novo(s) da atualização do jogo. Controles que a UI removeu de propósito não entram aqui.": {
+    "en_US": "These files are missing {count} new control(s) from the game update. Controls intentionally removed by the UI are not included here.",
+    "es_ES": "A estos archivos les faltan {count} control(es) nuevo(s) de la actualización del juego. Los controles eliminados a propósito por la UI no aparecen aquí.",
+    "fr_FR": "Il manque {count} nouveau(x) contrôle(s) de la mise à jour du jeu dans ces fichiers. Les contrôles supprimés volontairement par l'UI ne sont pas inclus ici."
+  },
+  "Um backup automático é salvo em Versões antes de alterar os arquivos. Depois de corrigir, clique em Enviar para o jogo.": {
+    "en_US": "An automatic backup is saved in Versions before changing the files. After fixing, click Send to game.",
+    "es_ES": "Se guarda una copia automática en Versiones antes de modificar los archivos. Después de corregir, haz clic en Enviar al juego.",
+    "fr_FR": "Une sauvegarde automatique est enregistrée dans Versions avant de modifier les fichiers. Après correction, cliquez sur Envoyer au jeu."
+  },
+  "Corrigindo controles da atualização…": {
+    "en_US": "Fixing controls from the game update…",
+    "es_ES": "Corrigiendo controles de la actualización…",
+    "fr_FR": "Correction des contrôles de la mise à jour…"
+  },
+  "Controles atualizados": {
+    "en_US": "Controls updated",
+    "es_ES": "Controles actualizados",
+    "fr_FR": "Contrôles mis à jour"
+  },
+  "{controls} controle(s) adicionado(s) em {files} arquivo(s). Um backup foi salvo em Versões; clique em Enviar para o jogo para testar.": {
+    "en_US": "{controls} control(s) added in {files} file(s). A backup was saved in Versions; click Send to game to test.",
+    "es_ES": "{controls} control(es) añadido(s) en {files} archivo(s). Se guardó una copia en Versiones; haz clic en Enviar al juego para probar.",
+    "fr_FR": "{controls} contrôle(s) ajouté(s) dans {files} fichier(s). Une sauvegarde a été enregistrée dans Versions ; cliquez sur Envoyer au jeu pour tester."
+  },
+  "Não foi possível corrigir": {
+    "en_US": "Could not fix",
+    "es_ES": "No se pudo corregir",
+    "fr_FR": "Impossible de corriger"
+  },
+  "Esta UI está desatualizada: faltam {controls} controle(s) novo(s) do jogo em {files} arquivo(s) ({names}), o que pode causar erro no jogo.": {
+    "en_US": "This UI is outdated: {controls} new game control(s) are missing in {files} file(s) ({names}), which may cause an error in game.",
+    "es_ES": "Esta UI está desactualizada: faltan {controls} control(es) nuevo(s) del juego en {files} archivo(s) ({names}), lo que puede causar un error en el juego.",
+    "fr_FR": "Cette UI est obsolète : il manque {controls} nouveau(x) contrôle(s) du jeu dans {files} fichier(s) ({names}), ce qui peut provoquer une erreur en jeu."
+  },
+  "Corrigir agora": {
+    "en_US": "Fix now",
+    "es_ES": "Corregir ahora",
+    "fr_FR": "Corriger maintenant"
+  },
+  "DESATUALIZADOS · {count}": {
+    "en_US": "OUTDATED · {count}",
+    "es_ES": "DESACTUALIZADOS · {count}",
+    "fr_FR": "OBSOLÈTES · {count}"
+  },
+  "Corrigir": {
+    "en_US": "Fix",
+    "es_ES": "Corregir",
+    "fr_FR": "Corriger"
   }
 }

@@ -50,6 +50,30 @@ KNOWN_UPDATE_IDS: dict[str, frozenset[str]] = {
     "elfinventory.xml": frozenset({"9547"}),
 }
 
+# Controles que, quando inseridos em uma UI que não os tinha, entram ocultos
+# (Visible="0" e dimensões/recortes 0×0) para não desenhar elementos flutuando
+# fora do layout da UI custom (ex.: barra de rolagem do ElfInventory).
+# UIs que já têm o controle nunca passam por insert_controls e ficam intactas.
+HIDDEN_ON_INSERT_IDS: dict[str, frozenset[str]] = {
+    "elfinventory.xml": frozenset({"9547"}),
+}
+
+_HIDE_ATTR_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r'\bVisible\s*=\s*"1"'), 'Visible="0"'),
+    (re.compile(r'\bWindowWidth\s*=\s*"\d+"'), 'WindowWidth="0"'),
+    (re.compile(r'\bWindowHeight\s*=\s*"\d+"'), 'WindowHeight="0"'),
+    (re.compile(r'\bThumbUVWidth\s*=\s*"\d+"'), 'ThumbUVWidth="0"'),
+    (re.compile(r'\bThumbUVHeight\s*=\s*"\d+"'), 'ThumbUVHeight="0"'),
+    (re.compile(r'\bNorUVWidth\s*=\s*"\d+"'), 'NorUVWidth="0"'),
+    (re.compile(r'\bNorUVHeight\s*=\s*"\d+"'), 'NorUVHeight="0"'),
+)
+
+
+def _hide_control_block(block: str) -> str:
+    for pattern, replacement in _HIDE_ATTR_PATTERNS:
+        block = pattern.sub(replacement, block)
+    return block
+
 
 @dataclass(frozen=True)
 class OfficialEntry:
@@ -377,7 +401,10 @@ def missing_controls(project_text: str, official_text: str) -> list[str]:
 
 
 def _plan(
-    project_text: str, official_text: str, wanted: set[str] | None
+    project_text: str,
+    official_text: str,
+    wanted: set[str] | None,
+    hidden_ids: frozenset[str] = frozenset(),
 ) -> tuple[list[tuple[int, int, str]], list[str]]:
     project_containers = {owner: node for owner, node in _containers(_parse(project_text))}
     nl = "\r\n" if "\r\n" in project_text else "\n"
@@ -404,6 +431,8 @@ def _plan(
             if wanted is not None and window_id not in wanted:
                 continue
             block = official_text[start:end].replace("\r\n", "\n").replace("\n", nl)
+            if window_id in hidden_ids:
+                block = _hide_control_block(block)
             indent = anchor_indent if anchor_indent is not None else _line_indent(official_text, start)
             pending.append(nl + indent + block)
             added += 1
@@ -418,12 +447,24 @@ def _plan(
     return edits, missing
 
 
-def insert_controls(project_text: str, official_text: str, ids: set[str] | None = None) -> tuple[str, list[str]]:
+def insert_controls(
+    project_text: str,
+    official_text: str,
+    ids: set[str] | None = None,
+    *,
+    relative: str | None = None,
+) -> tuple[str, list[str]]:
     """Texto com os controles do oficial que faltam (só `ids`, se dado) na mesma posição.
 
     O Child_Cnt de cada contêiner cresce na mesma medida; o resto não muda.
+    Controles listados em `HIDDEN_ON_INSERT_IDS` entram ocultos apenas quando faltavam.
     """
-    edits, missing = _plan(project_text, official_text, ids)
+    hidden_ids = (
+        HIDDEN_ON_INSERT_IDS.get(Path(relative.replace("\\", "/")).name.lower(), frozenset())
+        if relative
+        else frozenset()
+    )
+    edits, missing = _plan(project_text, official_text, ids, hidden_ids)
     text = project_text
     for start, end, replacement in sorted(edits, key=lambda edit: (edit[0], edit[1]), reverse=True):
         text = text[:start] + replacement + text[end:]

@@ -259,7 +259,7 @@ class DocumentSession:
             if document.path != path:
                 raise ValueError("O XML aberto mudou.")
             current = document.render_text()
-            text, _ = game_updates.insert_controls(current, official, set(ids))
+            text, _ = game_updates.insert_controls(current, official, set(ids), relative=path.name)
             return self._replace_source(document, context, text, current)
 
     def move_source_history(self, redo: bool) -> dict:

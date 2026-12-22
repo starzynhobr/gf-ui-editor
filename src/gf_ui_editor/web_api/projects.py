@@ -445,7 +445,7 @@ class ProjectsApi:
 
     def pick_source(self, kind: str) -> dict | None:
         """"Outra pasta…" ou "Arquivo .zip…": caminho e nome sugerido."""
-        chosen = self._ask_path("folder") if kind == "folder" else self._ask_path("open", file_types=("Arquivos .zip (*.zip)",))
+        chosen = self._ask_path("folder") if kind == "folder" else self._ask_path("open", file_types=("Arquivos ZIP (*.zip)",))
         if chosen is None:
             return None
         return {"path": str(chosen), "suggested_name": new_project.suggested_name("", picked=chosen)}

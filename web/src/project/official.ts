@@ -9,6 +9,7 @@ interface Official {
   root: string | null
   diffs: Record<string, FileDiff>
   dismissed: string[]
+  projectBannerDismissed: boolean
   referenceDismissed: boolean
   /** Cópias que o último F5 guardou (arquivos da pasta do jogo editados fora). */
   gameBackups: number
@@ -19,6 +20,7 @@ export const useOfficial = create<Official>(() => ({
   root: null,
   diffs: {},
   dismissed: [],
+  projectBannerDismissed: false,
   referenceDismissed: false,
   gameBackups: 0,
 }))
@@ -31,7 +33,7 @@ export async function refreshOfficialStatus(): Promise<OfficialStatus> {
 
 /** Projeto aberto mudou: compara com a oficial em segundo plano (chega pelo evento). */
 export function startOfficialScan(root: string | null): void {
-  useOfficial.setState({ root, diffs: {}, gameBackups: 0 })
+  useOfficial.setState({ root, diffs: {}, dismissed: [], projectBannerDismissed: false, gameBackups: 0 })
   void refreshOfficialStatus()
   if (root) void toolsApi.officialScan()
 }

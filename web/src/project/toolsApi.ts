@@ -65,6 +65,15 @@ export interface OfficialControls {
   infos?: Record<string, { kind: string; texture: string; position: [number, number] }>
 }
 
+export interface OfficialFixAllResult {
+  fixed_files: number
+  inserted_controls: number
+  files: string[]
+  skipped: string[]
+  backup: string | null
+  open_affected: boolean
+}
+
 export interface GameErrorLocation {
   error?: 'invalid'
   cpp: string
@@ -96,6 +105,7 @@ export const toolsApi = {
   officialSnapshot: () => call<OfficialStatus>('official_snapshot'),
   officialScan: () => call<void>('official_scan'),
   officialControls: (path: string) => call<OfficialControls>('official_controls', path),
+  officialFixAll: (files?: string[]) => call<OfficialFixAllResult>('official_fix_all', files ?? null),
   locateGameError: (text: string) => call<GameErrorLocation>('locate_game_error', text),
   gameTextId: (path: string, windowId: string) => call<number | null>('game_text_id', path, windowId),
   textsExportInfo: () => call<{ available: boolean; has_edits: boolean; disabled: boolean }>('texts_export_info'),

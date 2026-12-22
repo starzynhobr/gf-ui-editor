@@ -82,7 +82,12 @@ class DocumentApi:
         return self._document_session.diff()
 
     def doc_save(self) -> dict:
-        return self._document_session.save(getattr(self, "_project", None))
+        result = self._document_session.save(getattr(self, "_project", None))
+        open_path = getattr(self, "_open_path", None)
+        refresh = getattr(self, "_refresh_official_file", None)
+        if open_path is not None and refresh is not None:
+            refresh(Path(open_path))
+        return result
 
     def doc_revert(self) -> dict:
         return self._document_session.revert()
@@ -97,7 +102,12 @@ class DocumentApi:
         return self._document_session.compare_external(Path(path).resolve(), token, draft)
 
     def doc_save_checked(self, path: str, token: str | None = None) -> dict:
-        return self._document_session.save_checked(Path(path).resolve(), token)
+        target = Path(path).resolve()
+        result = self._document_session.save_checked(target, token)
+        refresh = getattr(self, "_refresh_official_file", None)
+        if isinstance(result, dict) and "conflict" not in result and refresh is not None:
+            refresh(target)
+        return result
 
     def doc_atlas_plan(self, path: str, index: int, before: dict, after: dict, resize: bool) -> list[dict]:
         return self._document_session.plan_atlas(path, index, before, after, resize)

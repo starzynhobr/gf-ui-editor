@@ -230,6 +230,100 @@ class MaintenanceApi:
 
         threading.Thread(target=work, name="gf-ui-official-scan", daemon=True).start()
 
+    def _refresh_official_file(self, path: Path) -> None:
+        """Reavalia um XML salvo contra a UI oficial e atualiza o aviso/badge na hora."""
+        project = getattr(self, "_project", None)
+        if project is None or project.game_dir is None or not project.contains(path):
+            return
+        relative = project.relative_key(path)
+        key = relative.lower()
+        try:
+            diff = game_updates.file_diff(project.game_dir, project.resolve, relative, project.base_bytes)
+        except Exception:  # noqa: BLE001 - não atrapalha o salvamento
+            return
+        if getattr(self, "_official_root", None) == project.root:
+            diffs = dict(getattr(self, "_official_diffs", {}))
+        else:
+            diffs = {}
+        if diff is None:
+            diffs.pop(key, None)
+        else:
+            diffs[key] = diff
+        self._official_diffs, self._official_root = diffs, project.root
+        self._emit("official_scan", {"root": str(project.root), "diffs": {k: _diff(v) for k, v in diffs.items()}})
+
+    def official_fix_all(self, files: list[str] | None = None) -> dict:
+        """Adiciona de uma vez os controles novos da atualização (nunca toca nos other_ids removidos)."""
+        from ..document_session import save_document
+        from ..xml_document import UIDocument
+
+        project = getattr(self, "_project", None)
+        if project is None or project.game_dir is None:
+            raise ValueError("Projeto sem pasta do jogo.")
+        if getattr(self, "_official_root", None) == project.root:
+            diffs = dict(getattr(self, "_official_diffs", {}))
+        else:
+            diffs, _ = game_updates.scan(project.game_dir, project.resolve, project.base_bytes)
+            self._official_diffs, self._official_root = diffs, project.root
+
+        wanted = {item.replace("\\", "/").lower() for item in files} if files else None
+        targets = sorted(
+            (
+                diff for diff in diffs.values()
+                if diff.new_ids and (wanted is None or diff.relative.replace("\\", "/").lower() in wanted)
+            ),
+            key=lambda item: item.relative.lower(),
+        )
+        if not targets:
+            return {
+                "fixed_files": 0,
+                "inserted_controls": 0,
+                "files": [],
+                "skipped": [],
+                "backup": None,
+                "open_affected": False,
+            }
+
+        backup = versions.save_version(project, "antes de atualizar controles")
+        fixed: list[str] = []
+        skipped: list[str] = []
+        total_inserted = 0
+        open_affected = False
+        open_path = getattr(self, "_open_path", None)
+        open_norm = str(Path(open_path).resolve()).lower() if open_path is not None else None
+
+        for diff in targets:
+            official = game_updates.official_text_for(project.game_dir, diff.relative)
+            if official is None:
+                skipped.append(diff.relative)
+                continue
+            target = project.ui_dir / diff.relative
+            source = project.read_path(target)
+            doc = UIDocument.load(target, source=source)
+            updated_text, inserted = game_updates.insert_controls(
+                doc.render_text(), official, set(diff.new_ids), relative=diff.relative
+            )
+            if not inserted:
+                continue
+            updated_doc = doc.with_text(updated_text)
+            save_document(updated_doc, project)
+            fixed.append(diff.relative)
+            total_inserted += len(inserted)
+            if open_norm is not None and str(target.resolve()).lower() == open_norm:
+                open_affected = True
+
+        new_diffs, _ = game_updates.scan(project.game_dir, project.resolve, project.base_bytes)
+        self._official_diffs, self._official_root = new_diffs, project.root
+        self._emit("official_scan", {"root": str(project.root), "diffs": {k: _diff(v) for k, v in new_diffs.items()}})
+        return {
+            "fixed_files": len(fixed),
+            "inserted_controls": total_inserted,
+            "files": fixed,
+            "skipped": skipped,
+            "backup": str(backup),
+            "open_affected": open_affected,
+        }
+
     def _official_key(self, path: Path) -> str:
         project = getattr(self, "_project", None)
         if project is not None and project.contains(path):
@@ -309,7 +403,7 @@ class MaintenanceApi:
         project = getattr(self, "_project", None)
         if project is None:
             return None
-        target = self._ask_path("save", Path.home() / "Documents", ("Arquivos .zip (*.zip)",), f"{project.custom_name}-textos.zip")
+        target = self._ask_path("save", Path.home() / "Documents", ("Arquivos ZIP (*.zip)",), f"{project.custom_name}-textos.zip")
         if target is None:
             return None
         return str(target if target.suffix.lower() == ".zip" else target.with_name(target.name + ".zip"))

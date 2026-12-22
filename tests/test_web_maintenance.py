@@ -196,3 +196,79 @@ def test_game_backups_after_publish(api: Api, game: Path) -> None:
     [backup] = api.game_backups()
     assert backup["relative"] == "Menu.xml" and backup["origin"] == "edited"
     assert Path(backup["source"]).read_bytes() == b"<editado fora/>"
+
+
+def _update_game_file(game: Path, rel: str, data: bytes) -> None:
+    target = game / "UI" / rel
+    target.write_bytes(data)
+    lines = []
+    for path in sorted((game / "UI").rglob("*")):
+        if path.is_file():
+            raw = path.read_bytes()
+            relative = path.relative_to(game).as_posix().replace("/", "\\")
+            lines.append(f"{relative}|{len(raw)}|{zlib.crc32(raw) & 0xFFFFFFFF:08X}|1|0|")
+    (game / "GameDataFileList.txt").write_text("\r\n".join(lines) + "\r\n", encoding="latin-1")
+
+
+def test_official_fix_all_inserts_only_new_ids_and_saves_backup(api: Api, game: Path) -> None:
+    from gf_ui_editor import game_updates
+
+    root = _root(api)
+    # 1. Snapshot the original official Panel.xml (has WindowID=2000).
+    api.official_snapshot()
+    # 2. Project intentionally removed 2000 (an author customization -> other_id).
+    proj_panel = Path(root) / "ui" / "Panel.xml"
+    proj_panel.write_bytes(_xml("Panel.xml", child=False))
+    # 3. Official game updates Panel.xml adding WindowID=5130 (a true new_id).
+    new_child = (
+        '    <Container_Node Child_Cnt="2">\r\n'
+        '      <Style ParentNode="1" CtrlType="2" />\r\n'
+        '      <BaseWndProperty WindowID="2000" WindowLeft="10" WindowTop="20" WindowHeight="80" WindowWidth="16">\r\n'
+        '        <BackGroundMap BGmap="main.dds" />\r\n'
+        '      </BaseWndProperty>\r\n'
+        '      <Style ParentNode="1" CtrlType="2" />\r\n'
+        '      <BaseWndProperty WindowID="5130" WindowLeft="10" WindowTop="40" WindowHeight="80" WindowWidth="16">\r\n'
+        '        <BackGroundMap BGmap="main.dds" />\r\n'
+        '      </BaseWndProperty>\r\n'
+        '    </Container_Node>\r\n'
+    )
+    _update_game_file(game, "Panel.xml", (ROOT.format(name="Panel.xml") + new_child + END).encode("big5"))
+    # Re-scan explicitly to populate diffs
+    diffs, _ = game_updates.scan(game, api._project.resolve, api._project.base_bytes)
+    api._official_diffs, api._official_root = diffs, api._project.root
+    assert diffs["panel.xml"].new_ids == ["5130"]
+    assert diffs["panel.xml"].other_ids == ["2000"]
+
+    res = api.official_fix_all()
+    assert res["fixed_files"] == 1 and res["inserted_controls"] == 1
+    assert res["files"] == ["Panel.xml"] and res["backup"] is not None
+    content = proj_panel.read_bytes().decode("big5")
+    assert 'WindowID="5130"' in content
+    assert 'WindowID="2000"' not in content  # intentionally removed control preserved!
+    assert api._official_diffs["panel.xml"].new_ids == []
+    assert any(ev == "official_scan" for ev, _ in api.events)
+    assert any(v["label"] == "antes de atualizar controles" for v in api.versions_list(root))
+
+
+def test_doc_save_checked_refreshes_official_diff(game: Path, tmp_path: Path) -> None:
+    from gf_ui_editor.web_api.document import DocumentApi
+
+    class FullApi(Api, DocumentApi):
+        pass
+
+    api = FullApi()
+    api._setup_document()
+    api.create_project({"name": "DocFix", "source": str(game / "UI"), "game_dir": str(game), "include_assets": True})
+    root = _root(api)
+    api.official_snapshot()
+    proj_panel = Path(root) / "ui" / "Panel.xml"
+    proj_panel.write_bytes(_xml("Panel.xml", child=False))
+    api._open_path = proj_panel
+
+    api.doc_open(str(proj_panel))
+    api.doc_insert_controls(str(proj_panel), ["2000"])
+    saved = api.doc_save_checked(str(proj_panel), None)
+    assert "conflict" not in saved
+    scans = [payload for ev, payload in api.events if ev == "official_scan"]
+    assert scans, "expected official_scan event after doc_save_checked"
+    assert "panel.xml" not in scans[-1]["diffs"] or scans[-1]["diffs"]["panel.xml"]["new_ids"] == []

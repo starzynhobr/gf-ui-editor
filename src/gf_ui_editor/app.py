@@ -6866,7 +6866,9 @@ class EditorWindow(QMainWindow):
         )
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
-        text, inserted = insert_controls(current, official, set(dialog.selected_ids()))
+        text, inserted = insert_controls(
+            current, official, set(dialog.selected_ids()), relative=self.document.path.name
+        )
         if not inserted:
             return
         try:
