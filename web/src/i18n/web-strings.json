@@ -2833,5 +2833,345 @@
     "en_US": "Fix",
     "es_ES": "Corregir",
     "fr_FR": "Corriger"
+  },
+  "Estúdio de Temas": {
+    "en_US": "Theme Studio",
+    "es_ES": "Estudio de Temas",
+    "fr_FR": "Studio de Thèmes"
+  },
+  "Base da interface": {
+    "en_US": "Interface base",
+    "es_ES": "Base de la interfaz",
+    "fr_FR": "Base de l’interface"
+  },
+  "Moderna": {
+    "en_US": "Modern",
+    "es_ES": "Moderna",
+    "fr_FR": "Moderne"
+  },
+  "Oficial (arabescos)": {
+    "en_US": "Official (ornate)",
+    "es_ES": "Oficial (arabescos)",
+    "fr_FR": "Officielle (ornements)"
+  },
+  "Modo": {
+    "en_US": "Mode",
+    "es_ES": "Modo",
+    "fr_FR": "Mode"
+  },
+  "Presets rápidos": {
+    "en_US": "Quick presets",
+    "es_ES": "Preajustes rápidos",
+    "fr_FR": "Préréglages rapides"
+  },
+  "Cores principais": {
+    "en_US": "Main colors",
+    "es_ES": "Colores principales",
+    "fr_FR": "Couleurs principales"
+  },
+  "Fundo": {
+    "en_US": "Surface",
+    "es_ES": "Fondo",
+    "fr_FR": "Surface"
+  },
+  "Destaque": {
+    "en_US": "Accent",
+    "es_ES": "Acento",
+    "fr_FR": "Accent"
+  },
+  "Borda personalizada": {
+    "en_US": "Custom border",
+    "es_ES": "Borde personalizado",
+    "fr_FR": "Bordure personnalisée"
+  },
+  "Automática": {
+    "en_US": "Automatic",
+    "es_ES": "Automática",
+    "fr_FR": "Automatique"
+  },
+  "Acabamento": {
+    "en_US": "Finish",
+    "es_ES": "Acabado",
+    "fr_FR": "Finition"
+  },
+  "Clean": {
+    "en_US": "Flat",
+    "es_ES": "Plano",
+    "fr_FR": "Plat"
+  },
+  "Suave": {
+    "en_US": "Soft",
+    "es_ES": "Suave",
+    "fr_FR": "Doux"
+  },
+  "Tátil 3D": {
+    "en_US": "Tactile 3D",
+    "es_ES": "Táctil 3D",
+    "fr_FR": "Tactile 3D"
+  },
+  "Barras HP / MP": {
+    "en_US": "HP / MP bars",
+    "es_ES": "Barras HP / MP",
+    "fr_FR": "Barres PV / PM"
+  },
+  "Padrão": {
+    "en_US": "Default",
+    "es_ES": "Predeterminado",
+    "fr_FR": "Par défaut"
+  },
+  "Harmonizar": {
+    "en_US": "Harmonize",
+    "es_ES": "Armonizar",
+    "fr_FR": "Harmoniser"
+  },
+  "Escolher": {
+    "en_US": "Custom",
+    "es_ES": "Elegir",
+    "fr_FR": "Choisir"
+  },
+  "Ajustes avançados": {
+    "en_US": "Advanced settings",
+    "es_ES": "Ajustes avanzados",
+    "fr_FR": "Réglages avancés"
+  },
+  "Ajustar contraste dos textos nos XMLs": {
+    "en_US": "Adjust text contrast in XMLs",
+    "es_ES": "Ajustar el contraste del texto en los XML",
+    "fr_FR": "Ajuster le contraste du texte dans les XML"
+  },
+  "Brilho da borda": {
+    "en_US": "Edge highlight",
+    "es_ES": "Brillo del borde",
+    "fr_FR": "Éclat de bordure"
+  },
+  "Profundidade da sombra": {
+    "en_US": "Shadow depth",
+    "es_ES": "Profundidad de sombra",
+    "fr_FR": "Profondeur d’ombre"
+  },
+  "Importar JSON": {
+    "en_US": "Import JSON",
+    "es_ES": "Importar JSON",
+    "fr_FR": "Importer JSON"
+  },
+  "Exportar JSON": {
+    "en_US": "Export JSON",
+    "es_ES": "Exportar JSON",
+    "fr_FR": "Exporter JSON"
+  },
+  "Aplicando tema…": {
+    "en_US": "Applying theme…",
+    "es_ES": "Aplicando tema…",
+    "fr_FR": "Application du thème…"
+  },
+  "Aplicar no projeto": {
+    "en_US": "Apply to project",
+    "es_ES": "Aplicar al proyecto",
+    "fr_FR": "Appliquer au projet"
+  },
+  "Aplicar tema no projeto": {
+    "en_US": "Apply theme to project",
+    "es_ES": "Aplicar tema al proyecto",
+    "fr_FR": "Appliquer le thème au projet"
+  },
+  "Aplicar agora": {
+    "en_US": "Apply now",
+    "es_ES": "Aplicar ahora",
+    "fr_FR": "Appliquer maintenant"
+  },
+  "Isso vai recolorir as texturas da UI atual. Um backup automático é salvo em Versões e os originais ficam guardados em _theme_backup.": {
+    "en_US": "This will recolor the current UI textures. An automatic backup is saved in Versions and originals are kept in _theme_backup.",
+    "es_ES": "Esto recoloreará las texturas de la UI actual. Se guarda una copia automática en Versiones y los originales permanecen en _theme_backup.",
+    "fr_FR": "Cela va recolorer les textures de l’UI actuelle. Une sauvegarde automatique est enregistrée dans Versions et les originaux restent dans _theme_backup."
+  },
+  "Restaurar originais": {
+    "en_US": "Restore originals",
+    "es_ES": "Restaurar originales",
+    "fr_FR": "Restaurer les originaux"
+  },
+  "Voltar as texturas e XMLs deste projeto para os arquivos originais guardados antes de aplicar temas?": {
+    "en_US": "Revert this project's textures and XMLs to the original files saved before applying themes?",
+    "es_ES": "¿Volver las texturas y XML de este proyecto a los archivos originales guardados antes de aplicar temas?",
+    "fr_FR": "Revenir aux textures et XML d’origine sauvegardés avant l’application des thèmes ?"
+  },
+  "Backup automático em Versões antes de aplicar.": {
+    "en_US": "Automatic backup in Versions before applying.",
+    "es_ES": "Copia automática en Versiones antes de aplicar.",
+    "fr_FR": "Sauvegarde automatique dans Versions avant l’application."
+  },
+  "Textura do preview": {
+    "en_US": "Preview texture",
+    "es_ES": "Textura de vista previa",
+    "fr_FR": "Texture d’aperçu"
+  },
+  "Depois": {
+    "en_US": "After",
+    "es_ES": "Después",
+    "fr_FR": "Après"
+  },
+  "Abra um projeto para visualizar e aplicar temas.": {
+    "en_US": "Open a project to preview and apply themes.",
+    "es_ES": "Abre un proyecto para previsualizar y aplicar temas.",
+    "fr_FR": "Ouvrez un projet pour prévisualiser et appliquer des thèmes."
+  },
+  "Gerando preview…": {
+    "en_US": "Rendering preview…",
+    "es_ES": "Generando vista previa…",
+    "fr_FR": "Génération de l’aperçu…"
+  },
+  "Falha ao aplicar tema": {
+    "en_US": "Failed to apply theme",
+    "es_ES": "Error al aplicar el tema",
+    "fr_FR": "Échec de l’application du thème"
+  },
+  "Erro inesperado.": {
+    "en_US": "Unexpected error.",
+    "es_ES": "Error inesperado.",
+    "fr_FR": "Erreur inattendue."
+  },
+  "Falha ao restaurar": {
+    "en_US": "Failed to restore",
+    "es_ES": "Error al restaurar",
+    "fr_FR": "Échec de la restauration"
+  },
+  "Receita inválida": {
+    "en_US": "Invalid recipe",
+    "es_ES": "Receta no válida",
+    "fr_FR": "Recette invalide"
+  },
+  "Arquivo JSON não parece ser uma receita de tema válida.": {
+    "en_US": "This JSON file does not look like a valid theme recipe.",
+    "es_ES": "Este archivo JSON no parece ser una receta de tema válida.",
+    "fr_FR": "Ce fichier JSON ne semble pas être une recette de thème valide."
+  },
+  "Receita importada: {name}": {
+    "en_US": "Recipe imported: {name}",
+    "es_ES": "Receta importada: {name}",
+    "fr_FR": "Recette importée : {name}"
+  },
+  "Tema aplicado: {dds} textura(s) e {xml} XML(s) atualizados. Backup salvo em Versões.": {
+    "en_US": "Theme applied: {dds} texture(s) and {xml} XML(s) updated. Backup saved in Versions.",
+    "es_ES": "Tema aplicado: {dds} textura(s) y {xml} XML(s) actualizados. Copia guardada en Versiones.",
+    "fr_FR": "Thème appliqué : {dds} texture(s) et {xml} XML(s) mis à jour. Sauvegarde dans Versions."
+  },
+  "{count} arquivo(s) restaurado(s) do backup.": {
+    "en_US": "{count} file(s) restored from backup.",
+    "es_ES": "{count} archivo(s) restaurado(s) desde la copia.",
+    "fr_FR": "{count} fichier(s) restauré(s) depuis la sauvegarde."
+  },
+  "Base UI Violet detectada e salva para gerar temas.": {
+    "en_US": "UI Violet base detected and saved for theme generation.",
+    "es_ES": "Base UI Violet detectada y guardada para generar temas.",
+    "fr_FR": "Base UI Violet détectée et enregistrée pour générer des thèmes."
+  },
+  "Base UI Padrão (oficial) detectada e salva.": {
+    "en_US": "Default UI (official) base detected and saved.",
+    "es_ES": "Base UI Predeterminada (oficial) detectada y guardada.",
+    "fr_FR": "Base UI par défaut (officielle) détectée et enregistrée."
+  },
+  "Base UI Violet não encontrada": {
+    "en_US": "UI Violet base not found",
+    "es_ES": "Base UI Violet no encontrada",
+    "fr_FR": "Base UI Violet introuvable"
+  },
+  "Escolha uma pasta com as texturas roxas originais da UI Violet.": {
+    "en_US": "Choose a folder containing the original purple UI Violet textures.",
+    "es_ES": "Elige una carpeta con las texturas moradas originales de UI Violet.",
+    "fr_FR": "Choisissez un dossier contenant les textures violettes originales d’UI Violet."
+  },
+  "{count} textura(s) da base UI Violet importada(s).": {
+    "en_US": "{count} UI Violet base texture(s) imported.",
+    "es_ES": "{count} textura(s) de la base UI Violet importada(s).",
+    "fr_FR": "{count} texture(s) de la base UI Violet importée(s)."
+  },
+  "Falha ao importar base": {
+    "en_US": "Failed to import base",
+    "es_ES": "Error al importar la base",
+    "fr_FR": "Échec de l’importation de la base"
+  },
+  "Base: UI Violet": {
+    "en_US": "Base: UI Violet",
+    "es_ES": "Base: UI Violet",
+    "fr_FR": "Base : UI Violet"
+  },
+  "Base: UI Padrão (oficial)": {
+    "en_US": "Base: Default UI (official)",
+    "es_ES": "Base: UI Predeterminada (oficial)",
+    "fr_FR": "Base : UI par défaut (officielle)"
+  },
+  "Base: backup do projeto": {
+    "en_US": "Base: project backup",
+    "es_ES": "Base: copia del proyecto",
+    "fr_FR": "Base : sauvegarde du projet"
+  },
+  "Base: projeto atual": {
+    "en_US": "Base: current project",
+    "es_ES": "Base: proyecto actual",
+    "fr_FR": "Base : projet actuel"
+  },
+  "Recorte 1:1": {
+    "en_US": "1:1 crop",
+    "es_ES": "Recorte 1:1",
+    "fr_FR": "Recadrage 1:1"
+  },
+  "Atlas inteiro": {
+    "en_US": "Full atlas",
+    "es_ES": "Atlas completo",
+    "fr_FR": "Atlas entier"
+  },
+  "Precisamos da base UI Violet uma vez": {
+    "en_US": "We need the UI Violet base once",
+    "es_ES": "Necesitamos la base UI Violet una vez",
+    "fr_FR": "Nous avons besoin de la base UI Violet une fois"
+  },
+  "Precisamos da base UI Padrão uma vez": {
+    "en_US": "We need the Default UI base once",
+    "es_ES": "Necesitamos la base UI Predeterminada una vez",
+    "fr_FR": "Nous avons besoin de la base UI par défaut une fois"
+  },
+  "Este projeto já está colorido com outra paleta. No launcher do jogo, selecione UI Violet e clique em Jogar uma vez — detectamos automaticamente.": {
+    "en_US": "This project is already colored with another palette. In the game launcher, select UI Violet and click Play once — we will detect it automatically.",
+    "es_ES": "Este proyecto ya tiene otra paleta aplicada. En el lanzador del juego, selecciona UI Violet y pulsa Jugar una vez: lo detectaremos automáticamente.",
+    "fr_FR": "Ce projet utilise déjà une autre palette. Dans le lanceur du jeu, sélectionnez UI Violet et cliquez une fois sur Jouer : nous la détecterons automatiquement."
+  },
+  "No launcher do jogo, selecione UI Padrão e clique em Jogar uma vez — detectamos automaticamente.": {
+    "en_US": "In the game launcher, select Default UI and click Play once — we will detect it automatically.",
+    "es_ES": "En el lanzador del juego, selecciona UI Predeterminada y pulsa Jugar una vez: lo detectaremos automáticamente.",
+    "fr_FR": "Dans le lanceur du jeu, sélectionnez UI par défaut et cliquez une fois sur Jouer : nous la détecterons automatiquement."
+  },
+  "Aguardando o launcher aplicar a UI…": {
+    "en_US": "Waiting for the launcher to apply the UI…",
+    "es_ES": "Esperando a que el lanzador aplique la UI…",
+    "fr_FR": "En attente que le lanceur applique l’UI…"
+  },
+  "Escolher pasta com UI Violet…": {
+    "en_US": "Choose folder with UI Violet…",
+    "es_ES": "Elegir carpeta con UI Violet…",
+    "fr_FR": "Choisir un dossier avec UI Violet…"
+  },
+  "Controles de zoom": {
+    "en_US": "Zoom controls",
+    "es_ES": "Controles de zoom",
+    "fr_FR": "Contrôles de zoom"
+  },
+  "Reduzir zoom": {
+    "en_US": "Zoom out",
+    "es_ES": "Alejar",
+    "fr_FR": "Zoom arrière"
+  },
+  "Aumentar zoom": {
+    "en_US": "Zoom in",
+    "es_ES": "Acercar",
+    "fr_FR": "Zoom avant"
+  },
+  "Tamanho real (1:1)": {
+    "en_US": "Actual size (1:1)",
+    "es_ES": "Tamaño real (1:1)",
+    "fr_FR": "Taille réelle (1:1)"
+  },
+  "Enquadrar": {
+    "en_US": "Fit",
+    "es_ES": "Ajustar",
+    "fr_FR": "Ajuster"
   }
 }

@@ -15,6 +15,7 @@ import { openHowTo } from '../home/HowToDialog'
 import { Icon } from '../ui/Icon'
 import { openMenu } from '../ui/Menu'
 import { toggleCatalog, useCatalog } from '../catalog'
+import { toggleThemeStudio, useThemeStudio } from '../themes'
 
 export default function SideRail() {
   const t = useT()
@@ -22,6 +23,7 @@ export default function SideRail() {
   const view = useShell((state) => state.view)
   const workspace = view === 'workspace'
   const catalogOpen = useCatalog((state) => state.open)
+  const themeStudioOpen = useThemeStudio((state) => state.open)
   // Catálogo dormente: escondido até o manifesto remoto (enabled_features) ou a prévia local ligar.
   const catalogVisible = useCatalog((state) => state.visible)
   const buttons: [SidePage, string, string][] = [
@@ -69,6 +71,20 @@ export default function SideRail() {
         ))}
       <div className="flex-1" />
       <div className="my-1 h-px w-6 bg-border" aria-hidden="true" />
+      {workspace && (
+        <button
+          className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors ${
+            themeStudioOpen ? 'bg-accent-soft text-accent-text' : 'text-icon hover:bg-hover hover:text-bright'
+          }`}
+          title={t('Estúdio de Temas')}
+          aria-label={t('Estúdio de Temas')}
+          aria-pressed={themeStudioOpen}
+          data-testid="theme-studio-button"
+          onClick={toggleThemeStudio}
+        >
+          <Icon name="palette" size={20} />
+        </button>
+      )}
       {catalogVisible && (
       <button
         className={`relative flex h-10 w-10 items-center justify-center rounded-lg border transition-colors ${

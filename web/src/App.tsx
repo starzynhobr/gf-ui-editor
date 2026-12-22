@@ -43,6 +43,7 @@ import { setCanvasHover } from './shell/canvasHover'
 import CommandPalette from './palette/CommandPalette'
 import CatalogHost from './catalog/CatalogHost'
 import { refreshCatalogVisibility } from './catalog'
+import ThemeStudioHost from './themes/ThemeStudioHost'
 
 export default function App() {
   const layout = useUi((state) => state.layout)
@@ -182,6 +183,7 @@ export default function App() {
       <CommandPalette />
       <SettingsHost />
       <CatalogHost />
+      <ThemeStudioHost />
       <DialogHost />
       {view === 'workspace' && <CanvasHoverTip />}
       <DropOverlay />
