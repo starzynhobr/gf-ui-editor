@@ -5,7 +5,7 @@ import { Select } from '../ui/Select'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, errorText, type NewProjectForm, type PublishTarget, type ShellState } from '../api'
 import { t, useT } from '../i18n'
-import { useShell } from '../store'
+import { withProgress } from '../actions'
 import { message, Modal, openDialog } from '../ui/dialogs'
 
 type Created = { count: number; state: ShellState }
@@ -97,27 +97,33 @@ function NewProjectDialog({
       return
     }
     setBusy(true)
-    useShell.setState({ progress: { label: t('Copiando a UI para o projeto (para o jogo só vai o que você alterar)…'), done: 0, total: 0 } })
     try {
-      const result = await api.createProject({
-        name: name.trim(),
-        source,
-        game_dir: gameDir,
-        include_assets: includeAssets,
-        publish_folder: target,
-        loose_dir: form?.loose_files.length ? looseDir : null,
-        include_loose: includeLoose,
-        focus,
-      })
+      let result
+      try {
+        result = await withProgress(
+          t('Copiando a UI para o projeto (para o jogo só vai o que você alterar)…'),
+          () =>
+            api.createProject({
+              name: name.trim(),
+              source,
+              game_dir: gameDir,
+              include_assets: includeAssets,
+              publish_folder: target,
+              loose_dir: form?.loose_files.length ? looseDir : null,
+              include_loose: includeLoose,
+              focus,
+            }),
+        )
+      } catch (error) {
+        await message('error', t('Não foi possível criar o projeto'), errorText(error))
+        return
+      }
       if ('error' in result) {
         await message('warning', t('Projeto já existe'), t('Já existe um projeto em {path}.', { path: result.path }))
         return
       }
       onDone(result)
-    } catch (error) {
-      await message('error', t('Não foi possível criar o projeto'), errorText(error))
     } finally {
-      useShell.setState({ progress: null })
       setBusy(false)
     }
   }
