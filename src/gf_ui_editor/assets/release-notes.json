@@ -1,137 +1,231 @@
 {
-  "version": "0.9.4",
+  "version": "0.9.5",
   "date": "2026-12-23",
   "notes": {
     "pt_BR": {
       "new": [
         [
-          "Arraste arquivos para o projeto.",
-          "Solte .xml, .dds ou .tga na janela com um projeto aberto: o editor mostra o que será substituído e guarda a versão atual antes."
+          "Ouro de 6 dígitos nas UIs antigas.",
+          "O Consertar UI alarga a caixa do ouro para caber 999999 na mochila, no correio, na troca e no leilão, com a arte da própria UI."
+        ],
+        [
+          "Exportar um arquivo só.",
+          "Clique com o botão direito num XML ou numa textura e escolha Exportar arquivo…"
         ]
       ],
       "improved": [
         [
-          "Estúdio de Temas mais rápido.",
-          "Trocar a cor e gerar o tema levam cerca de um terço do tempo, também em PCs mais simples."
-        ]
-      ],
-      "fixed": [
-        [
-          "Atualizar o tema não apaga mais suas edições.",
-          "Botões movidos e outros ajustes nos XMLs continuam depois de clicar em Atualizar este projeto."
+          "Abrir pasta já seleciona o arquivo.",
+          "Não precisa mais procurar o arquivo na lista."
         ],
         [
-          "Temas sem pedaços sem pintar.",
-          "Botões do login, título da escolha de personagem e canto do minimapa."
-        ],
-        [
-          "Tema novo já nasce completo.",
-          "Ele não aparece mais como desatualizado logo depois de criado."
-        ],
-        [
-          "Interface clássica abrindo sozinha.",
-          "Fechar o editor antes de ele terminar de carregar não troca mais a interface na próxima vez."
+          "Consertar UI mais fácil de ler.",
+          "O que ele resolve aparece primeiro; o que precisa de ajuste à mão fica recolhido embaixo."
         ]
       ]
     },
     "en_US": {
       "new": [
         [
-          "Drag files into the project.",
-          "Drop .xml, .dds or .tga files on the window with a project open: the editor shows what will be replaced and keeps the current version first."
+          "6-digit gold in old UIs.",
+          "Repair UI widens the gold box to fit 999999 in the bag, mail, trade and auction, using the UI's own art."
+        ],
+        [
+          "Export a single file.",
+          "Right-click an XML or a texture and choose Export file…"
         ]
       ],
       "improved": [
         [
-          "Faster Theme Studio.",
-          "Changing colors and creating the theme take about a third of the time, on simpler PCs too."
-        ]
-      ],
-      "fixed": [
-        [
-          "Updating the theme no longer erases your edits.",
-          "Moved buttons and other XML changes stay after clicking Update this project."
+          "Open folder now selects the file.",
+          "No more searching for it in the list."
         ],
         [
-          "No unpainted pieces in themes.",
-          "Login buttons, the character selection title and the minimap corner."
-        ],
-        [
-          "New themes are complete from the start.",
-          "They no longer show up as outdated right after being created."
-        ],
-        [
-          "Classic interface opening on its own.",
-          "Closing the editor before it finishes loading no longer switches the interface next time."
+          "Repair UI is easier to read.",
+          "What it can fix comes first; what needs manual adjustment stays collapsed below."
         ]
       ]
     },
     "es_ES": {
       "new": [
         [
-          "Arrastra archivos al proyecto.",
-          "Suelta .xml, .dds o .tga en la ventana con un proyecto abierto: el editor muestra qué se reemplazará y guarda antes la versión actual."
+          "Oro de 6 dígitos en las UIs antiguas.",
+          "Reparar UI ensancha la caja del oro para que quepa 999999 en la mochila, el correo, el intercambio y la subasta, con el arte de la propia UI."
+        ],
+        [
+          "Exportar un solo archivo.",
+          "Haz clic derecho en un XML o una textura y elige Exportar archivo…"
         ]
       ],
       "improved": [
         [
-          "Estudio de Temas más rápido.",
-          "Cambiar el color y generar el tema tardan cerca de un tercio del tiempo, también en PC más sencillos."
-        ]
-      ],
-      "fixed": [
-        [
-          "Actualizar el tema ya no borra tus ediciones.",
-          "Los botones movidos y otros ajustes en los XML se mantienen después de hacer clic en Actualizar este proyecto."
+          "Abrir carpeta ya selecciona el archivo.",
+          "Ya no hace falta buscarlo en la lista."
         ],
         [
-          "Temas sin partes sin pintar.",
-          "Botones del inicio de sesión, título de la selección de personaje y esquina del minimapa."
-        ],
-        [
-          "Un tema nuevo ya nace completo.",
-          "Ya no aparece como desactualizado justo después de crearlo."
-        ],
-        [
-          "La interfaz clásica se abría sola.",
-          "Cerrar el editor antes de que termine de cargar ya no cambia la interfaz la próxima vez."
+          "Reparar UI más fácil de leer.",
+          "Primero aparece lo que puede corregir; lo que requiere ajuste manual queda plegado abajo."
         ]
       ]
     },
     "fr_FR": {
       "new": [
         [
-          "Glissez des fichiers dans le projet.",
-          "Déposez des .xml, .dds ou .tga dans la fenêtre avec un projet ouvert : l'éditeur montre ce qui sera remplacé et conserve d'abord la version actuelle."
+          "Or à 6 chiffres dans les anciennes UI.",
+          "Réparer l'UI élargit la case de l'or pour afficher 999999 dans le sac, le courrier, l'échange et l'hôtel des ventes, avec l'art de l'UI."
+        ],
+        [
+          "Exporter un seul fichier.",
+          "Faites un clic droit sur un XML ou une texture et choisissez Exporter le fichier…"
         ]
       ],
       "improved": [
         [
-          "Studio de thèmes plus rapide.",
-          "Changer la couleur et générer le thème prennent environ un tiers du temps, même sur des PC plus modestes."
-        ]
-      ],
-      "fixed": [
-        [
-          "Mettre à jour le thème n'efface plus vos modifications.",
-          "Les boutons déplacés et les autres réglages des XML restent après un clic sur Mettre à jour ce projet."
+          "Ouvrir le dossier sélectionne le fichier.",
+          "Plus besoin de le chercher dans la liste."
         ],
         [
-          "Thèmes sans parties non peintes.",
-          "Boutons de connexion, titre du choix de personnage et coin de la mini-carte."
-        ],
-        [
-          "Un nouveau thème est complet dès le départ.",
-          "Il n'apparaît plus comme obsolète juste après sa création."
-        ],
-        [
-          "L'interface classique s'ouvrait toute seule.",
-          "Fermer l'éditeur avant la fin du chargement ne change plus l'interface la fois suivante."
+          "Réparer l'UI plus facile à lire.",
+          "Ce qu'il peut corriger vient d'abord ; ce qui demande un ajustement à la main reste replié en dessous."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.4",
+      "date": "2026-12-23",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Arraste arquivos para o projeto.",
+              "Solte .xml, .dds ou .tga na janela com um projeto aberto: o editor mostra o que será substituído e guarda a versão atual antes."
+            ]
+          ],
+          "improved": [
+            [
+              "Estúdio de Temas mais rápido.",
+              "Trocar a cor e gerar o tema levam cerca de um terço do tempo, também em PCs mais simples."
+            ]
+          ],
+          "fixed": [
+            [
+              "Atualizar o tema não apaga mais suas edições.",
+              "Botões movidos e outros ajustes nos XMLs continuam depois de clicar em Atualizar este projeto."
+            ],
+            [
+              "Temas sem pedaços sem pintar.",
+              "Botões do login, título da escolha de personagem e canto do minimapa."
+            ],
+            [
+              "Tema novo já nasce completo.",
+              "Ele não aparece mais como desatualizado logo depois de criado."
+            ],
+            [
+              "Interface clássica abrindo sozinha.",
+              "Fechar o editor antes de ele terminar de carregar não troca mais a interface na próxima vez."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "Drag files into the project.",
+              "Drop .xml, .dds or .tga files on the window with a project open: the editor shows what will be replaced and keeps the current version first."
+            ]
+          ],
+          "improved": [
+            [
+              "Faster Theme Studio.",
+              "Changing colors and creating the theme take about a third of the time, on simpler PCs too."
+            ]
+          ],
+          "fixed": [
+            [
+              "Updating the theme no longer erases your edits.",
+              "Moved buttons and other XML changes stay after clicking Update this project."
+            ],
+            [
+              "No unpainted pieces in themes.",
+              "Login buttons, the character selection title and the minimap corner."
+            ],
+            [
+              "New themes are complete from the start.",
+              "They no longer show up as outdated right after being created."
+            ],
+            [
+              "Classic interface opening on its own.",
+              "Closing the editor before it finishes loading no longer switches the interface next time."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Arrastra archivos al proyecto.",
+              "Suelta .xml, .dds o .tga en la ventana con un proyecto abierto: el editor muestra qué se reemplazará y guarda antes la versión actual."
+            ]
+          ],
+          "improved": [
+            [
+              "Estudio de Temas más rápido.",
+              "Cambiar el color y generar el tema tardan cerca de un tercio del tiempo, también en PC más sencillos."
+            ]
+          ],
+          "fixed": [
+            [
+              "Actualizar el tema ya no borra tus ediciones.",
+              "Los botones movidos y otros ajustes en los XML se mantienen después de hacer clic en Actualizar este proyecto."
+            ],
+            [
+              "Temas sin partes sin pintar.",
+              "Botones del inicio de sesión, título de la selección de personaje y esquina del minimapa."
+            ],
+            [
+              "Un tema nuevo ya nace completo.",
+              "Ya no aparece como desactualizado justo después de crearlo."
+            ],
+            [
+              "La interfaz clásica se abría sola.",
+              "Cerrar el editor antes de que termine de cargar ya no cambia la interfaz la próxima vez."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Glissez des fichiers dans le projet.",
+              "Déposez des .xml, .dds ou .tga dans la fenêtre avec un projet ouvert : l'éditeur montre ce qui sera remplacé et conserve d'abord la version actuelle."
+            ]
+          ],
+          "improved": [
+            [
+              "Studio de thèmes plus rapide.",
+              "Changer la couleur et générer le thème prennent environ un tiers du temps, même sur des PC plus modestes."
+            ]
+          ],
+          "fixed": [
+            [
+              "Mettre à jour le thème n'efface plus vos modifications.",
+              "Les boutons déplacés et les autres réglages des XML restent après un clic sur Mettre à jour ce projet."
+            ],
+            [
+              "Thèmes sans parties non peintes.",
+              "Boutons de connexion, titre du choix de personnage et coin de la mini-carte."
+            ],
+            [
+              "Un nouveau thème est complet dès le départ.",
+              "Il n'apparaît plus comme obsolète juste après sa création."
+            ],
+            [
+              "L'interface classique s'ouvrait toute seule.",
+              "Fermer l'éditeur avant la fin du chargement ne change plus l'interface la fois suivante."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.3",
       "date": "2026-12-23",

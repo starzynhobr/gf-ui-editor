@@ -11,7 +11,6 @@ Quem sugeriu, testou ou achou cada coisa. Anotar na hora em que chega; antes de 
 
 | Pessoa | Tipo | O que foi | Versão | No cartão |
 |---|---|---|---|---|
-| Wisin | teste | Mostrou que os campos de ouro das UIs antigas do GF PT só cabem 99999, e no Violet o ouro vai até 999999 | próxima | não |
 
 ## Já no cartão
 
@@ -30,4 +29,5 @@ Wisin e Mahito também ajudaram muito com Testes/QA e com UIs próprias. No `con
 | Mahito | teste | Mostrou que guardar a UI oficial pelo launcher confundia quem está começando; o editor passou a baixar sozinho | 0.9.1-beta.4 | 23/12/2026 |
 | Mahito | teste | Percebeu que o correio não mostrava o ouro inteiro ao digitar 999999; o editor passou a mostrar nos campos de digitar os dígitos que cabem | 0.9.1-beta.3 | 23/12/2026 |
 | Wisin | teste | Cedeu as UIs Allegiance e Emilia; as duas abriram no jogo só com o Consertar UI e mostraram os títulos manchados | 0.9.3 | 23/12/2026 |
+| Wisin | teste | Mostrou que os campos de ouro das UIs antigas do GF PT só cabem 99999, e no Violet o ouro vai até 999999 | 0.9.5 | 23/12/2026 |
 | Wisin | teste | Viu a barra de atalhos da Noir desalinhada (arte da UI, corrigida no projeto) | — | não |
