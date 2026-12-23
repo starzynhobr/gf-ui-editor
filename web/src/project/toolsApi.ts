@@ -48,6 +48,8 @@ export interface OfficialStatus {
   cached: number
   total: number
   launcher_ui: string
+  /** Baixando as UIs de referência do site do jogo. */
+  downloading?: boolean
 }
 
 export interface FileDiff {
@@ -75,7 +77,7 @@ export interface OfficialFixAllResult {
 }
 
 export type UiIssueKind =
-  | 'broken_xml' | 'old_layout' | 'old_background' | 'wrong_type' | 'missing_texture' | 'outside_texture' | 'outside_window' | 'shifted' | 'guide_lines' | 'missing_window'
+  | 'broken_xml' | 'old_layout' | 'old_background' | 'no_room' | 'wrong_type' | 'missing_texture' | 'outside_texture' | 'outside_window' | 'shifted' | 'guide_lines' | 'missing_window'
 
 export interface UiIssue {
   kind: UiIssueKind
@@ -136,6 +138,7 @@ export const toolsApi = {
     call<{ removed: number; freed: string }>('cleanup_apply', root, history, icons, maps, custom),
   humanSize: (size: number) => call<string>('human_size', size),
   officialStatus: () => call<OfficialStatus>('official_status'),
+  officialDownload: () => call<OfficialStatus & { failed: boolean }>('official_download'),
   officialSnapshot: () => call<OfficialStatus>('official_snapshot'),
   officialScan: () => call<void>('official_scan'),
   officialControls: (path: string) => call<OfficialControls>('official_controls', path),

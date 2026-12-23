@@ -390,3 +390,41 @@ def test_guide_cleanup_keeps_small_green_icons():
     guides = ui_health._guides(pixels)
     assert guides[10, 5:40].all() and guides[10, 50:53].all() and guides[20:55, 70].all()
     assert not guides[30:33, 10:13].any() and not guides[36:52, 20:36].any()
+
+
+def test_text_moves_down_when_the_base_made_room_for_an_imported_one(game: Path, tmp_path: Path) -> None:
+    imported = _control(600, TEXT, 60, 40, (0, 0, 0, 0))
+    _apply(game, "violet", [*SHARED, _control(503, TEXT, 60, 70, (0, 20, 20, 10)), imported])
+    family_base.capture(game)
+
+    def checked(controls: list[str], name: str) -> tuple[Project, list[ui_health.Issue]]:
+        ui = _ui(tmp_path, controls, name)
+        _dds(ui / "main.dds", np.full((100, 100, 4), 200, np.uint8))
+        project = Project.create(name, ui, game, projects_root=project_module.PROJECTS_ROOT, include_assets=True)
+        assert not [item for item in ui_health.check(project).issues if item.kind == "no_room"]
+        staged = tmp_path / "staged.xml"
+        staged.write_bytes(_window([*controls, imported]))
+        project.write_from("T.xml", staged)
+        return project, [item for item in ui_health.check(project).issues if item.kind == "no_room"]
+
+    old = _control(503, TEXT, 60, 40, (0, 30, 20, 10))
+    project, issues = checked([*SHARED, old], "igual")
+    assert [item.ids for item in issues] == [["503"]] and issues[0].fixable
+    ui_health.fix(project, issues)
+    text = project.resolve("T.xml").read_bytes().decode("cp950")
+    moved = next(item for item in ui_health._controls(text) if item.window_id == "503")
+    assert moved.rect[:2] == (60, 70) and 'NorUVTop="30"' in text  # o recorte do autor fica
+    assert not [item for item in ui_health.check(project).issues if item.kind == "no_room"]
+
+    _project_, issues = checked([_control(100, BUTTON, 30, 25, (0, 0, 20, 10)), *SHARED[1:], old], "outra")
+    assert issues and not issues[0].fixable  # janela com planta própria: só avisa
+
+
+def test_overwritten_theme_base_is_not_used_as_reference(game: Path, tmp_path: Path) -> None:
+    base = project_module.PROJECTS_ROOT / family_base.THEME_BASE
+    base.mkdir(parents=True)
+    (base / "T.xml").write_bytes(_window(SHARED))
+    _dds(base / "uiobj02.dds", np.full((60, 60, 4), (0x53, 0x24, 0x86, 255), np.uint8))
+    assert family_base.theme_base() == base and family_base.base_folder() == base
+    _dds(base / "uiobj02.dds", np.full((60, 80, 4), (160, 60, 90, 255), np.uint8))  # outra UI por cima
+    assert family_base.theme_base() is None and family_base.base_folder() is None

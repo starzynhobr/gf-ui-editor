@@ -24,7 +24,7 @@ GUIDE = (0, 255, 33)  # cor das linhas-guia das texturas da família da UI Viole
 _GUIDE_ICON = 20
 SHIFT = 3  # maior desalinhamento procurado, em pixels
 FIXABLE = ("guide_lines", "wrong_type", "shifted")
-ORDER = ("broken_xml", "old_layout", "old_background", "wrong_type", "missing_texture", "outside_texture", "outside_window", "shifted", "guide_lines", "missing_window")
+ORDER = ("broken_xml", "old_layout", "old_background", "no_room", "wrong_type", "missing_texture", "outside_texture", "outside_window", "shifted", "guide_lines", "missing_window")
 
 _STATE_RE = re.compile(r"<(\w+?)UV\b([^>]*)>")
 _STYLE_RE = re.compile(r'\bCtrlType\s*=\s*"([^"]*)"')
@@ -56,10 +56,11 @@ class Issue:
     repairable: bool = False  # XML que volta a abrir só separando os atributos
     replaceable: bool = False  # a UI tem a arte para usar a janela inteira da UI Violet/Black
     paintable: bool = False  # dá para pintar o fundo novo nas cores da UI
+    movable: bool = False  # o resto da janela já é igual ao da base: basta mudar o controle de lugar
 
     @property
     def fixable(self) -> bool:
-        return self.kind in FIXABLE or self.from_family or self.repairable or self.replaceable or self.paintable
+        return self.kind in FIXABLE or self.from_family or self.repairable or self.replaceable or self.paintable or self.movable
 
 
 @dataclass
@@ -232,6 +233,14 @@ def _collisions(controls: list[_Control]) -> list[tuple[_Control, _Control]]:
     return found
 
 
+def _touches(first: Rect, second: Rect) -> bool:
+    """Os dois ocupam o mesmo lugar; texto sem tamanho conta pelo ponto em que é escrito."""
+    (ax, ay, aw, ah), (bx, by, bw, bh) = first, second
+    if min(aw, ah) <= 0 and min(bw, bh) <= 0:
+        return abs(ay - by) < 8 and abs(ax - bx) < 40
+    return ax < bx + max(bw, 1) and bx < ax + max(aw, 1) and ay < by + max(bh, 1) and by < ay + max(ah, 1)
+
+
 def _gap(control: _Control, root: Rect) -> int:
     """Distância entre o controle e a janela; 0 ou menos se encostam."""
     left, top, width, height = control.rect
@@ -255,9 +264,9 @@ class _Checker:
         self.reliability: float | None = None
         self.gradient: gradient.GradientPainter | None = None  # só quando a pintura lisa não serve e esta serve
         self.sizes: dict[str, tuple[int, int] | None] = {}
-        art = project_module.PROJECTS_ROOT / family_base.THEME_BASE
+        art = family_base.theme_base() if self.family.folder is not None else None
         self.reference_art = (
-            {path.name.lower(): path for path in art.glob("*.dds")} if self.family.folder is not None and art.is_dir() else {}
+            {path.name.lower(): path for path in art.glob("*.dds")} if art is not None else {}
         )
 
     def can_paint(self) -> bool:
@@ -359,6 +368,32 @@ class _Checker:
             if same(first) != same(second) and frozenset((first.window_id, second.window_id)) not in expected:
                 found.append((first if same(first) else second).window_id)
         return sorted(set(found), key=lambda item: (len(item), item))
+
+    def _no_room(self, relative: str, controls: list[_Control]) -> tuple[list[str], bool]:
+        """Controles que a base mudou de lugar para caber um importado, e se basta fazer o mesmo aqui."""
+        text = game_updates.reference_text(self.family.folder, relative)
+        original = self.project.base_bytes(relative)
+        if not text or original is None or Path(relative).name.lower() in _STACKED | _HUD:
+            return [], False
+        base = {control.window_id: control for control in _controls(text)}
+        before = {control.window_id: control.rect for control in _controls(original.decode(UIDocument.encoding, "replace"))}
+        shown = [
+            control for control in controls
+            if control.visible and not control.is_root and control.style != "268435456" and control.window_id in base
+        ]
+        new = [item for item in shown if item.window_id not in before and item.rect == base[item.window_id].rect]
+        moved = [
+            control for control in shown
+            if before.get(control.window_id) == control.rect != base[control.window_id].rect and any(
+                _touches(control.rect, item.rect) and not _touches(base[control.window_id].rect, item.rect) for item in new
+            )
+        ]
+        ids = [control.window_id for control in moved]
+        rest_matches = all(
+            control.window_id in ids or (control.window_id in base and control.rect == base[control.window_id].rect)
+            for control in controls
+        )
+        return ids, bool(ids) and rest_matches
 
     def art_pair(self, texture: str) -> tuple[np.ndarray, np.ndarray] | None:
         """A textura na UI Violet e nesta UI."""
@@ -547,6 +582,10 @@ class _Checker:
                 "old_background", relative, [control.window_id], control.texture.lower(),
                 paintable=prediction.trust >= _TRUST or (self.can_paint() and self.gradient is not None),
             ))
+        if self.family.folder is not None and not overlapping:
+            ids, movable = self._no_room(relative, controls)
+            if ids:
+                issues.append(Issue("no_room", relative, ids, movable=movable))
         if wrong:
             issues.append(Issue("wrong_type", relative, wrong))
         if outside_window:
@@ -626,6 +665,19 @@ def replace_controls(text: str, reference: str, ids: list[str], *, keep_geometry
         if old_style and new_style:
             block = _STYLE_RE.sub(f'CtrlType="{source.style}"', old_style.group(), count=1) + block[new_style.end():]
         text = text[:control.start] + block + text[control.end:]
+    return text
+
+
+def _move_controls(text: str, reference: str, ids: list[str]) -> str:
+    """Lugar e tamanho da referência; cor, fonte e recorte continuam os da UI."""
+    known = {control.window_id: control.rect for control in _controls(reference)}
+    for control in sorted(_controls(text), key=lambda item: item.start, reverse=True):
+        if control.window_id in ids and control.window_id in known:
+            left, top, width, height = known[control.window_id]
+            block = _replace_tag_values(text[control.start:control.end], {
+                "WindowLeft": left, "WindowTop": top, "WindowHeight": width, "WindowWidth": height,
+            })
+            text = text[:control.start] + block + text[control.end:]
     return text
 
 
@@ -721,6 +773,10 @@ def fix(
                     staged.write_bytes(fixed)
                     project.write_from(issue.file, staged)
                 changed.append(issue.file)
+        elif issue.kind == "no_room":
+            reference = game_updates.reference_text(checker.family.folder, issue.file)
+            if reference and issue.movable:
+                edit(issue.file, lambda text, reference=reference, ids=issue.ids: _move_controls(text, reference, ids))
         elif issue.kind == "wrong_type":
             reference = game_updates.reference_text(checker.family.folder, issue.file) or game_updates.official_text_for(
                 checker.game_dir, issue.file
@@ -757,6 +813,7 @@ def fix(
             pixels = checker.ground(relative, control, prediction)
             if pixels is None:
                 continue
+            pixels[_guides(pixels)] = 0  # a textura de origem pode trazer linhas-guia
             height, width = pixels.shape[:2]
             # .dds próprio: outras janelas recortam a mesma textura
             name = f"bg-{Path(relative).stem.lower()}-{control.window_id}.dds"

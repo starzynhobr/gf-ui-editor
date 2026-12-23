@@ -16,6 +16,8 @@ Quem sugeriu, testou ou achou cada coisa. Anotar na hora em que chega; antes de 
 | Wisin | ideia | Avisou que a UI Black costuma ser atualizada primeiro; o corretor passou a aceitar UI Black ou UI Violet como base | 0.9.1-beta.2 | não |
 | Wisin | teste | Cedeu as UIs Noir e Fade para testar o corretor | 0.9.1-beta.2 | não |
 | Wisin | ideia | Sugeriu mostrar no topo da lista os arquivos que ainda precisam de edição depois de importar controles (grupo Pendentes) | 0.9.1-beta.3 | não |
+| Wisin | teste | Apagou um projeto e a UI saiu junto do UICustom; agora a cópia no jogo só vai se a pessoa marcar | 0.9.1-beta.4 | não |
+| Mahito | teste | Mostrou que guardar a UI oficial pelo launcher confundia quem está começando; o editor passou a baixar sozinho | 0.9.1-beta.4 | não |
 | Mahito | teste | Percebeu que o correio não mostrava o ouro inteiro ao digitar 999999; o editor passou a mostrar nos campos de digitar os dígitos que cabem | 0.9.1-beta.3 | não |
 
 ## Já no cartão

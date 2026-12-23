@@ -193,7 +193,7 @@ export async function deleteProjects(roots: string[]): Promise<boolean> {
         ? t('Mandar {name} para a Lixeira?', { name: names })
         : t('Mandar {count} projetos para a Lixeira?\n\n{names}', { count: info.projects.length, names }),
     detail: t('Dá para recuperar pela Lixeira do Windows.'),
-    check: info.owned.length ? { label: t('Apagar também a cópia no jogo ({folders})', { folders: info.owned.join(', ') }), checked: true } : undefined,
+    check: info.owned.length ? { label: t('Apagar também a UI que está no jogo ({folders}): ela some do launcher', { folders: info.owned.join(', ') }), checked: false } : undefined,
     choices: [
       { id: 'cancel', label: t('Cancelar') },
       { id: 'delete', label: t('Excluir'), kind: 'danger' },

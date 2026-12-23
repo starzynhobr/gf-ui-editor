@@ -10,15 +10,17 @@ import { acknowledgeTextUpdates, useTextUpdates, type GameLanguage } from './tex
 import { publishToGame } from '../actions'
 import { useListAnimation } from '../ui/animate'
 
-function Banner({ children, action, onAction, onDismiss, testId }: { children: ReactNode; action: string; onAction: () => void; onDismiss: () => void; testId: string }) {
+function Banner({ children, action, onAction, onDismiss, testId }: { children: ReactNode; action?: string; onAction?: () => void; onDismiss: () => void; testId: string }) {
   const t = useT()
   return (
     <div className="flex items-center gap-2.5 border-b border-warning-border bg-warning-bg px-3.5 py-2 text-[12.5px] text-warning" data-testid={testId}>
       <Icon name="info" size={17} className="text-gold" />
       <div className="min-w-0 flex-1 leading-snug">{children}</div>
-      <button className="btn h-7 border-warning-border bg-transparent text-warning" onClick={onAction}>
-        {action}
-      </button>
+      {action && (
+        <button className="btn h-7 border-warning-border bg-transparent text-warning" onClick={onAction}>
+          {action}
+        </button>
+      )}
       <button className="icon-button text-warning" title={t('Dispensar')} aria-label={t('Dispensar')} onClick={onDismiss}>
         <Icon name="x" size={15} />
       </button>
@@ -110,11 +112,13 @@ export default function Banners() {
       {showReference && (
         <Banner
           testId="reference-banner"
-          action={t('Guardar UI oficial')}
+          action={status?.downloading ? undefined : t('Baixar UI oficial')}
           onAction={() => void openOfficialReference()}
           onDismiss={() => useOfficial.setState({ referenceDismissed: true })}
         >
-          {t('A UI oficial desta versão do jogo não está guardada: sem ela o editor não avisa quando uma atualização traz controles novos.')}
+          {status?.downloading
+            ? t('Baixando a UI oficial do site do jogo para comparar com a sua. Leva alguns segundos e só acontece quando o jogo muda.')
+            : t('Não foi possível baixar a UI oficial: sem ela o editor não avisa o que falta na sua. Confira a internet e tente de novo.')}
         </Banner>
       )}
       {gameBackups > 0 && (

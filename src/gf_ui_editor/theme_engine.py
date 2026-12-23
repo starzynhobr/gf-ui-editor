@@ -2026,6 +2026,11 @@ def modern_base_dir() -> Path:
     return project_module.PROJECTS_ROOT / THEME_BASES_FOLDER / MODERN_BASE_SUBDIR
 
 
+def modern_base_ready() -> bool:
+    """A base guardada existe e é mesmo a UI Violet (versões até a 0.9.1-beta.3 podiam gravar outra por cima)."""
+    return is_violet_art(modern_base_dir())
+
+
 def _dds_color_stats(path: Path) -> tuple[float, float] | None:
     """Devolve (pct_violet, pct_beige) em um DDS (amostrado se grande para ser instantâneo)."""
     decoded = read_dds_any(path)
@@ -2072,6 +2077,30 @@ def detect_dds_kind(path: Path) -> str:
     return kind
 
 
+_VIOLET_GROUND = (0x53, 0x24, 0x86)
+_violet_art_cache: dict[str, tuple[int, int, bool]] = {}
+
+
+def is_violet_art(folder: Path) -> bool:
+    """As texturas são mesmo as da UI Violet, e não as de outra UI com um pouco de roxo (Fade, por exemplo).
+
+    Na Violet um roxo só cobre mais da metade da textura principal; cor parecida não basta para virar base.
+    """
+    path = next((folder / name for name in ("uiobj02.dds", "uiobj01.dds") if (folder / name).is_file()), None)
+    if path is None:
+        return False
+    stat = path.stat()
+    known = _violet_art_cache.get(str(path))
+    if known is None or known[:2] != (stat.st_mtime_ns, stat.st_size):
+        decoded = read_dds_any(path)
+        share = 0.0
+        if decoded is not None:
+            colors = decoded[1][decoded[1][..., 3] > 250][:, :3].astype(np.int16)
+            share = float((np.abs(colors - _VIOLET_GROUND).max(1) <= 8).mean()) if len(colors) else 0.0
+        known = _violet_art_cache[str(path)] = (stat.st_mtime_ns, stat.st_size, share >= 0.3)
+    return known[2]
+
+
 def _detect_dir_kind(source_dir: Path) -> str:
     if not source_dir.is_dir():
         return "other"
@@ -2103,7 +2132,7 @@ def _candidate_dds_dir(folder: Path) -> Path | None:
 def capture_modern_base_from_dir(source_dir: Path, target_dir: Path | None = None) -> int:
     """Copia uma base limpa e completa da UI Violet (DDSs + XMLs) para `.theme-bases/ui-violet/`."""
     dds_dir = _candidate_dds_dir(source_dir)
-    if dds_dir is None or _detect_dir_kind(dds_dir) != "modern":
+    if dds_dir is None or _detect_dir_kind(dds_dir) != "modern" or not is_violet_art(dds_dir):
         return 0
     dest = target_dir or modern_base_dir()
     dest.mkdir(parents=True, exist_ok=True)
@@ -2209,16 +2238,16 @@ def resolve_base_sources_for_env(
     # Base moderna (UI Violet)
     if project is not None:
         proj_bak = backup_root_for(project) / "dds_originals"
-        if _detect_dir_kind(proj_bak) == "modern":
+        if _detect_dir_kind(proj_bak) == "modern" and is_violet_art(proj_bak):
             files = _filter_modern_files(proj_bak)
             return {"ready": True, "source": "project_backup", "count": len(files), "files": files, "needs": None, "has_xmls": _dir_has_xmls(project.ui_dir)}
 
-        if _detect_dir_kind(project.ui_dir) == "modern":
+        if _detect_dir_kind(project.ui_dir) == "modern" and is_violet_art(project.ui_dir):
             files = _filter_modern_files(project.ui_dir)
             return {"ready": True, "source": "project", "count": len(files), "files": files, "needs": None, "has_xmls": _dir_has_xmls(project.ui_dir)}
 
     cached_dir = modern_base_dir()
-    if _detect_dir_kind(cached_dir) == "modern":
+    if _detect_dir_kind(cached_dir) == "modern" and modern_base_ready():
         files = _filter_modern_files(cached_dir)
         return {"ready": True, "source": "cached_violet", "count": len(files), "files": files, "needs": None, "has_xmls": _dir_has_xmls(cached_dir)}
 
@@ -2566,7 +2595,7 @@ def apply_theme_to_project(
         ]
 
     styler = None
-    if base_type != "official_ornate" and (recipe.get("fill") or base_type == "neutral_preserve") and _dir_has_xmls(modern_base_dir()):
+    if base_type != "official_ornate" and (recipe.get("fill") or base_type == "neutral_preserve") and modern_base_ready() and _dir_has_xmls(modern_base_dir()):
         from .theme_family import FamilyStyler, _read
 
         sources = {target.name.lower(): source for target, source in pairs}
@@ -2720,14 +2749,14 @@ def create_project_from_theme(
                                 shutil.copy2(src, ui_dir / src.name)
         elif eff_base_key == "modern":
             cached_dir = modern_base_dir()
-            if not _dir_has_xmls(cached_dir) and game_dir is not None and _detect_dir_kind(game_dir / "UI") == "modern":
+            if not (modern_base_ready() and _dir_has_xmls(cached_dir)) and game_dir is not None:
                 capture_modern_base_from_dir(game_dir / "UI", cached_dir)
-            if _dir_has_xmls(cached_dir):
+            if modern_base_ready() and _dir_has_xmls(cached_dir):
                 for src in cached_dir.iterdir():
                     if src.is_file() and not src.name.startswith(".") and src.suffix.lower() in (".xml", ".dds", ".tga", ".ini", ".png"):
                         shutil.copy2(src, ui_dir / src.name)
             elif game_dir is not None:
-                if _detect_dir_kind(game_dir / "UI") == "modern":
+                if _detect_dir_kind(game_dir / "UI") == "modern" and is_violet_art(game_dir / "UI"):
                     for src in (game_dir / "UI").iterdir():
                         if src.is_file() and not src.name.startswith(".") and src.suffix.lower() in (".xml", ".dds", ".tga", ".ini", ".png"):
                             shutil.copy2(src, ui_dir / src.name)

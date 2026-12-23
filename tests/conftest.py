@@ -54,6 +54,17 @@ def _no_real_game_folder(monkeypatch, tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
+def _no_downloads(monkeypatch):
+    """Nenhum teste fala com o site do jogo; quem testa o download troca o `_get`."""
+    from gf_ui_editor import reference_download
+
+    def offline(*_args, **_kwargs):
+        raise reference_download.DownloadError("sem internet nos testes")
+
+    monkeypatch.setattr(reference_download, "_get", offline)
+
+
+@pytest.fixture(autouse=True)
 def _close_databases():
     """Fecha os SQLite abertos no teste: no Windows um banco aberto prende a pasta temporária."""
     yield

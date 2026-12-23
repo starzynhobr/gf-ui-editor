@@ -12,7 +12,7 @@ from gf_ui_editor.web_api.theme_studio import ThemeStudioApi
 def _write_synthetic_violet_dds(path: Path, width: int = 128, height: int = 128) -> None:
     rgba = np.zeros((height, width, 4), dtype=np.uint8)
     # Fundo violeta opaco (hue ~270°, sat alta) com contorno preto.
-    rgba[4:60, 4:124] = (92, 42, 160, 255)
+    rgba[4:60, 4:124] = (0x53, 0x24, 0x86, 255)
     rgba[4, 4:124] = (0, 0, 0, 255)
     rgba[59, 4:124] = (0, 0, 0, 255)
     rgba[4:60, 4] = (0, 0, 0, 255)
@@ -754,3 +754,32 @@ def test_every_preset_recipe_is_valid() -> None:
     for preset in theme_engine.PRESETS:
         theme_engine.validate_recipe_json(preset["recipe"])
         assert len(preset["swatches"]) == 3
+
+
+def test_only_the_real_violet_becomes_the_base(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    header = theme_engine.make_bgra32_dds_header(300, 200)
+    base, ui, fade_game = tmp_path / "base", tmp_path / "Fade" / "ui", tmp_path / "jogo"
+    ui.mkdir(parents=True)
+    (fade_game / "UI").mkdir(parents=True)
+    violet = _family_window({**VIOLET, "fundo": (0x53, 0x24, 0x86)})
+    fade = violet.copy()
+    fade[24:198, 2:298, 0] = np.linspace(60, 160, 296).astype(np.uint8)  # degradê com bastante roxo
+    for folder in (ui, fade_game / "UI"):
+        theme_engine.write_dds_bgra(folder / "uiobj02.dds", header, fade, compress_large=False)
+    monkeypatch.setattr(theme_engine, "modern_base_dir", lambda: base)
+    monkeypatch.setattr(theme_engine, "_detect_dir_kind", lambda folder: "modern" if any(folder.glob("*.dds")) else "other")
+    project = project_module.Project(root=tmp_path / "Fade", name="Fade", game_dir=None)
+
+    game = tmp_path / "violet"
+    (game / "UI").mkdir(parents=True)
+    theme_engine.write_dds_bgra(game / "UI" / "uiobj02.dds", header, violet, compress_large=False)
+    assert theme_engine.probe_modern_base_from_game(game) == 1
+    clean = (base / "uiobj02.dds").read_bytes()
+    assert theme_engine.probe_modern_base_from_game(fade_game) == 0  # não grava por cima da base boa
+    assert (base / "uiobj02.dds").read_bytes() == clean
+    assert theme_engine.resolve_base_sources_for_env(None, "modern", project=project)["source"] == "cached_violet"
+
+    theme_engine.write_dds_bgra(base / "uiobj02.dds", header, fade, compress_large=False)  # base já estragada
+    assert theme_engine.resolve_base_sources_for_env(None, "modern")["ready"] is False
+    theme_engine.probe_modern_base_from_game(game)
+    assert theme_engine.resolve_base_sources_for_env(None, "modern")["ready"] is True

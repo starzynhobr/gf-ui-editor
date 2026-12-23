@@ -11,6 +11,7 @@ Projeto: cada método recebe a raiz (`root`) e usa o projeto aberto quando é o 
 Eventos (Python -> front):
 - "official_scan" {"root", "diffs": {arquivo: {"relative", "new_ids", "other_ids"}}}: a
   comparação com a UI oficial terminou (banner de controles novos, aviso do F5).
+- "official_status": o download das UIs de referência começou ou terminou.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from pathlib import Path
 import threading
 from typing import Any
 
-from .. import cleanup, family_base, game_sync, game_texts, game_updates, home, pending, remote_manifest, text_data, ui_health, versions
+from .. import cleanup, family_base, game_sync, game_texts, game_updates, home, pending, reference_download, remote_manifest, text_data, ui_health, versions
 from ..project import Project, ProjectNameTaken, selected_ui
 
 LAUNCHER_DEFAULT_UI = "UI Padrão"  # nome da UI oficial no launcher (no Launcher.ini é "padrao")
@@ -189,7 +190,10 @@ class MaintenanceApi:
         """Chip e diálogo: há lista do launcher, quantos oficiais estão guardados, UI no launcher."""
         game_dir = self._official_game_dir()
         if game_dir is None:
-            return {"game_dir": None, "has_list": False, "ready": False, "cached": 0, "total": 0, "launcher_ui": ""}
+            return {
+                "game_dir": None, "has_list": False, "ready": False, "cached": 0, "total": 0, "launcher_ui": "",
+                "downloading": False,
+            }
         cached, total = game_updates.cached_count(game_dir)
         current = selected_ui(game_dir / "Launcher.ini")
         name = LAUNCHER_DEFAULT_UI if current.lower() in ("", "padrao") else current.split(":", 1)[-1]
@@ -200,7 +204,20 @@ class MaintenanceApi:
             "cached": cached,
             "total": total,
             "launcher_ui": name,
+            "downloading": reference_download.busy(),
         }
+
+    def official_download(self) -> dict:
+        """Baixa as UIs de referência do site do jogo; devolve o status novo e se deu certo."""
+        game_dir = self._official_game_dir()
+        failed = False
+        if game_dir is not None:
+            try:
+                reference_download.ensure(game_dir, wait=True)
+            except reference_download.DownloadError:
+                failed = True
+        status = self.official_status()
+        return {**status, "failed": failed and not status["ready"]}
 
     def official_snapshot(self) -> dict:
         """Guarda os XMLs oficiais que estão na pasta UI agora; devolve o status novo."""
@@ -216,10 +233,37 @@ class MaintenanceApi:
         if project is None or project.game_dir is None:
             return
         game_dir, root, base_bytes = project.game_dir, project.root, project.base_bytes
+        prefs = getattr(self, "_prefs", None)
+        online = prefs is None or prefs.auto_update_check  # mesmo acordo das outras consultas ao abrir
 
         def work() -> None:
+            # Sem referência não há o que comparar: baixar leva segundos, varrer a pasta do jogo demora mais.
+            first = online and reference_download.needed(game_dir)
+            if not first:
+                compare()
+            if not online:
+                snapshot_textures()
+                return
+            if first:
+                threading.Timer(0.3, lambda: self._emit("official_status", {})).start()
+            try:
+                changed = reference_download.ensure(game_dir)
+            except reference_download.DownloadError:
+                changed = False  # sem internet: vale a cópia pelo launcher
+            self._emit("official_status", {})
+            if changed or first:
+                compare()
+            snapshot_textures()
+
+        def snapshot_textures() -> None:
             try:
                 game_updates.snapshot_official_ui(game_dir)
+            except Exception:  # noqa: BLE001 - tenta de novo na próxima abertura
+                pass
+
+        def compare() -> None:
+            try:
+                game_updates.snapshot_official_ui(game_dir, textures=False)
                 family_base.capture(game_dir)
                 diffs, _unavailable = game_updates.scan(
                     game_dir, project.resolve, base_bytes, family_base.family_folder(project)
@@ -386,6 +430,11 @@ class MaintenanceApi:
         if project is None or project.game_dir is None:
             raise ValueError("Projeto sem pasta do jogo.")
         family_base.capture(project.game_dir)
+        if reference_download.needed(project.game_dir):
+            try:
+                reference_download.ensure(project.game_dir, wait=True)
+            except reference_download.DownloadError:
+                pass  # verifica com o que houver
         progress = getattr(self, "_progress", None)
         report = ui_health.check(project, progress("check") if progress else None)
         self._health = (project.root, report)

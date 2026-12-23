@@ -159,8 +159,11 @@ describe('modo moderador', () => {
     expect(screen.getByTestId('mod-gallery-counter').textContent).toContain('1 / 3')
 
     // ArrowRight moves to main.dds
-    fireEvent.keyDown(window, { key: 'ArrowRight' })
-    await waitFor(() => expect(screen.getByTestId('mod-gallery-counter').textContent).toContain('2 / 3'))
+    await waitFor(() => {
+      // A tela pode ainda não estar ouvindo o teclado na primeira tentativa.
+      if (screen.getByTestId('mod-gallery-counter').textContent?.includes('1 / 3')) fireEvent.keyDown(window, { key: 'ArrowRight' })
+      expect(screen.getByTestId('mod-gallery-counter').textContent).toContain('2 / 3')
+    })
     await screen.findByTestId('mod-pane-official')
 
     // Switch to Diff mode

@@ -310,10 +310,16 @@ def official_xml(game_dir: Path, entry: OfficialEntry) -> Path | None:
     return target
 
 
-def snapshot_official_ui(game_dir: Path) -> tuple[int, int]:
-    """Guarda XMLs e texturas oficiais disponíveis. Os totais são dos XMLs de referência."""
+def snapshot_official_ui(game_dir: Path, *, textures: bool = True) -> tuple[int, int]:
+    """Guarda XMLs e texturas oficiais disponíveis. Os totais são dos XMLs de referência.
+
+    Na primeira vez as texturas (milhares de ícones e mapas) levam mais de um minuto: quem só vai
+    comparar controles passa `textures=False` e as guarda depois.
+    """
     entries = official_entries(game_dir)
     available = sum(1 for entry in entries.values() if official_xml(game_dir, entry) is not None)
+    if not textures:
+        return available, len(entries)
     official = gamedata.official_ui_files(game_dir)
     names = set(_cached_crc_names())
     ui = game_dir / "UI"

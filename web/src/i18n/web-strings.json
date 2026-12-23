@@ -3633,5 +3633,50 @@
     "en_US": "Colored outline",
     "es_ES": "Contorno de color",
     "fr_FR": "Contour coloré"
+  },
+  "Controle no lugar de um novo": {
+    "en_US": "Control in the place of a new one",
+    "es_ES": "Control en el lugar de uno nuevo",
+    "fr_FR": "Contrôle à la place d'un nouveau"
+  },
+  "A UI Violet ou UI Black mudou este controle de lugar para caber um que foi importado, e aqui os dois se sobrepõem. Corrigir muda só a posição e o tamanho; sem caixa de seleção, a janela é diferente e precisa ser ajustada à mão.": {
+    "en_US": "UI Violet or UI Black moved this control to make room for one that was imported, and here the two overlap. Fixing changes only position and size; without a checkbox, the window is different and must be adjusted by hand.",
+    "es_ES": "UI Violet o UI Black movió este control para dejar sitio a uno que se importó, y aquí los dos se superponen. Corregir cambia solo la posición y el tamaño; sin casilla, la ventana es diferente y hay que ajustarla a mano.",
+    "fr_FR": "L'UI Violet ou l'UI Black a déplacé ce contrôle pour faire place à un contrôle importé, et ici les deux se chevauchent. La correction ne change que la position et la taille ; sans case à cocher, la fenêtre est différente et doit être ajustée à la main."
+  },
+  "Baixar UI oficial": {
+    "en_US": "Download official UI",
+    "es_ES": "Descargar UI oficial",
+    "fr_FR": "Télécharger l'UI officielle"
+  },
+  "Baixar UI oficial agora": {
+    "en_US": "Download official UI now",
+    "es_ES": "Descargar UI oficial ahora",
+    "fr_FR": "Télécharger l'UI officielle maintenant"
+  },
+  "Não deu para baixar. Você pode tentar de novo ou usar o launcher:": {
+    "en_US": "Could not download it. You can try again or use the launcher:",
+    "es_ES": "No se pudo descargar. Puedes intentarlo de nuevo o usar el launcher:",
+    "fr_FR": "Téléchargement impossible. Vous pouvez réessayer ou utiliser le launcher :"
+  },
+  "Baixando a UI oficial do site do jogo para comparar com a sua. Leva alguns segundos e só acontece quando o jogo muda.": {
+    "en_US": "Downloading the official UI from the game's site to compare with yours. It takes a few seconds and only happens when the game changes.",
+    "es_ES": "Descargando la UI oficial del sitio del juego para compararla con la tuya. Tarda unos segundos y solo ocurre cuando el juego cambia.",
+    "fr_FR": "Téléchargement de l'UI officielle depuis le site du jeu pour la comparer à la vôtre. Cela prend quelques secondes et n'arrive que lorsque le jeu change."
+  },
+  "Não foi possível baixar a UI oficial: sem ela o editor não avisa o que falta na sua. Confira a internet e tente de novo.": {
+    "en_US": "The official UI could not be downloaded: without it the editor cannot tell you what yours is missing. Check your internet and try again.",
+    "es_ES": "No se pudo descargar la UI oficial: sin ella el editor no avisa qué le falta a la tuya. Revisa tu conexión e inténtalo de nuevo.",
+    "fr_FR": "L'UI officielle n'a pas pu être téléchargée : sans elle, l'éditeur ne peut pas indiquer ce qui manque à la vôtre. Vérifiez votre connexion et réessayez."
+  },
+  "O editor guarda uma cópia da UI oficial do jogo para comparar com a sua: é assim que ele sabe quais controles faltam e quais vieram de uma atualização. Ela é baixada do site do jogo, e nada muda na sua pasta do jogo.": {
+    "en_US": "The editor keeps a copy of the game's official UI to compare with yours: that is how it knows which controls are missing and which came from an update. It is downloaded from the game's site, and nothing changes in your game folder.",
+    "es_ES": "El editor guarda una copia de la UI oficial del juego para compararla con la tuya: así sabe qué controles faltan y cuáles llegaron con una actualización. Se descarga del sitio del juego y nada cambia en tu carpeta del juego.",
+    "fr_FR": "L'éditeur garde une copie de l'UI officielle du jeu pour la comparer à la vôtre : il sait ainsi quels contrôles manquent et lesquels viennent d'une mise à jour. Elle est téléchargée depuis le site du jeu, et rien ne change dans votre dossier du jeu."
+  },
+  "Apagar também a UI que está no jogo ({folders}): ela some do launcher": {
+    "en_US": "Also delete the UI in the game ({folders}): it disappears from the launcher",
+    "es_ES": "Borrar también la UI que está en el juego ({folders}): desaparece del launcher",
+    "fr_FR": "Supprimer aussi l'UI présente dans le jeu ({folders}) : elle disparaît du launcher"
   }
 }

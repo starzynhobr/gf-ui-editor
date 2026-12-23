@@ -39,11 +39,16 @@ export function startOfficialScan(root: string | null): void {
 }
 
 export function installOfficialEvents(): () => void {
-  return on('official_scan', (payload) => {
+  const offStatus = on('official_status', () => void refreshOfficialStatus())
+  const offScan = on('official_scan', (payload) => {
     const { root, diffs } = payload as { root: string; diffs: Record<string, FileDiff> }
     if (useOfficial.getState().root?.toLowerCase() === root.toLowerCase()) useOfficial.setState({ diffs })
     void refreshOfficialStatus()
   })
+  return () => {
+    offStatus()
+    offScan()
+  }
 }
 
 /** Chave da diferença de um XML do projeto: caminho relativo à pasta ui/, em minúsculas. */

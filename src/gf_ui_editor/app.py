@@ -135,7 +135,7 @@ from . import home
 from .file_list import FILE_SECTIONS, TEXTURE_SUFFIXES
 from . import publishing
 from .update_dialog import SKIP, UPDATE, WhatsNewDialog
-from . import family_base, game_updates, project as project_module
+from . import family_base, game_updates, project as project_module, reference_download
 from .document_session import save_document as save_xml_document
 from .project import (
     CHANGES_TTL,
@@ -6292,11 +6292,11 @@ class EditorWindow(QMainWindow):
         folders = [folder for folder in owned.values() if folder is not None]
         if folders:
             custom_check = QCheckBox(
-                self.tr("Apagar também a cópia no jogo ({folders})").format(
+                self.tr("Apagar também a UI que está no jogo ({folders}): ela some do launcher").format(
                     folders=", ".join(f"UICustom/{folder.name}" for folder in folders)
                 )
             )
-            custom_check.setChecked(True)
+            custom_check.setChecked(False)  # pode ser a única cópia da UI da pessoa
             box.setCheckBox(custom_check)
         delete = box.addButton(self.tr("Excluir"), QMessageBox.ButtonRole.DestructiveRole)
         box.addButton(QMessageBox.StandardButton.Cancel)
@@ -6768,10 +6768,26 @@ class EditorWindow(QMainWindow):
         game_dir, root = project.game_dir, project.root
         base_bytes = project.base_bytes
         signals = self._scan_signals
+        online = prefs.auto_update_check
 
         def work() -> None:
+            first = online and reference_download.needed(game_dir)
+            if not first:
+                compare()
             try:
-                snapshot_official_ui(game_dir)
+                if online and (reference_download.ensure(game_dir) or first):
+                    compare()
+            except reference_download.DownloadError:
+                if first:
+                    compare()  # sem internet: vale a cópia pelo launcher
+            try:
+                snapshot_official_ui(game_dir)  # as texturas demoram na primeira vez: ficam por último
+            except Exception:  # noqa: BLE001 - tenta de novo na próxima abertura
+                pass
+
+        def compare() -> None:
+            try:
+                snapshot_official_ui(game_dir, textures=False)
                 family_base.capture(game_dir)
                 diffs, unavailable = scan_official(
                     game_dir, project.resolve, base_bytes, family_base.family_folder(project)
@@ -6789,6 +6805,7 @@ class EditorWindow(QMainWindow):
         self._official_diffs = diffs
         self._official_unavailable = unavailable
         self._refresh_files()
+        self._update_reference_chip()
         self._update_official_banner()
 
     def _official_key(self) -> str | None:

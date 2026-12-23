@@ -447,7 +447,7 @@
     <message>
         <location filename="../app.py" line="2344"/>
         <location filename="../app.py" line="6639"/>
-        <location filename="../app.py" line="7970"/>
+        <location filename="../app.py" line="7987"/>
         <source>Enviar para o jogo</source>
         <translation>Envoyer au jeu</translation>
     </message>
@@ -459,7 +459,7 @@
     <message>
         <location filename="../app.py" line="2401"/>
         <location filename="../app.py" line="5993"/>
-        <location filename="../app.py" line="7737"/>
+        <location filename="../app.py" line="7754"/>
         <source>Abrir</source>
         <translation>Ouvrir</translation>
     </message>
@@ -475,7 +475,7 @@
     </message>
     <message>
         <location filename="../app.py" line="2407"/>
-        <location filename="../app.py" line="8163"/>
+        <location filename="../app.py" line="8180"/>
         <source>Salvar</source>
         <translation>Enregistrer</translation>
     </message>
@@ -599,7 +599,7 @@
     </message>
     <message>
         <location filename="../app.py" line="2074"/>
-        <location filename="../app.py" line="7537"/>
+        <location filename="../app.py" line="7554"/>
         <source>Filtrar arquivos…</source>
         <translation>Filtrer les fichiers…</translation>
     </message>
@@ -636,7 +636,7 @@
     </message>
     <message>
         <location filename="../app.py" line="2152"/>
-        <location filename="../app.py" line="7480"/>
+        <location filename="../app.py" line="7497"/>
         <source>Texturas</source>
         <translation>Textures</translation>
     </message>
@@ -807,19 +807,19 @@
     </message>
     <message>
         <location filename="../app.py" line="2565"/>
-        <location filename="../app.py" line="6967"/>
+        <location filename="../app.py" line="6984"/>
         <source>Apagar controle</source>
         <translation>Supprimer le contrôle</translation>
     </message>
     <message>
         <location filename="../app.py" line="2568"/>
-        <location filename="../app.py" line="7872"/>
+        <location filename="../app.py" line="7889"/>
         <source>Apagar</source>
         <translation>Supprimer</translation>
     </message>
     <message>
         <location filename="../app.py" line="2571"/>
-        <location filename="../app.py" line="6974"/>
+        <location filename="../app.py" line="6991"/>
         <source>Ocultar no jogo</source>
         <translation>Masquer en jeu</translation>
     </message>
@@ -947,7 +947,7 @@
     <message>
         <location filename="../app.py" line="2068"/>
         <location filename="../app.py" line="2151"/>
-        <location filename="../app.py" line="7480"/>
+        <location filename="../app.py" line="7497"/>
         <source>Arquivos XML</source>
         <translation>Fichiers XML</translation>
     </message>
@@ -1029,19 +1029,19 @@
     </message>
     <message>
         <location filename="../app.py" line="2724"/>
-        <location filename="../app.py" line="8211"/>
+        <location filename="../app.py" line="8228"/>
         <source>Interface</source>
         <translation>Interface</translation>
     </message>
     <message>
         <location filename="../app.py" line="2728"/>
-        <location filename="../app.py" line="8210"/>
+        <location filename="../app.py" line="8227"/>
         <source>Clássica</source>
         <translation>Classique</translation>
     </message>
     <message>
         <location filename="../app.py" line="2728"/>
-        <location filename="../app.py" line="8210"/>
+        <location filename="../app.py" line="8227"/>
         <source>Nova (beta)</source>
         <translation>Nouvelle (bêta)</translation>
     </message>
@@ -2013,38 +2013,38 @@ Sauvegarde exacte :
         <translation>Conversion en projet léger…</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8212"/>
+        <location filename="../app.py" line="8229"/>
         <source>Reiniciar agora para usar a interface {name}?</source>
         <translation>Redémarrer maintenant pour utiliser l’interface {name} ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8213"/>
+        <location filename="../app.py" line="8230"/>
         <source>Reiniciar agora</source>
         <translation>Redémarrer maintenant</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8214"/>
+        <location filename="../app.py" line="8231"/>
         <source>Depois</source>
         <translation>Plus tard</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8229"/>
+        <location filename="../app.py" line="8246"/>
         <source>A interface nova não abriu da última vez. Abrimos a clássica; você pode tentar a nova de novo em Configurações → Interface.</source>
         <translation>La nouvelle interface ne s’est pas ouverte la dernière fois. L’interface classique a été ouverte. Vous pouvez réessayer la nouvelle dans Paramètres → Interface.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8245"/>
+        <location filename="../app.py" line="8262"/>
         <source>Não foi possível reiniciar</source>
         <translation>Impossible de redémarrer</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8227"/>
-        <location filename="../app.py" line="8237"/>
+        <location filename="../app.py" line="8244"/>
+        <location filename="../app.py" line="8254"/>
         <source>Interface nova indisponível</source>
         <translation>Nouvelle interface indisponible</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8239"/>
+        <location filename="../app.py" line="8256"/>
         <source>A interface nova precisa do Microsoft Edge WebView2, que não foi encontrado neste Windows. O editor abriu na interface clássica. Instale o WebView2 Runtime (site da Microsoft) para usar a nova.</source>
         <translation>La nouvelle interface a besoin de Microsoft Edge WebView2, introuvable sur ce Windows. L&apos;éditeur s&apos;est ouvert dans l&apos;interface classique. Installez WebView2 Runtime (site de Microsoft) pour utiliser la nouvelle.</translation>
     </message>
@@ -2108,8 +2108,8 @@ Sauvegarde exacte :
     </message>
     <message>
         <location filename="../app.py" line="6295"/>
-        <source>Apagar também a cópia no jogo ({folders})</source>
-        <translation>Supprimer aussi la copie dans le jeu ({folders})</translation>
+        <source>Apagar também a UI que está no jogo ({folders}): ela some do launcher</source>
+        <translation>Supprimer aussi l&apos;UI présente dans le jeu ({folders}) : elle disparaît du launcher</translation>
     </message>
     <message>
         <location filename="../app.py" line="6301"/>
@@ -2380,7 +2380,7 @@ Le jeu peut planter ou afficher &quot;Child control can not found&quot;. Supprim
     </message>
     <message>
         <location filename="../app.py" line="5545"/>
-        <location filename="../app.py" line="7208"/>
+        <location filename="../app.py" line="7225"/>
         <source>Procurar pasta…</source>
         <translation>Parcourir…</translation>
     </message>
@@ -2465,108 +2465,108 @@ Le jeu peut planter ou afficher &quot;Child control can not found&quot;. Supprim
         <translation>Copie de l&apos;UI dans le projet (seul ce que vous modifiez part vers le jeu)…</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6846"/>
+        <location filename="../app.py" line="6863"/>
         <source>Não há cópia oficial de {file} para comparar. Guardar a UI oficial agora?</source>
         <translation>Aucune copie officielle de {file} pour comparer. Enregistrer l&apos;UI officielle maintenant ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6930"/>
+        <location filename="../app.py" line="6947"/>
         <source>Não foi possível alterar</source>
         <translation>Modification impossible</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6937"/>
+        <location filename="../app.py" line="6954"/>
         <source>Este controle é uma janela com outros controles dentro; isso ainda não é suportado.</source>
         <translation>Ce contrôle est une fenêtre contenant d&apos;autres contrôles ; ce n&apos;est pas encore pris en charge.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6938"/>
+        <location filename="../app.py" line="6955"/>
         <source>Esse WindowID já existe neste arquivo.</source>
         <translation>Ce WindowID existe déjà dans ce fichier.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6940"/>
+        <location filename="../app.py" line="6957"/>
         <source>Controles</source>
         <translation>Contrôles</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6940"/>
+        <location filename="../app.py" line="6957"/>
         <source>Não foi possível alterar este controle.</source>
         <translation>Impossible de modifier ce contrôle.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6955"/>
+        <location filename="../app.py" line="6972"/>
         <source>Cópia criada com o WindowID {id}. É decorativa: o jogo não usa esse ID, então botões e barras copiados não funcionam.</source>
         <translation>Copie créée avec le WindowID {id}. Elle est décorative : le jeu n&apos;utilise pas cet ID, les boutons et barres copiés ne fonctionnent donc pas.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6969"/>
+        <location filename="../app.py" line="6986"/>
         <source>O jogo pode procurar o controle {id}. Apagá-lo pode causar &quot;Child control can not found&quot;.</source>
         <translation>Le jeu peut chercher le contrôle {id}. Le supprimer peut provoquer &quot;Child control can not found&quot;.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6971"/>
+        <location filename="../app.py" line="6988"/>
         <source>Sem a UI oficial para conferir, não dá para saber se o jogo usa o controle {id}.</source>
         <translation>Sans l&apos;UI officielle pour vérifier, impossible de savoir si le jeu utilise le contrôle {id}.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6973"/>
+        <location filename="../app.py" line="6990"/>
         <source>Ocultar no jogo tira o controle da tela sem esse risco.</source>
         <translation>Masquer en jeu retire le contrôle de l&apos;écran sans ce risque.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6975"/>
+        <location filename="../app.py" line="6992"/>
         <source>Apagar mesmo assim</source>
         <translation>Supprimer quand même</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6991"/>
+        <location filename="../app.py" line="7008"/>
         <source>Controle {id} apagado. Ctrl+Z desfaz.</source>
         <translation>Contrôle {id} supprimé. Ctrl+Z l&apos;annule.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7050"/>
-        <location filename="../app.py" line="7054"/>
+        <location filename="../app.py" line="7067"/>
+        <location filename="../app.py" line="7071"/>
         <source>Nova imagem</source>
         <translation>Nouvelle image</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7050"/>
+        <location filename="../app.py" line="7067"/>
         <source>Não há arquivos .dds na pasta desta UI.</source>
         <translation>Aucun fichier .dds dans le dossier de cette UI.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7054"/>
+        <location filename="../app.py" line="7071"/>
         <source>Textura da imagem (depois você escolhe o recorte no atlas):</source>
         <translation>Texture de l&apos;image (vous choisirez ensuite la zone dans l&apos;atlas) :</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7070"/>
+        <location filename="../app.py" line="7087"/>
         <source>Imagem {id} criada. Marque o recorte no atlas.</source>
         <translation>Image {id} créée. Tracez la zone dans l&apos;atlas.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7153"/>
+        <location filename="../app.py" line="7170"/>
         <source>Importar arquivos para o projeto</source>
         <translation>Importer des fichiers dans le projet</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7154"/>
+        <location filename="../app.py" line="7171"/>
         <source>Arquivos da UI (*.xml *.dds *.tga *.ini);;Todos os arquivos (*)</source>
         <translation>Fichiers de l&apos;UI (*.xml *.dds *.tga *.ini);;Tous les fichiers (*)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7165"/>
+        <location filename="../app.py" line="7182"/>
         <source>… e mais {count}</source>
         <translation>… et {count} de plus</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7168"/>
+        <location filename="../app.py" line="7185"/>
         <source>Substituir arquivos?</source>
         <translation>Remplacer les fichiers ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7170"/>
+        <location filename="../app.py" line="7187"/>
         <source>Estes arquivos já existem no projeto e serão substituídos (a versão atual fica no histórico):
 
 {files}</source>
@@ -2575,49 +2575,49 @@ Le jeu peut planter ou afficher &quot;Child control can not found&quot;. Supprim
 {files}</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7186"/>
+        <location filename="../app.py" line="7203"/>
         <source>Não foi possível importar</source>
         <translation>Importation impossible</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7192"/>
+        <location filename="../app.py" line="7209"/>
         <source>{count} arquivo(s) importado(s), {replaced} substituído(s).</source>
         <translation>{count} fichier(s) importé(s), {replaced} remplacé(s).</translation>
     </message>
     <message>
         <location filename="../app.py" line="5733"/>
-        <location filename="../app.py" line="7215"/>
+        <location filename="../app.py" line="7232"/>
         <source>Abrir projeto</source>
         <translation>Ouvrir un projet</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7220"/>
+        <location filename="../app.py" line="7237"/>
         <source>Não é um projeto</source>
         <translation>Ce n&apos;est pas un projet</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7228"/>
+        <location filename="../app.py" line="7245"/>
         <source>Não foi possível abrir o projeto</source>
         <translation>Impossible d&apos;ouvrir le projet</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7571"/>
-        <location filename="../app.py" line="7583"/>
+        <location filename="../app.py" line="7588"/>
+        <location filename="../app.py" line="7600"/>
         <source>Editando em: {path}</source>
         <translation>Édition dans : {path}</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7574"/>
+        <location filename="../app.py" line="7591"/>
         <source>Publica em: {path}</source>
         <translation>Publie dans : {path}</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7580"/>
+        <location filename="../app.py" line="7597"/>
         <source>Sem projeto</source>
         <translation>Aucun projet</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7464"/>
+        <location filename="../app.py" line="7481"/>
         <source>Arquivos soltos: o jogo só vê estas mudanças se você copiar os arquivos para a pasta da UI escolhida no launcher. Com um projeto, Enviar para o jogo faz isso por você.</source>
         <translation>Fichiers isolés : le jeu ne voit ces modifications que si vous copiez les fichiers dans le dossier de l&apos;UI choisie dans le launcher. Avec un projet, Envoyer au jeu le fait pour vous.</translation>
     </message>
@@ -2637,102 +2637,102 @@ Le jeu peut planter ou afficher &quot;Child control can not found&quot;. Supprim
         <translation>Revenir à 100 % (Ctrl+0)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7468"/>
+        <location filename="../app.py" line="7485"/>
         <source>Crie um projeto para editar fora da pasta do jogo e testar com F5.</source>
         <translation>Créez un projet pour éditer hors du dossier du jeu et tester avec F5.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7486"/>
+        <location filename="../app.py" line="7503"/>
         <source>CAMADAS · {count}</source>
         <translation>CALQUES · {count}</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7487"/>
+        <location filename="../app.py" line="7504"/>
         <source>ALTERADOS · {count}</source>
         <translation>MODIFIÉS · {count}</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7488"/>
+        <location filename="../app.py" line="7505"/>
         <source>TODOS · {count}</source>
         <translation>TOUS · {count}</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7508"/>
+        <location filename="../app.py" line="7525"/>
         <source>alterado</source>
         <translation>modifié</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7514"/>
+        <location filename="../app.py" line="7531"/>
         <source>A atualização do jogo trouxe {count} controle(s) que este arquivo não tem</source>
         <translation>La mise à jour du jeu a ajouté {count} contrôle(s) que ce fichier n&apos;a pas</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7520"/>
+        <location filename="../app.py" line="7537"/>
         <source>A UI oficial tem {count} controle(s) que este arquivo não tem (podem ter sido removidos de propósito)</source>
         <translation>L&apos;UI officielle a {count} contrôle(s) que ce fichier n&apos;a pas (ils ont peut-être été retirés volontairement)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7528"/>
+        <location filename="../app.py" line="7545"/>
         <source>Marque para ver esta janela junto, onde o jogo a desenha (Preview do jogo)</source>
         <translation>Cochez pour afficher aussi cette fenêtre, là où le jeu la dessine (Aperçu en jeu)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7537"/>
+        <location filename="../app.py" line="7554"/>
         <source>Filtrar texturas…</source>
         <translation>Filtrer les textures…</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7721"/>
+        <location filename="../app.py" line="7738"/>
         <source>hoje</source>
         <translation>aujourd&apos;hui</translation>
     </message>
     <message>
         <location filename="../app.py" line="5676"/>
-        <location filename="../app.py" line="7723"/>
+        <location filename="../app.py" line="7740"/>
         <source>ontem</source>
         <translation>hier</translation>
     </message>
     <message>
         <location filename="../app.py" line="6000"/>
-        <location filename="../app.py" line="7747"/>
+        <location filename="../app.py" line="7764"/>
         <source>Renomear…</source>
         <translation>Renommer…</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7749"/>
+        <location filename="../app.py" line="7766"/>
         <source>Apagar…</source>
         <translation>Supprimer…</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7752"/>
+        <location filename="../app.py" line="7769"/>
         <source>Restaurar versão anterior</source>
         <translation>Restaurer une version précédente</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7757"/>
+        <location filename="../app.py" line="7774"/>
         <source>Desfazer todas as alterações</source>
         <translation>Annuler toutes les modifications</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7759"/>
+        <location filename="../app.py" line="7776"/>
         <source>Volta o arquivo para como era quando o projeto foi criado.</source>
         <translation>Remet le fichier tel qu&apos;il était à la création du projet.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7764"/>
+        <location filename="../app.py" line="7781"/>
         <source>Abrir pasta do histórico</source>
         <translation>Ouvrir le dossier de l&apos;historique</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7797"/>
-        <location filename="../app.py" line="7802"/>
-        <location filename="../app.py" line="7824"/>
+        <location filename="../app.py" line="7814"/>
+        <location filename="../app.py" line="7819"/>
+        <location filename="../app.py" line="7841"/>
         <source>Renomear</source>
         <translation>Renommer</translation>
     </message>
     <message>
         <location filename="../app.py" line="6240"/>
-        <location filename="../app.py" line="7797"/>
+        <location filename="../app.py" line="7814"/>
         <source>Novo nome:</source>
         <translation>Nouveau nom :</translation>
     </message>
@@ -2747,174 +2747,174 @@ Le jeu peut planter ou afficher &quot;Child control can not found&quot;. Supprim
         <translation>{count} fichier(s) enregistrés dans le projet ne sont pas encore dans le jeu. F5 les envoie.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7010"/>
+        <location filename="../app.py" line="7027"/>
         <source>Não foi possível achar a fonte deste controle no XML.</source>
         <translation>Impossible de trouver la police de ce contrôle dans le XML.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7270"/>
+        <location filename="../app.py" line="7287"/>
         <source>Arraste para mudar a seção de lugar. Botão direito: mais opções.</source>
         <translation>Faites glisser pour déplacer la section. Clic droit : plus d&apos;options.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7370"/>
+        <location filename="../app.py" line="7387"/>
         <source>Mover para cima</source>
         <translation>Monter</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7372"/>
+        <location filename="../app.py" line="7389"/>
         <source>Mover para baixo</source>
         <translation>Descendre</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7375"/>
+        <location filename="../app.py" line="7392"/>
         <source>Restaurar ordem padrão</source>
         <translation>Rétablir l&apos;ordre par défaut</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7741"/>
+        <location filename="../app.py" line="7758"/>
         <source>Abrir no {program}</source>
         <translation>Ouvrir dans {program}</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7743"/>
+        <location filename="../app.py" line="7760"/>
         <source>Edite como texto e salve; depois Atualizar (Ctrl+R) traz a mudança para cá.</source>
         <translation>Modifiez en texte et enregistrez ; ensuite Actualiser (Ctrl+R) ramène le changement ici.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7777"/>
-        <location filename="../app.py" line="7780"/>
+        <location filename="../app.py" line="7794"/>
+        <location filename="../app.py" line="7797"/>
         <source>Abrir como texto</source>
         <translation>Ouvrir en texte</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7780"/>
+        <location filename="../app.py" line="7797"/>
         <source>Não foi possível abrir o {program}.</source>
         <translation>Impossible d&apos;ouvrir {program}.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7783"/>
+        <location filename="../app.py" line="7800"/>
         <source>Aberto no {program}. Depois de salvar lá, aperte Ctrl+R aqui para ver a mudança.</source>
         <translation>Ouvert dans {program}. Après l&apos;avoir enregistré là-bas, appuyez sur Ctrl+R ici pour voir le changement.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7802"/>
+        <location filename="../app.py" line="7819"/>
         <source>O nome não pode ter \ / : * ? &quot; &lt; &gt; |.</source>
         <translation>Le nom ne peut pas contenir \ / : * ? &quot; &lt; &gt; |.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7809"/>
+        <location filename="../app.py" line="7826"/>
         <source>Substituir arquivo?</source>
         <translation>Remplacer le fichier ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7810"/>
+        <location filename="../app.py" line="7827"/>
         <source>Já existe {name} no projeto. Substituir? A versão atual vai para o histórico.</source>
         <translation>{name} existe déjà dans le projet. Le remplacer ? La version actuelle va dans l&apos;historique.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7829"/>
+        <location filename="../app.py" line="7846"/>
         <source>Atualizar XMLs?</source>
         <translation>Mettre à jour les XML ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7830"/>
+        <location filename="../app.py" line="7847"/>
         <source>{count} XML(s) do projeto usam {old}. Trocar para {new} neles também?</source>
         <translation>{count} XML du projet utilisent {old}. Les passer aussi à {new} ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7840"/>
+        <location filename="../app.py" line="7857"/>
         <source>{old} agora se chama {new}.</source>
         <translation>{old} s&apos;appelle maintenant {new}.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7850"/>
+        <location filename="../app.py" line="7867"/>
         <source>Uma cópia fica no histórico do projeto.</source>
         <translation>Une copie reste dans l&apos;historique du projet.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7854"/>
+        <location filename="../app.py" line="7871"/>
         <source>Este arquivo existe na UI oficial: sem ele, o jogo pode usar o da UI padrão ou acusar erro. Uma cópia fica no histórico do projeto.</source>
         <translation>Ce fichier existe dans l&apos;UI officielle : sans lui, le jeu peut utiliser celui de l&apos;UI par défaut ou signaler une erreur. Une copie reste dans l&apos;historique du projet.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7859"/>
+        <location filename="../app.py" line="7876"/>
         <source>{count} XML(s) do projeto ainda usam esta textura e ficariam sem imagem. Uma cópia fica no histórico do projeto.</source>
         <translation>{count} XML du projet utilisent encore cette texture et perdraient leur image. Une copie reste dans l&apos;historique du projet.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7862"/>
+        <location filename="../app.py" line="7879"/>
         <source>Apagar {name}?</source>
         <translation>Supprimer {name} ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7876"/>
+        <location filename="../app.py" line="7893"/>
         <source>{name} apagado. A cópia está no histórico do projeto.</source>
         <translation>{name} supprimé. La copie est dans l&apos;historique du projet.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7884"/>
+        <location filename="../app.py" line="7901"/>
         <source>{name} tem alterações não salvas que serão perdidas ao restaurar. Continuar?</source>
         <translation>{name} contient des modifications non enregistrées qui seront perdues. Continuer ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7893"/>
-        <location filename="../app.py" line="7922"/>
+        <location filename="../app.py" line="7910"/>
+        <location filename="../app.py" line="7939"/>
         <source>Falha ao restaurar</source>
         <translation>Échec de la restauration</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7890"/>
+        <location filename="../app.py" line="7907"/>
         <source>{name} (atual)</source>
         <translation>{name} (actuel)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7890"/>
+        <location filename="../app.py" line="7907"/>
         <source>versão restaurada</source>
         <translation>version restaurée</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7896"/>
+        <location filename="../app.py" line="7913"/>
         <source>Essa versão é igual ao arquivo atual.</source>
         <translation>Cette version est identique au fichier actuel.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7899"/>
+        <location filename="../app.py" line="7916"/>
         <source>Restaurar {name}</source>
         <translation>Restaurer {name}</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7901"/>
+        <location filename="../app.py" line="7918"/>
         <source>Estas linhas vão mudar. O estado atual fica guardado no histórico, então dá para voltar.</source>
         <translation>Ces lignes vont changer. L&apos;état actuel reste dans l&apos;historique, vous pourrez revenir en arrière.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7909"/>
+        <location filename="../app.py" line="7926"/>
         <source>Restaurar</source>
         <translation>Restaurer</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7928"/>
+        <location filename="../app.py" line="7945"/>
         <source>{name} restaurado.</source>
         <translation>{name} restauré.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7935"/>
+        <location filename="../app.py" line="7952"/>
         <source>Salvar antes?</source>
         <translation>Enregistrer d&apos;abord ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7936"/>
+        <location filename="../app.py" line="7953"/>
         <source>{name} tem alterações não salvas. Salvar antes de continuar?</source>
         <translation>{name} contient des modifications non enregistrées. Enregistrer avant de continuer ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7957"/>
+        <location filename="../app.py" line="7974"/>
         <source>Controles novos do jogo</source>
         <translation>Nouveaux contrôles du jeu</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7972"/>
+        <location filename="../app.py" line="7989"/>
         <source>Isto vai:
 
 • atualizar {custom}
@@ -2931,12 +2931,12 @@ Outras UIs em UICustom não são alteradas. Continuar?</source>
 Les autres UI de UICustom ne sont pas modifiées. Continuer ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7994"/>
+        <location filename="../app.py" line="8011"/>
         <source>Falha ao publicar</source>
         <translation>Échec de la publication</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7995"/>
+        <location filename="../app.py" line="8012"/>
         <source>Não foi possível copiar os arquivos. Feche o jogo se ele estiver aberto e tente de novo.
 
 {error}</source>
@@ -2945,27 +2945,27 @@ Les autres UI de UICustom ne sont pas modifiées. Continuer ?</translation>
 {error}</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8003"/>
+        <location filename="../app.py" line="8020"/>
         <source>{count} arquivo(s) da pasta do jogo estavam diferentes do que o editor enviou (editados fora?) e foram substituídos pelo envio; a versão de antes ficou guardada.</source>
         <translation>{count} fichier(s) du dossier du jeu étaient différents de ce que l&apos;éditeur avait envoyé (modifiés en dehors ?) et ont été remplacés par l&apos;envoi ; la version précédente est gardée.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8016"/>
+        <location filename="../app.py" line="8033"/>
         <source>Textos: {count} arquivo(s) de data/Translate atualizados.</source>
         <translation>Textes : {count} fichier(s) de data/Translate mis à jour.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8019"/>
+        <location filename="../app.py" line="8036"/>
         <source>Os textos não foram enviados: função desativada temporariamente por um problema conhecido.</source>
         <translation>Les textes n&apos;ont pas été envoyés : fonction temporairement désactivée à cause d&apos;un problème connu.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8024"/>
+        <location filename="../app.py" line="8041"/>
         <source>Textos não aplicados</source>
         <translation>Textes non appliqués</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8025"/>
+        <location filename="../app.py" line="8042"/>
         <source>Estes textos editados não existem mais no jogo (a atualização pode ter mudado os arquivos):
 
 {items}</source>
@@ -2974,12 +2974,12 @@ Les autres UI de UICustom ne sont pas modifiées. Continuer ?</translation>
 {items}</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8032"/>
+        <location filename="../app.py" line="8049"/>
         <source>Selecione a UI no launcher</source>
         <translation>Sélectionnez l&apos;UI dans le lanceur</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8034"/>
+        <location filename="../app.py" line="8051"/>
         <source>Os arquivos foram publicados, mas o launcher está aberto com outra UI selecionada.
 
 Antes de clicar em Jogar, escolha &quot;{name}&quot; na lista de UIs do launcher (ou feche e abra o launcher). Senão ele reaplica a UI anterior por cima do seu teste.</source>
@@ -2988,84 +2988,84 @@ Antes de clicar em Jogar, escolha &quot;{name}&quot; na lista de UIs do launcher
 Avant de cliquer sur Jouer, choisissez « {name} » dans la liste des UI du lanceur (ou fermez-le et rouvrez-le). Sinon il réappliquera l&apos;UI précédente par-dessus votre test.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8044"/>
+        <location filename="../app.py" line="8061"/>
         <source>Pasta própria do projeto ({name})</source>
         <translation>Dossier propre au projet ({name})</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8051"/>
+        <location filename="../app.py" line="8068"/>
         <source>Pasta de publicação</source>
         <translation>Dossier de publication</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8053"/>
+        <location filename="../app.py" line="8070"/>
         <source>O F5 copia os arquivos do projeto para esta pasta de UICustom.
 Numa pasta que já existe, ele só adiciona e atualiza arquivos; nada é apagado.</source>
         <translation>F5 copie les fichiers du projet dans ce dossier de UICustom.
 Dans un dossier existant, il ne fait qu&apos;ajouter et mettre à jour des fichiers ; rien n&apos;est supprimé.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8074"/>
-        <location filename="../app.py" line="8086"/>
+        <location filename="../app.py" line="8091"/>
+        <location filename="../app.py" line="8103"/>
         <source>Exportar UI</source>
         <translation>Exporter l&apos;UI</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8074"/>
+        <location filename="../app.py" line="8091"/>
         <source>UI do launcher (*.zip)</source>
         <translation>UI du lanceur (*.zip)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8081"/>
+        <location filename="../app.py" line="8098"/>
         <source>Compactando a UI…</source>
         <translation>Compression de l&apos;UI…</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8087"/>
+        <location filename="../app.py" line="8104"/>
         <source>Todos os arquivos do projeto são iguais aos da UI oficial: não há nada para exportar ainda.</source>
         <translation>Tous les fichiers du projet sont identiques à l&apos;UI officielle : il n&apos;y a encore rien à exporter.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8091"/>
-        <location filename="../app.py" line="8125"/>
+        <location filename="../app.py" line="8108"/>
+        <location filename="../app.py" line="8142"/>
         <source>Falha ao exportar</source>
         <translation>Échec de l&apos;export</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8094"/>
+        <location filename="../app.py" line="8111"/>
         <source>Exportado para {path}. No launcher: Adicionar UI Customizada.</source>
         <translation>Exporté vers {path}. Dans le lanceur : Ajouter une UI Perso.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8110"/>
-        <location filename="../app.py" line="8115"/>
-        <location filename="../app.py" line="8130"/>
-        <location filename="../app.py" line="8144"/>
+        <location filename="../app.py" line="8127"/>
+        <location filename="../app.py" line="8132"/>
+        <location filename="../app.py" line="8147"/>
+        <location filename="../app.py" line="8161"/>
         <source>Exportar textos</source>
         <translation>Exporter les textes</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8110"/>
+        <location filename="../app.py" line="8127"/>
         <source>Este projeto ainda não tem textos editados para exportar.</source>
         <translation>Ce projet n&apos;a encore aucun texte modifié à exporter.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8115"/>
+        <location filename="../app.py" line="8132"/>
         <source>Arquivos .zip (*.zip)</source>
         <translation>Fichiers .zip (*.zip)</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8121"/>
+        <location filename="../app.py" line="8138"/>
         <source>Compactando os textos…</source>
         <translation>Compression des textes…</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8131"/>
+        <location filename="../app.py" line="8148"/>
         <source>Nenhum arquivo editado foi encontrado em data/Translate do jogo.</source>
         <translation>Aucun fichier modifié n&apos;a été trouvé dans data/Translate du jeu.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8135"/>
+        <location filename="../app.py" line="8152"/>
         <source>Exportado para {path}.
 
 Arquivos: {files}
@@ -3078,123 +3078,123 @@ Fichiers : {files}
 Sur l&apos;autre PC, extrayez le .zip dans le dossier du jeu (celui qui contient le dossier data) et remplacez les fichiers. Utilisez-le avec la même version du jeu : le launcher remplace ces fichiers lors d&apos;une mise à jour ou d&apos;un changement de langue.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8141"/>
+        <location filename="../app.py" line="8158"/>
         <source>Não foram incluídos (não existem mais no jogo):
 {items}</source>
         <translation>Non inclus (n&apos;existent plus dans le jeu) :
 {items}</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8149"/>
+        <location filename="../app.py" line="8166"/>
         <source>Confirmar alterações no XML</source>
         <translation>Confirmer les modifications du XML</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8152"/>
+        <location filename="../app.py" line="8169"/>
         <source>Confira as linhas que serão alteradas. O backup exato será criado antes da gravação.</source>
         <translation>Vérifiez les lignes qui seront modifiées. Une sauvegarde exacte sera créée avant l’enregistrement.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6976"/>
-        <location filename="../app.py" line="7910"/>
-        <location filename="../app.py" line="8164"/>
+        <location filename="../app.py" line="6993"/>
+        <location filename="../app.py" line="7927"/>
+        <location filename="../app.py" line="8181"/>
         <source>Cancelar</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6807"/>
+        <location filename="../app.py" line="6824"/>
         <source>A atualização do jogo trouxe {count} controle(s) que este arquivo não tem ({ids}).</source>
         <translation>La mise à jour du jeu a ajouté {count} contrôle(s) que ce fichier n&apos;a pas ({ids}).</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6845"/>
+        <location filename="../app.py" line="6862"/>
         <source>UI oficial indisponível</source>
         <translation>UI officielle indisponible</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6861"/>
+        <location filename="../app.py" line="6878"/>
         <source>Controles da UI oficial</source>
         <translation>Contrôles de l&apos;UI officielle</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6862"/>
+        <location filename="../app.py" line="6879"/>
         <source>{file} já tem todos os controles da UI oficial.</source>
         <translation>{file} a déjà tous les contrôles de l&apos;UI officielle.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6882"/>
+        <location filename="../app.py" line="6899"/>
         <source>Não foi possível adicionar</source>
         <translation>Ajout impossible</translation>
     </message>
     <message>
-        <location filename="../app.py" line="6886"/>
+        <location filename="../app.py" line="6903"/>
         <source>{count} controle(s) do oficial adicionado(s). Ajuste a posição se precisar; salve para gravar.</source>
         <translation>{count} contrôle(s) officiel(s) ajouté(s). Ajustez la position si besoin ; enregistrez pour les écrire.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7085"/>
-        <location filename="../app.py" line="7095"/>
-        <location filename="../app.py" line="7103"/>
-        <location filename="../app.py" line="7113"/>
-        <location filename="../app.py" line="7123"/>
-        <location filename="../app.py" line="7128"/>
+        <location filename="../app.py" line="7102"/>
+        <location filename="../app.py" line="7112"/>
+        <location filename="../app.py" line="7120"/>
+        <location filename="../app.py" line="7130"/>
         <location filename="../app.py" line="7140"/>
+        <location filename="../app.py" line="7145"/>
+        <location filename="../app.py" line="7157"/>
         <source>Resolver erro do jogo</source>
         <translation>Résoudre une erreur du jeu</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7086"/>
+        <location filename="../app.py" line="7103"/>
         <source>Cole a mensagem de erro do jogo (por exemplo, a que tem &quot;Child control can not found&quot;):</source>
         <translation>Collez le message d&apos;erreur du jeu (par exemple celui avec &quot;Child control can not found&quot;) :</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7096"/>
+        <location filename="../app.py" line="7113"/>
         <source>Não encontrei um arquivo .cpp e um ID=… nessa mensagem.</source>
         <translation>Impossible de trouver un fichier .cpp et un ID=… dans ce message.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7105"/>
+        <location filename="../app.py" line="7122"/>
         <source>Não sei qual XML o {cpp} usa com o ID {id}, ou não há cópia da UI oficial para conferir. Escolha &quot;UI Padrão&quot; no launcher, clique em Jogar uma vez e tente de novo.</source>
         <translation>Impossible de savoir quel XML {cpp} utilise avec l&apos;ID {id}, ou aucune copie de l&apos;UI officielle pour vérifier. Choisissez &quot;UI Padrão&quot; dans le launcher, cliquez une fois sur Jouer et réessayez.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7113"/>
+        <location filename="../app.py" line="7130"/>
         <source>Qual destes arquivos?</source>
         <translation>Lequel de ces fichiers ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7123"/>
+        <location filename="../app.py" line="7140"/>
         <source>O controle {id} fica em {file}. Abra a UI e tente de novo.</source>
         <translation>Le contrôle {id} se trouve dans {file}. Ouvrez l&apos;UI et réessayez.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7128"/>
+        <location filename="../app.py" line="7145"/>
         <source>Esta UI não tem o arquivo {file}.</source>
         <translation>Cette UI n&apos;a pas le fichier {file}.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7142"/>
+        <location filename="../app.py" line="7159"/>
         <source>{file} já tem o controle {id}. O erro deve vir de outra coisa no arquivo, como texto solto entre as tags; o editor avisa ao abrir quando encontra algo assim.</source>
         <translation>{file} a déjà le contrôle {id}. L&apos;erreur vient sans doute d&apos;autre chose dans le fichier, comme du texte isolé entre les balises ; l&apos;éditeur prévient à l&apos;ouverture s&apos;il en trouve.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7220"/>
+        <location filename="../app.py" line="7237"/>
         <source>A pasta escolhida não é um projeto do editor.</source>
         <translation>Le dossier choisi n&apos;est pas un projet de l&apos;éditeur.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7452"/>
+        <location filename="../app.py" line="7469"/>
         <source>O projeto {projects} também envia para UICustom/{folder}: um sobrescreve o outro no jogo. Troque em Projeto → Pasta de publicação…</source>
         <translation>Le projet {projects} envoie aussi vers UICustom/{folder} : l&apos;un écrase l&apos;autre dans le jeu. Changez-le dans Projet → Dossier de publication…</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7883"/>
-        <location filename="../app.py" line="8191"/>
+        <location filename="../app.py" line="7900"/>
+        <location filename="../app.py" line="8208"/>
         <source>Descartar alterações?</source>
         <translation>Abandonner les modifications ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7959"/>
+        <location filename="../app.py" line="7976"/>
         <source>Estes arquivos não têm controles que a atualização do jogo trouxe, e o jogo pode mostrar &quot;Child control can not found&quot;:
 
 {files}
@@ -3207,27 +3207,27 @@ Enviar mesmo assim?</source>
 Envoyer quand même ?</translation>
     </message>
     <message>
-        <location filename="../app.py" line="7985"/>
+        <location filename="../app.py" line="8002"/>
         <source>Conferindo o que mudou e enviando para o jogo…</source>
         <translation>Vérification des changements et envoi au jeu…</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8009"/>
+        <location filename="../app.py" line="8026"/>
         <source>Publicado: {count} arquivo(s) enviados para a pasta UI. Abra o jogo pelo launcher ou direto.</source>
         <translation>Publié : {count} fichier(s) envoyés dans le dossier UI. Ouvrez le jeu par le launcher ou directement.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8013"/>
+        <location filename="../app.py" line="8030"/>
         <source>Nada mudou: a pasta UI do jogo já está igual ao projeto.</source>
         <translation>Rien n&apos;a changé : le dossier UI du jeu correspond déjà au projet.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8096"/>
+        <location filename="../app.py" line="8113"/>
         <source>{count} arquivo(s); {skipped} igual(is) ao oficial ficaram de fora.</source>
         <translation>{count} fichier(s) ; {skipped} identiques à l&apos;officiel ont été laissés de côté.</translation>
     </message>
     <message>
-        <location filename="../app.py" line="8192"/>
+        <location filename="../app.py" line="8209"/>
         <source>Existem alterações não salvas. Deseja descartá-las?</source>
         <translation>Des modifications ne sont pas enregistrées. Voulez-vous les abandonner ?</translation>
     </message>

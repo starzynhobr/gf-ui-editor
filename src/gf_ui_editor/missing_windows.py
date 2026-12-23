@@ -31,13 +31,13 @@ _BROKEN_IN_BASE = {"autoelflotterygosetting.xml", "commondlgj.xml", "contractwnd
 def layout(checker: "_Checker", relative: str) -> str | None:
     """Planta da janela. A arte vem da UI Violet, e em alguns arquivos a UI Black recorta de outro lugar:
     vale a da Violet sempre que ela tem os mesmos controles."""
-    from . import family_base, project as project_module
+    from . import family_base
     from .ui_health import _controls
 
     text = game_updates.reference_text(checker.family.folder, relative)
-    path = project_module.PROJECTS_ROOT / family_base.THEME_BASE / relative
-    if text and path.is_file():
-        violet = path.read_bytes().decode(UIDocument.encoding, "replace")
+    base = family_base.theme_base()
+    if text and base is not None and (base / relative).is_file():
+        violet = (base / relative).read_bytes().decode(UIDocument.encoding, "replace")
         if {control.window_id for control in _controls(violet)} == {control.window_id for control in _controls(text)}:
             return violet
     return text
@@ -154,6 +154,8 @@ def import_windows(checker: "_Checker", files: list[str], step: Callable[[], Non
 
     def write_texture(name: str, pixels: np.ndarray) -> None:
         if name not in changed:
+            pixels = pixels.copy()
+            pixels[_guides(pixels)] = 0  # a textura de origem pode trazer linhas-guia
             write(name, lambda path: theme_engine.write_dds_bgra(
                 path, theme_engine.make_bgra32_dds_header(pixels.shape[1], pixels.shape[0]), pixels, compress_large=False
             ))

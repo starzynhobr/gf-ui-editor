@@ -7,7 +7,7 @@ from pathlib import Path
 from threading import Lock, Thread
 import time
 
-from .. import game_updates, project as project_module, theme_engine, theme_family
+from .. import game_updates, project as project_module, reference_download, theme_engine, theme_family
 
 
 def _base_summary(info: dict) -> dict:
@@ -53,7 +53,7 @@ class ThemeStudioApi:
         current = recipe.get("base_type") == "neutral_preserve"
         if recipe.get("base_type") == "official_ornate" or not (current or recipe.get("fill")):
             return None
-        if not theme_engine._dir_has_xmls(theme_engine.modern_base_dir()):
+        if not (theme_engine.modern_base_ready() and theme_engine._dir_has_xmls(theme_engine.modern_base_dir())):
             return None
         styler = theme_family.FamilyStyler(recipe, lambda name: theme_family._read(files.get(name)), xml_dir)
         key = str(xml_dir), tuple(sorted((name, path.stat().st_mtime_ns) for name, path in files.items()))
@@ -81,10 +81,28 @@ class ThemeStudioApi:
         current = theme_engine.resolve_base_sources_for_env(game_dir, "current", project=project)
         return modern, official, current
 
+    def _fetch_theme_bases(self) -> None:
+        """Baixa em segundo plano a base que falta; a tela confere sozinha até ela chegar."""
+        now = time.monotonic()
+        if now - getattr(self, "_theme_fetch_at", -60.0) < 60.0:
+            return
+        self._theme_fetch_at = now
+        game_dir = self._theme_game_dir()
+
+        def work() -> None:
+            try:
+                reference_download.ensure(game_dir)
+            except reference_download.DownloadError:
+                pass  # sem internet: vale a cópia pelo launcher
+
+        Thread(target=work, name="gf-ui-theme-bases", daemon=True).start()
+
     def theme_studio_state(self, base: str = "modern") -> dict:
         project = self._project
         modern, official, current = self._theme_bases(project)
         key = self._theme_base_key(base)
+        if not (modern["ready"] and official["ready"]):
+            self._fetch_theme_bases()
         active = official if key == "official" else (current if key == "current" else modern)
         atlases = theme_engine.list_preview_atlases(active["files"]) if active["ready"] else []
 

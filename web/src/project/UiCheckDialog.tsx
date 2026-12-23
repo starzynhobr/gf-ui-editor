@@ -14,6 +14,8 @@ export function kindText(kind: UiIssueKind): [string, string] {
       return [t('Janela com a planta antiga'), t('Os controles novos ficaram por cima dos botões dela. Corrigir usa a janela da UI Violet ou UI Black com a arte desta UI; mudanças de posição feitas nela se perdem.')]
     case 'old_background':
       return [t('Fundo com o desenho antigo'), t('Os controles estão no lugar, mas a arte da janela é anterior a eles. Corrigir pinta o fundo novo nas cores da UI, num .dds separado; sem caixa de seleção, precisa ser desenhado à mão.')]
+    case 'no_room':
+      return [t('Controle no lugar de um novo'), t('A UI Violet ou UI Black mudou este controle de lugar para caber um que foi importado, e aqui os dois se sobrepõem. Corrigir muda só a posição e o tamanho; sem caixa de seleção, a janela é diferente e precisa ser ajustada à mão.')]
     case 'wrong_type':
       return [t('Controle de tipo errado'), t('O jogo espera outro tipo de controle e pode não mostrar o conteúdo.')]
     case 'missing_texture':

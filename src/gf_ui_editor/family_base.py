@@ -92,6 +92,17 @@ def capture(game_dir: Path) -> str:
     return name
 
 
+def theme_base() -> Path | None:
+    """Cópia da UI Violet do estúdio de temas; None se não existe ou se outra UI foi gravada por cima."""
+    from . import theme_engine
+
+    folder = project_module.PROJECTS_ROOT / THEME_BASE
+    if not folder.is_dir():
+        return None
+    overwritten = (folder / "uiobj02.dds").is_file() and not theme_engine.is_violet_art(folder)
+    return None if overwritten else folder
+
+
 def base_folder() -> Path | None:
     """A cópia mais recente entre Black e Violet; na falta delas, a do estúdio de temas."""
     root = project_module.PROJECTS_ROOT
@@ -103,8 +114,8 @@ def base_folder() -> Path | None:
             continue
     if found:
         return max(found)[1]
-    theme = root / THEME_BASE
-    return theme if theme.is_dir() and any(theme.glob("*.xml")) else None
+    theme = theme_base()
+    return theme if theme is not None and any(theme.glob("*.xml")) else None
 
 
 def family_folder(project: "project_module.Project | None") -> Path | None:
