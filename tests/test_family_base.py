@@ -479,3 +479,14 @@ def test_overwritten_theme_base_is_not_used_as_reference(game: Path, tmp_path: P
     assert family_base.theme_base() == base and family_base.base_folder() == base
     _dds(base / "uiobj02.dds", np.full((60, 80, 4), (160, 60, 90, 255), np.uint8))  # outra UI por cima
     assert family_base.theme_base() is None and family_base.base_folder() is None
+
+
+def test_vip_slot_without_visible_gets_the_mouse_back() -> None:
+    text = (
+        '<R><BaseWndProperty WindowID="8300" WindowHeight="16" WindowWidth="16">\n<SlotNode /></BaseWndProperty>'
+        '<BaseWndProperty Visible="0" WindowID="8301" WindowHeight="16"><SlotNode /></BaseWndProperty></R>'
+    )
+    fixed = ui_health._accept_mouse(text, ["8300", "8301"])
+    assert '<BaseWndProperty WindowID="8300" WindowHeight="16" WindowWidth="16" Visible="1">' in fixed
+    assert fixed.count("Visible=") == 2  # quem escondeu de propósito continua escondido
+    assert ui_health._accept_mouse(fixed, ["8300", "8301"]) == fixed

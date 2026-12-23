@@ -23,8 +23,11 @@ from .xml_document import ANY_TAG_RE, DocumentError, UIDocument
 GUIDE = (0, 255, 33)  # cor das linhas-guia das texturas da família da UI Violet
 _GUIDE_ICON = 20
 SHIFT = 3  # maior desalinhamento procurado, em pixels
-FIXABLE = ("guide_lines", "wrong_type", "shifted")
-ORDER = ("broken_xml", "old_layout", "old_background", "no_room", "wrong_type", "missing_texture", "outside_texture", "outside_window", "shifted", "guide_lines", "missing_window")
+FIXABLE = ("guide_lines", "wrong_type", "shifted", "no_mouse")
+# O jogo só entrega o mouse a um slot com Visible="1" escrito no XML (FUN_00a15090). Nem a UI Violet
+# o traz no ícone do VIP, que por isso aparece sem os detalhes.
+_NEEDS_MOUSE = {"basicchar.xml": ("8300", "8301")}
+ORDER = ("broken_xml", "old_layout", "old_background", "no_room", "wrong_type", "no_mouse", "missing_texture", "outside_texture", "outside_window", "shifted", "guide_lines", "missing_window")
 
 _STATE_RE = re.compile(r"<(\w+?)UV\b([^>]*)>")
 _STYLE_RE = re.compile(r'\bCtrlType\s*=\s*"([^"]*)"')
@@ -623,6 +626,13 @@ class _Checker:
                 issues.append(Issue("no_room", relative, ids, movable=movable))
         if wrong:
             issues.append(Issue("wrong_type", relative, wrong))
+        silent = [
+            control.window_id for control in controls
+            if control.window_id in _NEEDS_MOUSE.get(Path(relative).name.lower(), ()) and control.style == _SLOT
+            and _window_tag(text, control.window_id, r"(?![^>]*\bVisible\s*=)") is not None
+        ]
+        if silent:
+            issues.append(Issue("no_mouse", relative, silent))
         if outside_window:
             issues.extend(self._split(Issue("outside_window", relative, outside_window)))
         for (texture, inherited), ids in outside_texture.items():
@@ -756,6 +766,18 @@ def _move_patches(text: str, ground_id: str, texture: str) -> str:
     return text
 
 
+def _window_tag(text: str, window_id: str, condition: str = "") -> re.Match | None:
+    return re.search(rf'<BaseWndProperty\b{condition}[^>]*?\bWindowID\s*=\s*"{window_id}"[^>]*?(?=\s*/?>)', text)
+
+
+def _accept_mouse(text: str, ids: list[str]) -> str:
+    for window_id in ids:
+        tag = _window_tag(text, window_id, r"(?![^>]*\bVisible\s*=)")
+        if tag is not None:
+            text = f'{text[:tag.end()]} Visible="1"{text[tag.end():]}'
+    return text
+
+
 def _fix_shift(text: str, window_id: str, dx: int, dy: int) -> str:
     control = next(item for item in _controls(text) if item.window_id == window_id)
     block = text[control.start:control.end]
@@ -824,6 +846,8 @@ def fix(
             reference = game_updates.reference_text(checker.family.folder, issue.file)
             if reference and issue.movable:
                 edit(issue.file, lambda text, reference=reference, ids=issue.ids: _move_controls(text, reference, ids))
+        elif issue.kind == "no_mouse":
+            edit(issue.file, lambda text, ids=issue.ids: _accept_mouse(text, ids))
         elif issue.kind == "wrong_type":
             reference = game_updates.reference_text(checker.family.folder, issue.file) or game_updates.official_text_for(
                 checker.game_dir, issue.file

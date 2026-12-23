@@ -16,11 +16,15 @@ Eventos (Python -> front):
 
 from __future__ import annotations
 
+import base64
+import io
 from pathlib import Path
 import threading
 from typing import Any
 
-from .. import cleanup, family_base, game_sync, game_texts, game_updates, home, pending, reference_download, remote_manifest, text_data, ui_health, versions
+from PIL import Image
+
+from .. import cleanup, family_base, game_extras, game_sync, game_texts, game_updates, home, pending, reference_download, remote_manifest, text_data, ui_health, versions
 from ..project import Project, ProjectNameTaken, selected_ui
 
 LAUNCHER_DEFAULT_UI = "UI Padrão"  # nome da UI oficial no launcher (no Launcher.ini é "padrao")
@@ -563,6 +567,56 @@ class MaintenanceApi:
         edits = text_data.load_edits(project.root, text_data.current_language(project.game_dir))
         names, warnings = text_data.export_texts_zip(project.game_dir, edits, Path(target))
         return {"path": target, "names": names, "warnings": warnings[:20]}
+
+    # ---- extras do jogo (números de dano) ------------------------------------------------------
+    def _extras(self, project: Project) -> list[dict]:
+        rows = []
+        for extra in game_extras.listing(project):
+            preview = ""
+            if extra.path is not None:
+                with Image.open(extra.path) as image:
+                    buffer = io.BytesIO()
+                    image.convert("RGBA").save(buffer, "PNG")
+                    preview = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+                    size = image.size
+            rows.append({
+                "key": extra.key, "edited": extra.edited, "in_game": extra.in_game, "preview": preview,
+                "width": size[0] if preview else 0, "height": size[1] if preview else 0,
+            })
+        return rows
+
+    def extras_list(self) -> list[dict]:
+        return self._extras(self._require_project())
+
+    def extras_choose(self, key: str) -> dict:
+        """Escolhe o .dds ou .png de um extra. {"size"} = o jogo exige outro tamanho."""
+        project = self._require_project()
+        source = self._ask_path("open", None, ("Imagens (*.dds;*.png)",))
+        if source is None:
+            return {"cancelled": True}
+        try:
+            game_extras.add(project, key, source)
+        except ValueError as error:
+            if str(error).startswith("size:"):
+                return {"size": str(error)[5:]}
+            raise
+        return {"items": self._extras(project)}
+
+    def extras_save_copy(self, key: str) -> str | None:
+        """Salva a imagem atual em .png para editar em outro programa."""
+        extra = next(item for item in game_extras.listing(self._require_project()) if item.key == key)
+        target = self._ask_path("save", Path.home() / "Documents", ("Imagem (*.png)",), f"{Path(key).stem}.png")
+        if target is None or extra.path is None:
+            return None
+        target = target if target.suffix.lower() == ".png" else target.with_name(target.name + ".png")
+        with Image.open(extra.path) as image:
+            image.convert("RGBA").save(target)
+        return str(target)
+
+    def extras_remove(self, key: str) -> list[dict]:
+        project = self._require_project()
+        game_extras.remove(project, key)
+        return self._extras(project)
 
     def _ask_path(self, *args, **kwargs):  # ProjectsApi implementa
         return None

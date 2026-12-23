@@ -9,6 +9,7 @@ import { confirmDiscard, saveBeforeProjectAction } from '../shell/saving'
 import { chooseFromList } from '../ui/ChooseDialog'
 import { confirm, message, prompt } from '../ui/dialogs'
 import { promptMultiline } from '../ui/MultilinePrompt'
+import { openExtrasDialog } from './ExtrasDialog'
 import { openCleanupDialog } from './CleanupDialog'
 import { openUiCheckDialog } from './UiCheckDialog'
 import { openOfficialControlsDialog, openOfficialReferenceDialog } from './OfficialDialogs'
@@ -144,6 +145,15 @@ export async function showGameBackups(): Promise<void> {
     ),
     onPull: (items) => pullInto(project.root, items),
   })
+}
+
+// ---- imagens fora da UI ----------------------------------------------------------------------------
+export async function showExtras(): Promise<void> {
+  try {
+    await openExtrasDialog(await toolsApi.extrasList())
+  } catch (error) {
+    await message('error', t('Imagens fora da UI'), errorText(error))
+  }
 }
 
 // ---- limpar -----------------------------------------------------------------------------------

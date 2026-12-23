@@ -76,8 +76,18 @@ export interface OfficialFixAllResult {
   open_affected: boolean
 }
 
+/** Textura do jogo fora da pasta UI (números de dano) que o projeto pode trocar. */
+export interface GameExtra {
+  key: string
+  edited: boolean
+  in_game: boolean
+  preview: string
+  width: number
+  height: number
+}
+
 export type UiIssueKind =
-  | 'broken_xml' | 'old_layout' | 'old_background' | 'no_room' | 'wrong_type' | 'missing_texture' | 'outside_texture' | 'outside_window' | 'shifted' | 'guide_lines' | 'missing_window'
+  | 'broken_xml' | 'old_layout' | 'old_background' | 'no_room' | 'wrong_type' | 'no_mouse' | 'missing_texture' | 'outside_texture' | 'outside_window' | 'shifted' | 'guide_lines' | 'missing_window'
 
 export interface UiIssue {
   kind: UiIssueKind
@@ -151,6 +161,10 @@ export const toolsApi = {
   uiCheckRecord: () => call<void>('ui_check_record'),
   uiCheckFix: (indexes: number[]) =>
     call<{ files: string[]; backup: string | null; open_affected: boolean }>('ui_check_fix', indexes),
+  extrasList: () => call<GameExtra[]>('extras_list'),
+  extrasChoose: (key: string) => call<{ cancelled?: true; size?: string; items?: GameExtra[] }>('extras_choose', key),
+  extrasSaveCopy: (key: string) => call<string | null>('extras_save_copy', key),
+  extrasRemove: (key: string) => call<GameExtra[]>('extras_remove', key),
   locateGameError: (text: string) => call<GameErrorLocation>('locate_game_error', text),
   gameTextId: (path: string, windowId: string) => call<number | null>('game_text_id', path, windowId),
   textsExportInfo: () => call<{ available: boolean; has_edits: boolean; disabled: boolean }>('texts_export_info'),

@@ -15,7 +15,7 @@ import { openMenuAt, type MenuItem } from '../ui/Menu'
 import { useOfficial } from '../project/official'
 import { openResolutionsDialog } from '../resolutions/ResolutionsDialog'
 import {
-  convertProjectToLight, exportTexts, openOfficialCompare, openOfficialReference, openUiCheck, resolveGameError, saveProjectVersion, showCleanup, showPull, showVersions,
+  convertProjectToLight, exportTexts, openOfficialCompare, openOfficialReference, openUiCheck, resolveGameError, saveProjectVersion, showCleanup, showExtras, showPull, showVersions,
 } from '../project/flows'
 
 export default function TopBar() {
@@ -70,6 +70,7 @@ export default function TopBar() {
         icon: 'dots',
         submenu: [
           { label: t('Puxar da pasta do jogo…'), icon: 'file-import', disabled: !project?.game_dir, onClick: () => project && void showPull(project.root, project.name) },
+          { label: t('Imagens fora da UI…'), icon: 'image', disabled: !project?.game_dir, onClick: () => void showExtras() },
           { label: t('Exportar textos (.zip)…'), icon: 'type', disabled: !project?.game_dir, onClick: () => void exportTexts() },
           { separator: true },
           { label: t('Comparar com a UI oficial…'), icon: 'search', disabled: !project?.game_dir, onClick: () => void openOfficialCompare() },

@@ -3828,5 +3828,110 @@
     "en_US": "Sign in to the catalog to see the UIs you published here.",
     "es_ES": "Inicia sesión en el catálogo para ver aquí las UIs que publicaste.",
     "fr_FR": "Connectez-vous au catalogue pour voir ici les UI que vous avez publiées."
+  },
+  "Ícone sem os detalhes ao passar o mouse": {
+    "en_US": "Icon without details on hover",
+    "es_ES": "Icono sin los detalles al pasar el ratón",
+    "fr_FR": "Icône sans détails au survol"
+  },
+  "O ícone do VIP aparece, mas o jogo ignora o mouse nele. Corrigir só liga isso; a posição não muda.": {
+    "en_US": "The VIP icon shows up, but the game ignores the mouse over it. Fixing only turns this on; the position does not change.",
+    "es_ES": "El icono del VIP aparece, pero el juego ignora el ratón sobre él. Corregir solo lo activa; la posición no cambia.",
+    "fr_FR": "L'icône VIP s'affiche, mais le jeu ignore la souris dessus. Corriger ne fait qu'activer cela ; la position ne change pas."
+  },
+  "Dígitos do dano": {
+    "en_US": "Damage digits",
+    "es_ES": "Dígitos del daño",
+    "fr_FR": "Chiffres des dégâts"
+  },
+  "Explosão do crítico": {
+    "en_US": "Critical burst",
+    "es_ES": "Explosión del crítico",
+    "fr_FR": "Explosion du critique"
+  },
+  "Explosão do crítico (2)": {
+    "en_US": "Critical burst (2)",
+    "es_ES": "Explosión del crítico (2)",
+    "fr_FR": "Explosion du critique (2)"
+  },
+  "Aviso de erro (MISS)": {
+    "en_US": "Miss notice (MISS)",
+    "es_ES": "Aviso de fallo (MISS)",
+    "fr_FR": "Avis de raté (MISS)"
+  },
+  "A imagem precisa ter {size} pixels, como a do jogo.": {
+    "en_US": "The image must be {size} pixels, like the one in the game.",
+    "es_ES": "La imagen debe tener {size} píxeles, como la del juego.",
+    "fr_FR": "L'image doit faire {size} pixels, comme celle du jeu."
+  },
+  "Estas imagens ficam fora da pasta UI. O Enviar para o jogo as copia e guarda as originais; enviar um projeto sem elas devolve as originais. Reabra o jogo para ver.": {
+    "en_US": "These images live outside the UI folder. Send to game copies them and keeps the originals; sending a project without them puts the originals back. Reopen the game to see them.",
+    "es_ES": "Estas imágenes están fuera de la carpeta UI. Enviar al juego las copia y guarda las originales; enviar un proyecto sin ellas devuelve las originales. Vuelve a abrir el juego para verlas.",
+    "fr_FR": "Ces images se trouvent hors du dossier UI. Envoyer au jeu les copie et garde les originales ; envoyer un projet sans elles remet les originales. Rouvrez le jeu pour les voir."
+  },
+  "Não encontrada no jogo": {
+    "en_US": "Not found in the game",
+    "es_ES": "No encontrada en el juego",
+    "fr_FR": "Introuvable dans le jeu"
+  },
+  "No jogo": {
+    "en_US": "In the game",
+    "es_ES": "En el juego",
+    "fr_FR": "Dans le jeu"
+  },
+  "Falta enviar": {
+    "en_US": "Not sent yet",
+    "es_ES": "Falta enviar",
+    "fr_FR": "Pas encore envoyée"
+  },
+  "Original": {
+    "en_US": "Original",
+    "es_ES": "Original",
+    "fr_FR": "Originale"
+  },
+  ".dds ou .png de {size} pixels": {
+    "en_US": ".dds or .png, {size} pixels",
+    "es_ES": ".dds o .png de {size} píxeles",
+    "fr_FR": ".dds ou .png de {size} pixels"
+  },
+  "Trocar…": {
+    "en_US": "Replace…",
+    "es_ES": "Cambiar…",
+    "fr_FR": "Remplacer…"
+  },
+  "Salvar .png…": {
+    "en_US": "Save .png…",
+    "es_ES": "Guardar .png…",
+    "fr_FR": "Enregistrer .png…"
+  },
+  "Salvar em .png para editar em outro programa": {
+    "en_US": "Save as .png to edit in another program",
+    "es_ES": "Guardar en .png para editar en otro programa",
+    "fr_FR": "Enregistrer en .png pour modifier dans un autre programme"
+  },
+  "Usar original": {
+    "en_US": "Use original",
+    "es_ES": "Usar original",
+    "fr_FR": "Utiliser l'originale"
+  },
+  "Imagens fora da UI": {
+    "en_US": "Images outside the UI",
+    "es_ES": "Imágenes fuera de la UI",
+    "fr_FR": "Images hors de l'UI"
+  },
+  "Imagens fora da UI…": {
+    "en_US": "Images outside the UI…",
+    "es_ES": "Imágenes fuera de la UI…",
+    "fr_FR": "Images hors de l'UI…"
+  },
+  "OK do sprite": {
+    "en_US": "Sprite OK bubble",
+    "es_ES": "OK del sprite",
+    "fr_FR": "OK du sprite"
+  },
+  "Balão do sprite {number}": {
+    "en_US": "Sprite balloon {number}",
+    "es_ES": "Globo del sprite {number}",
+    "fr_FR": "Bulle du sprite {number}"
   }
 }

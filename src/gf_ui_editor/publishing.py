@@ -102,6 +102,9 @@ def publish_project(
 ) -> PublishOutcome:
     """UI e textos de uma vez (a interface Qt chama as duas partes separadas, com progresso só na UI)."""
     result = project.publish(progress=progress, on_copy=on_copy)
+    from . import game_extras
+
+    game_extras.send(project)
     return PublishOutcome(result, publish_texts(project, texts_disabled))
 
 
