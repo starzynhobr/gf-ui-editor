@@ -3374,11 +3374,6 @@
     "es_ES": "Corrigiendo la UI…",
     "fr_FR": "Correction de l'UI…"
   },
-  "{count} arquivo(s) corrigido(s). Um backup foi salvo em Versões; clique em Enviar para o jogo para testar.": {
-    "en_US": "{count} file(s) fixed. A backup was saved in Versions; click Send to game to test.",
-    "es_ES": "{count} archivo(s) corregido(s). Se guardó una copia en Versiones; haz clic en Enviar al juego para probar.",
-    "fr_FR": "{count} fichier(s) corrigé(s). Une sauvegarde a été enregistrée dans Versions ; cliquez sur Envoyer vers le jeu pour tester."
-  },
   "XML com erro": {
     "en_US": "XML with errors",
     "es_ES": "XML con errores",
@@ -3534,11 +3529,6 @@
     "es_ES": "Los controles nuevos quedaron encima de sus botones. Corregir usa la ventana de UI Violet o UI Black con el arte de esta UI; se pierden los cambios de posición hechos en ella.",
     "fr_FR": "Les nouveaux contrôles se retrouvent par-dessus ses boutons. La correction utilise la fenêtre de l'UI Violet ou UI Black avec les images de cette UI ; les changements de position faits dessus sont perdus."
   },
-  "PENDENTES · {count}": {
-    "en_US": "PENDING · {count}",
-    "es_ES": "PENDIENTES · {count}",
-    "fr_FR": "EN ATTENTE · {count}"
-  },
   "{count} controle(s) importado(s) ainda sem ajuste: {ids}": {
     "en_US": "{count} imported control(s) not adjusted yet: {ids}",
     "es_ES": "{count} control(es) importado(s) aún sin ajustar: {ids}",
@@ -3553,11 +3543,6 @@
     "en_US": "Mark {file} as reviewed",
     "es_ES": "Marcar {file} como revisado",
     "fr_FR": "Marquer {file} comme vérifié"
-  },
-  "Já conferi: tirar dos pendentes": {
-    "en_US": "Reviewed: remove from pending",
-    "es_ES": "Ya lo revisé: quitar de pendientes",
-    "fr_FR": "Vérifié : retirer de la liste"
   },
   "Fundo com o desenho antigo": {
     "en_US": "Background with the old artwork",
@@ -4153,5 +4138,45 @@
     "en_US": "Needs manual adjustment",
     "es_ES": "Requiere ajuste manual",
     "fr_FR": "À ajuster à la main"
+  },
+  "PARA CONFERIR · {count}": {
+    "en_US": "TO REVIEW · {count}",
+    "es_ES": "PARA REVISAR · {count}",
+    "fr_FR": "À VÉRIFIER · {count}"
+  },
+  "Já conferi: tirar da lista": {
+    "en_US": "Reviewed: remove from the list",
+    "es_ES": "Ya lo revisé: quitar de la lista",
+    "fr_FR": "Vérifié : retirer de la liste"
+  },
+  "Não são erros: olhe no jogo e ajuste só o que incomodar.": {
+    "en_US": "These are not errors: look in the game and adjust only what bothers you.",
+    "es_ES": "No son errores: míralo en el juego y ajusta solo lo que moleste.",
+    "fr_FR": "Ce ne sont pas des erreurs : regardez en jeu et n’ajustez que ce qui gêne."
+  },
+  "{count} arquivo(s) com algo faltando (⚠). O resto não é erro: olhe no jogo e ajuste só o que incomodar.": {
+    "en_US": "{count} file(s) with something missing (⚠). The rest are not errors: look in the game and adjust only what bothers you.",
+    "es_ES": "{count} archivo(s) con algo que falta (⚠). El resto no son errores: míralo en el juego y ajusta solo lo que moleste.",
+    "fr_FR": "{count} fichier(s) avec un élément manquant (⚠). Le reste n’est pas une erreur : regardez en jeu et n’ajustez que ce qui gêne."
+  },
+  "{count} arquivo(s) corrigido(s). Agora veja no jogo.": {
+    "en_US": "{count} file(s) repaired. Now see it in the game.",
+    "es_ES": "{count} archivo(s) corregido(s). Ahora míralo en el juego.",
+    "fr_FR": "{count} fichier(s) corrigé(s). Regardez maintenant en jeu."
+  },
+  "A lista Para conferir, à esquerda, não é de erros: use só se alguma janela ficar estranha no jogo. A versão de antes está em Versões do projeto.": {
+    "en_US": "The To review list on the left is not a list of errors: use it only if a window looks odd in the game. The previous version is in Project versions.",
+    "es_ES": "La lista Para revisar, a la izquierda, no es de errores: úsala solo si alguna ventana se ve rara en el juego. La versión anterior está en Versiones del proyecto.",
+    "fr_FR": "La liste À vérifier, à gauche, n’est pas une liste d’erreurs : ne l’utilisez que si une fenêtre paraît étrange en jeu. La version précédente est dans les versions du projet."
+  },
+  "Esta UI veio com programas junto": {
+    "en_US": "This UI came with programs",
+    "es_ES": "Esta UI venía con programas",
+    "fr_FR": "Cette UI contenait des programmes"
+  },
+  "Deixei {count} arquivo(s) de fora: uma UI só precisa de .xml e .dds. Não abra esses arquivos se não souber o que são.": {
+    "en_US": "I left {count} file(s) out: a UI only needs .xml and .dds. Do not open those files unless you know what they are.",
+    "es_ES": "Dejé fuera {count} archivo(s): una UI solo necesita .xml y .dds. No abras esos archivos si no sabes qué son.",
+    "fr_FR": "{count} fichier(s) laissé(s) de côté : une UI n’a besoin que de .xml et .dds. N’ouvrez pas ces fichiers si vous ne savez pas ce que c’est."
   }
 }

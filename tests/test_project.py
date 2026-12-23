@@ -157,6 +157,32 @@ def test_project_from_a_custom_ui_publishes_back_into_it_without_deleting(tmp_pa
     assert b"UI=custom:UI GF ROUGE" in (game / "Launcher.ini").read_bytes()
 
 
+def test_programs_that_come_with_a_ui_stay_out(tmp_path: Path) -> None:
+    from gf_ui_editor.project import programs_in
+
+    game = _game(tmp_path)
+    source = tmp_path / "ui"
+    (source / "extra").mkdir(parents=True)
+    for name in ("Radar.xml", "main.dds", "bg.png", "End.exe", "Memory.DLL", "ui.ods", "desktop.ini", "extra/UI.rar"):
+        (source / name).write_bytes(b"x")
+    archive = tmp_path / "ui.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        for path in source.rglob("*"):
+            if path.is_file():
+                bundle.write(path, path.relative_to(source).as_posix())
+    for name, origin in (("pasta", source), ("zip", archive)):
+        assert programs_in(origin) == ["End.exe", "extra/UI.rar", "Memory.DLL"]
+        project = create_from_source(name, origin, game, projects_root=tmp_path / "projects")
+        assert [path.as_posix() for path in project.files()] == ["bg.png", "main.dds", "Radar.xml"]
+        assert {path.suffix for path in project.ui_dir.rglob("*") if path.is_file()} == {".png", ".dds", ".xml"}
+
+    # Projeto antigo que já tinha a planilha: ela não vai para o jogo.
+    (project.ui_dir / "ui.ods").write_bytes(b"x")
+    project.files(refresh=True)
+    project.publish()
+    assert not (game / "UICustom" / "zip" / "ui.ods").exists() and not (game / "UI" / "ui.ods").exists()
+
+
 def test_project_can_start_from_a_zip(tmp_path: Path) -> None:
     import zipfile
 

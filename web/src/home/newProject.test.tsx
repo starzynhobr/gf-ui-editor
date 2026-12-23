@@ -54,6 +54,17 @@ describe('NewProjectDialog', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Projeto já existe' })).toBeNull())
   })
 
+  it('avisa quais programas vieram junto com a UI e ficaram de fora', async () => {
+    shellApi.createProject.mockResolvedValue({ count: 3, programs: ['Alternative Files/UI.rar', 'End.exe'], state: {} })
+    render(<DialogHost />)
+    act(() => void openNewProjectDialog(null, null))
+    fireEvent.change(await screen.findByPlaceholderText('Ex.: UI-Hero ajustada'), { target: { value: 'LoL' } })
+    fireEvent.click(await screen.findByTestId('create-project'))
+    const dialog = await screen.findByRole('dialog', { name: 'Esta UI veio com programas junto' })
+    expect(dialog.textContent).toContain('2 arquivo(s)')
+    expect(dialog.textContent).toContain('End.exe')
+  })
+
   it('limpa o progresso antes de exibir erro quando createProject falha', async () => {
     shellApi.createProject.mockRejectedValue(new Error('zip inválido'))
     render(<DialogHost />)

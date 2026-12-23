@@ -10,8 +10,9 @@ vi.mock('../ui/dialogs', async (original) => ({
   ask: vi.fn(),
   withProgress: (_title: string, work: () => unknown) => work(),
 }))
-vi.mock('../actions', async (original) => ({ ...(await original<typeof import('../actions')>()), refreshShell: vi.fn(async () => ({})) }))
+vi.mock('../actions', async (original) => ({ ...(await original<typeof import('../actions')>()), refreshShell: vi.fn(async () => ({})), publishToGame: vi.fn() }))
 
+import { publishToGame } from '../actions'
 import { useUi } from '../shell/uiState'
 import { useShell } from '../store'
 import { ask } from '../ui/dialogs'
@@ -45,6 +46,17 @@ it('sem controles faltando conserta só o que foi escolhido, em uma verificaçã
   expect(tools.officialFixAll).not.toHaveBeenCalled()
   expect(tools.uiCheckFix).toHaveBeenCalledWith([1])
   expect(tools.uiCheck).toHaveBeenCalledTimes(1)
+})
+
+it('depois de consertar oferece enviar para o jogo', async () => {
+  tools.uiCheck.mockResolvedValue({ missing: [], issues: [issue('guide_lines', 'main.dds')] })
+  dialog.openUiCheckDialog.mockResolvedValue({ fix: [0], controls: [] })
+  vi.mocked(ask).mockResolvedValueOnce({ choice: 'go', checked: false }).mockResolvedValueOnce({ choice: 'close', checked: false })
+  await openUiCheck()
+  expect(publishToGame).not.toHaveBeenCalled()
+  vi.mocked(ask).mockResolvedValueOnce({ choice: 'go', checked: false }).mockResolvedValueOnce({ choice: 'send', checked: false })
+  await openUiCheck()
+  expect(publishToGame).toHaveBeenCalledTimes(1)
 })
 
 it('cancelar o aviso não verifica nem muda nada', async () => {

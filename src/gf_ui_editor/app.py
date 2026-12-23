@@ -2865,6 +2865,7 @@ class EditorWindow(QMainWindow):
 
     def _load_remote_manifest(self) -> None:
         """Lê o manifesto remoto sem travar a janela (respeita "Verificar ao iniciar")."""
+        game_updates.load_remote_ids(prefs)
         if not prefs.auto_update_check:
             return
         results: SimpleQueue = SimpleQueue()
@@ -2900,6 +2901,7 @@ class EditorWindow(QMainWindow):
 
     def apply_remote_manifest(self, manifest: "remote_manifest.Manifest") -> None:
         self._manifest = manifest
+        game_updates.store_remote_ids(prefs, manifest.required_controls, manifest.hidden_controls)
         if manifest.needs_update():
             answer = QMessageBox.warning(
                 self,

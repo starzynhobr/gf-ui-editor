@@ -122,6 +122,14 @@ function NewProjectDialog({
         await message('warning', t('Projeto já existe'), t('Já existe um projeto em {path}.', { path: result.path }))
         return
       }
+      if (result.programs?.length) {
+        await message(
+          'warning',
+          t('Esta UI veio com programas junto'),
+          t('Deixei {count} arquivo(s) de fora: uma UI só precisa de .xml e .dds. Não abra esses arquivos se não souber o que são.', { count: result.programs.length }),
+          result.programs.slice(0, 12).join('\n') + (result.programs.length > 12 ? '\n…' : ''),
+        )
+      }
       onDone(result)
     } finally {
       setBusy(false)

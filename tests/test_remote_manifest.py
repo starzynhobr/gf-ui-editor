@@ -128,3 +128,30 @@ def test_enabled_features_and_catalog_visibility():
     assert not remote_manifest.catalog_visible(both, preview=True)
     bad = remote_manifest.parse(b'{"schema": 1, "enabled_features": "catalog"}')
     assert bad.enabled_features == frozenset()
+
+def test_required_controls_come_from_the_manifest_and_survive_offline() -> None:
+    from gf_ui_editor import game_updates
+    from gf_ui_editor.preferences import MemoryStore, Preferences
+
+    payload = {
+        "schema": 1,
+        "required_controls": {"Novo.xml": ["39", 42, "x", "12345678", True], "../fora.xml": ["1"], "a.exe": ["1"], "vazio.xml": []},
+        "hidden_controls": {"novo.xml": ["50"]},
+    }
+    manifest = remote_manifest.parse(json.dumps(payload).encode())
+    assert manifest.required_controls == {"novo.xml": frozenset({"39", "42"})}
+    prefs = Preferences(MemoryStore())
+    try:
+        assert game_updates.store_remote_ids(prefs, manifest.required_controls, manifest.hidden_controls)
+        assert not game_updates.store_remote_ids(prefs, manifest.required_controls, manifest.hidden_controls)
+        game_updates.set_remote_ids({}, {})
+        assert game_updates.required_ids("Novo.xml") == frozenset()
+        game_updates.load_remote_ids(prefs)  # abriu sem internet
+        assert game_updates.required_ids("Novo.xml") == {"39", "42", "50"}
+        assert game_updates.hidden_ids("Novo.xml") == {"50"}
+        assert "9547" in game_updates.required_ids("ElfInventory.xml")  # a do programa continua
+        prefs.set("required_controls", "[1]")
+        game_updates.load_remote_ids(prefs)
+        assert game_updates.required_ids("Novo.xml") == frozenset()
+    finally:
+        game_updates.set_remote_ids({}, {})

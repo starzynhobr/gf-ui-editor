@@ -17,7 +17,7 @@ import time
 from typing import Any, Callable
 import zipfile
 
-from .. import __version__, desktop, element_tree, file_list, home, new_project, publishing, release_notes, remote_manifest, storage, textures
+from .. import __version__, desktop, element_tree, file_list, game_updates, home, new_project, publishing, release_notes, remote_manifest, storage, textures
 from ..preferences import UI_LANGUAGES, UI_MODES, MemoryStore, Preferences
 from ..standalone_document import StandaloneTextures
 from ..xml_document import DocumentError, UIDocument
@@ -27,6 +27,7 @@ from ..project import (
     ProjectNameTaken,
     configured_game_dir,
     create_from_source,
+    programs_in,
     convert_to_light,
     delete_project,
     duplicate_project,
@@ -232,6 +233,7 @@ class ProjectsApi:
     def startup(self) -> dict:
         """Como a clássica: abre o XML ou projeto pedido, senão restaura o último projeto."""
         if not self._manifest_ready.is_set():
+            game_updates.load_remote_ids(self._prefs)
             threading.Thread(target=self._fetch_manifest, name="gf-ui-manifest", daemon=True).start()
         view = "home"
         if self._startup_xml is not None and self._startup_xml.is_file():
@@ -260,6 +262,11 @@ class ProjectsApi:
             self._manifest = manifest
         self._manifest_ready.set()
         if manifest is not None:
+            try:
+                if game_updates.store_remote_ids(self._prefs, manifest.required_controls, manifest.hidden_controls) and self._project is not None:
+                    self.official_scan()
+            except Exception:  # noqa: BLE001 - a lista do programa continua valendo
+                pass
             try:
                 from .. import contributors
 
@@ -550,7 +557,7 @@ class ProjectsApi:
                 focus = project.import_target(focus)
             if project.read_path(focus).is_file():
                 self._open_xml(focus)
-        return {"count": len(project.base_hashes), "state": self.shell_state()}
+        return {"count": len(project.base_hashes), "programs": programs_in(Path(form["source"])), "state": self.shell_state()}
 
     # ---- XML solto -----------------------------------------------------------------------
     def pick_xml(self) -> dict | None:

@@ -179,7 +179,7 @@ export const api = {
   pickGameDir: (current: string | null) => call<string | null>('pick_game_dir', current),
   pickSource: (kind: 'folder' | 'zip') => call<{ path: string; suggested_name: string } | null>('pick_source', kind),
   createProject: (form: Record<string, unknown>) =>
-    call<{ count: number; state: ShellState } | { error: 'exists'; path: string }>('create_project', form),
+    call<{ count: number; programs?: string[]; state: ShellState } | { error: 'exists'; path: string }>('create_project', form),
   pickXml: () => call<{ path: string; offer_project: boolean } | null>('pick_xml'),
   setOfferProject: (enabled: boolean) => call<void>('set_offer_project', enabled),
   openLoose: (path: string) => call<ShellState>('open_loose', path),

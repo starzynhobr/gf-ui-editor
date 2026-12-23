@@ -370,3 +370,12 @@ def test_option_ui_background_controls_are_required_and_inserted_hidden() -> Non
     child = '<Style ParentNode="8112" CtrlType="33554432" /><BaseWndProperty WindowID="3028"></BaseWndProperty>'
     text, _ = insert_controls(xml(first, 1), xml(first + required + child, 3), set(known), relative="Option_ui.xml")
     assert 'WindowID="3028"' in text and "ParentNode" not in text
+
+
+def test_main_window_is_compared_even_when_its_number_changed() -> None:
+    """Option_video: a janela é 8000 na oficial e 1 nas UIs antigas; antes ela era pulada em silêncio."""
+    official = OFFICIAL.replace('<BaseWndProperty WindowID="1">', '<BaseWndProperty WindowID="8000">').replace('ParentNode="1"', 'ParentNode="8000"')
+    assert missing_controls(CUSTOM, official) == missing_controls(CUSTOM, OFFICIAL)
+    text, inserted = insert_controls(CUSTOM, official, {"5130"})
+    assert inserted == ["5130"] and text.count('WindowID="5130"') == 1
+    assert 'Child_Cnt="3"' in text and "8000" not in text

@@ -244,6 +244,27 @@ def _title_bars(art: Pixels) -> list[tuple[slice, slice, np.ndarray]]:
     return found
 
 
+def _level_bar(box: Pixels, inside: np.ndarray) -> None:
+    """Cada linha do título com a cor que mais aparece nela, sem risco entre linhas parecidas."""
+    keys = _keys(box)
+    rows = np.zeros(len(box), np.uint32)
+    for y in range(len(box)):
+        colors, count = np.unique(keys[y][inside[y]], return_counts=True)
+        rows[y] = colors[count.argmax()] if len(colors) else 0
+    drawn = np.flatnonzero(inside.any(1))
+    line = _colors(rows)[drawn].astype(np.int16)
+    for thick in (1, 2, 3):  # faixa de até 3 linhas que destoa da cor de cima e da de baixo
+        for start in range(1, len(line) - thick):
+            above, below, band = line[start - 1], line[start + thick], line[start:start + thick]
+            gap = np.abs(above - below).max()
+            if gap <= 60 and (np.minimum(np.abs(band - above), np.abs(band - below)).max(1) > max(16, gap)).all():
+                line[start:start + thick] = above
+    if len(line) > 1 and np.abs(line[-1] - line[-2]).max() > 60:  # cor da borda uma linha antes da borda
+        line[-1] = line[-2]
+    for y, color in zip(drawn, line):
+        box[y][inside[y]] = color
+
+
 class Painter:
     def __init__(self, load: Load) -> None:
         self._load = load
@@ -334,13 +355,15 @@ class Painter:
         for rows, columns, inside in _title_bars(art):
             style = self._bar_style()
             if style is None:
-                break
+                _level_bar(pixels[rows, columns], inside)
+                continue
             box = pixels[rows, columns]
             wanted = _stretch(style, box.shape[0])
             wrong = np.abs(box.astype(np.float64) - wanted[:, None]).max(2) > 40
             colors = box.astype(np.int16)
             uneven = np.abs(colors - np.median(colors, axis=1)[:, None]).max(2) > 30  # na arte, cada linha é de uma cor só
             if wrong[inside].mean() < 0.25 and uneven[inside].mean() < 0.02:  # uma linha ou outra é a borda da UI
+                _level_bar(box, inside)
                 continue
             box[inside] = np.broadcast_to(np.clip(wanted.round(), 0, 255).astype(np.uint8)[:, None], box.shape)[inside]
         return pixels
@@ -386,4 +409,5 @@ class Painter:
             skip = np.zeros(pair[0].shape[:2], bool)
             skip[area] = changed
             pixels, known = self.paint(texture, art, _learn(*pair, skip))
+            pixels = self._even_bars(art, np.array(pixels, order="C"))
         return Prediction(pixels, known, changed, trust)

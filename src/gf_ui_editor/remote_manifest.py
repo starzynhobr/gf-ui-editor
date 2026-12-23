@@ -6,7 +6,8 @@ Editar esse arquivo e dar push basta para, em todas as instalações a partir da
 - mostrar avisos (uma vez cada), filtrados por versão, canal e data;
 - pedir para atualizar quem está abaixo de uma versão mínima;
 - desligar uma função que deu problema, até sair a correção;
-- ligar uma função que já vem na versão mas fica escondida até o lançamento.
+- ligar uma função que já vem na versão mas fica escondida até o lançamento;
+- avisar que o jogo passou a exigir um controle ("ID=39 Child control can not found").
 
 Sem internet, arquivo ausente ou inválido: nada acontece. Campos desconhecidos são
 ignorados, então versões antigas convivem com manifestos mais novos.
@@ -19,6 +20,8 @@ Formato (versão 1):
       "disabled_features": ["export_texts"],
       "enabled_features": ["catalog"],          (a partir da 0.8: liga funções dormentes)
       "contributors_rev": 3,                    (a partir da 0.8: muda → baixa o contributors.json)
+      "required_controls": {"option_video.xml": ["39", "42"]},   (a partir da 0.9.6)
+      "hidden_controls": {"elfinventory.xml": ["9547"]},          (exigidos, mas entram ocultos)
       "messages": [
         {
           "id": "2026-11-jogo-atualizou",
@@ -43,6 +46,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 import json
+import re
 import urllib.parse
 import urllib.request
 
@@ -55,6 +59,10 @@ SIZE_LIMIT = 64_000
 TIMEOUT_SECONDS = 8
 LEVELS = ("info", "warning")
 CHANNELS = ("all", "stable", "beta")
+MAX_CONTROL_FILES = 200
+MAX_CONTROL_IDS = 300  # por arquivo
+_XML_NAME = re.compile(r"[\w-]{1,60}\.xml")
+_CONTROL_ID = re.compile(r"\d{1,7}")
 
 # Links que um aviso pode abrir: só os canais oficiais. Mesmo que alguém altere o
 # manifesto indevidamente, o botão não leva para um site qualquer.
@@ -116,6 +124,9 @@ class Manifest:
     messages: tuple[Message, ...] = ()
     disabled_features: frozenset[str] = field(default_factory=frozenset)
     enabled_features: frozenset[str] = field(default_factory=frozenset)
+    # Só nomes de arquivo e números: o controle em si sai sempre da UI oficial ou da Violet/Black.
+    required_controls: dict[str, frozenset[str]] = field(default_factory=dict)
+    hidden_controls: dict[str, frozenset[str]] = field(default_factory=dict)
     contributors_rev: int | None = None  # muda quando o contributors.json do repositório muda
 
     def needs_update(self, version: str = __version__) -> bool:
@@ -210,6 +221,18 @@ def _message(data: object) -> Message | None:
     )
 
 
+def clean_controls(data: object) -> dict[str, frozenset[str]]:
+    """{arquivo.xml: IDs} só com o que tem a forma esperada; o resto é ignorado."""
+    found: dict[str, frozenset[str]] = {}
+    for name, ids in list(data.items())[:MAX_CONTROL_FILES] if isinstance(data, dict) else []:
+        if not isinstance(name, str) or not _XML_NAME.fullmatch(name) or not isinstance(ids, list):
+            continue
+        clean = frozenset(str(item) for item in ids[:MAX_CONTROL_IDS] if isinstance(item, (str, int)) and _CONTROL_ID.fullmatch(str(item)))
+        if clean:
+            found[name.lower()] = clean
+    return found
+
+
 def parse(payload: bytes) -> Manifest | None:
     """Manifesto lido do JSON; None se for inválido ou de um formato mais novo que este."""
     try:
@@ -233,6 +256,8 @@ def parse(payload: bytes) -> Manifest | None:
         enabled_features=frozenset(
             item for item in (enabled if isinstance(enabled, list) else []) if isinstance(item, str)
         ),
+        required_controls=clean_controls(data.get("required_controls")),
+        hidden_controls=clean_controls(data.get("hidden_controls")),
         contributors_rev=rev if isinstance(rev, int) and not isinstance(rev, bool) and rev >= 0 else None,
     )
 

@@ -74,7 +74,7 @@ class DocumentApi:
         official = official_text_for(game, key) if game is not None else None
         if official is None:
             raise ValueError("Cópia oficial indisponível.")
-        return self._document_session.insert_controls(target, official, ids, self._family_text(target, key))
+        return self._document_session.insert_controls(target, official, ids, self._placement_text(target, key, official))
 
     def doc_canvas_edit(self, edits: list[dict], locked: list[int], preview: bool, root_background: bool) -> dict:
         return self._document_session.edit_canvas(edits, locked, preview, root_background)

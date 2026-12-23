@@ -56,6 +56,12 @@ GAME_ASSET_FOLDERS = {"itemicon", "skillicon", "uiicon", "loadingframe", "loadin
 # e o editor só lê texturas da raiz da UI. Projetos novos não os copiam (a pasta UI do jogo já
 # tem); projetos antigos que os têm continuam listando, e "Limpar projeto" tira os oficiais.
 MAP_FOLDER = "map"
+# O que uma UI pode ter; o resto (programas, pacotes, planilhas) não entra no projeto, no jogo nem no .zip.
+UI_SUFFIXES = {".xml", ".dds", ".tga", ".png", ".jpg"}
+PROGRAM_SUFFIXES = {
+    ".exe", ".dll", ".scr", ".com", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".jar", ".lnk",
+    ".rar", ".zip", ".7z",
+}
 
 
 _RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL"} | {f"{prefix}{number}" for prefix in ("COM", "LPT") for number in range(1, 10)}
@@ -96,7 +102,7 @@ def _ui_files(directory: Path, include_assets: bool = False) -> list[Path]:
             and not (top_level and folder.lower() == "extras")  # imagens de fora da UI (game_extras)
         ]
         for name in names:
-            if name.startswith(".") or is_backup_file(name):
+            if name.startswith(".") or is_backup_file(name) or os.path.splitext(name)[1].lower() not in UI_SUFFIXES:
                 continue
             files.append(name if top_level else f"{relative_dir.replace(os.sep, '/')}/{name}")
     return [Path(item) for item in sorted(files, key=str.lower)]
@@ -893,12 +899,16 @@ def extract_ui_zip(archive_path: Path, destination: Path) -> Path:
     Os presets vêm com uma pasta raiz dentro do .zip; outros trazem os arquivos soltos.
     """
     destination = destination.resolve()
+    destination.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive_path) as archive:
         for member in archive.infolist():
             target = (destination / member.filename).resolve()
             if destination != target and destination not in target.parents:
                 raise ValueError(f"Caminho inválido no .zip: {member.filename}")
-        archive.extractall(destination)
+        # Um programa dentro do .zip nem chega ao disco.
+        archive.extractall(
+            destination, [item for item in archive.infolist() if item.is_dir() or Path(item.filename).suffix.lower() in UI_SUFFIXES]
+        )
     root = destination
     while True:
         entries = list(root.iterdir())
@@ -909,6 +919,19 @@ def extract_ui_zip(archive_path: Path, destination: Path) -> Path:
     if not any(entry.suffix.lower() == ".xml" for entry in root.iterdir() if entry.is_file()):
         raise ValueError("O .zip não contém arquivos XML de UI.")
     return root
+
+
+def programs_in(source: Path) -> list[str]:
+    """Programas e pacotes que vieram junto com a UI (pasta ou .zip) e ficam de fora do projeto."""
+    if source.is_file():
+        with zipfile.ZipFile(source) as archive:
+            names = [item.filename for item in archive.infolist() if not item.is_dir()]
+    else:
+        names = [
+            os.path.relpath(os.path.join(current, name), source).replace(os.sep, "/")
+            for current, _folders, files in os.walk(source) for name in files
+        ]
+    return sorted((name for name in names if Path(name).suffix.lower() in PROGRAM_SUFFIXES), key=str.lower)
 
 
 def create_from_source(

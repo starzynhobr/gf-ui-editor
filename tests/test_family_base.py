@@ -111,6 +111,28 @@ def test_standard_layout_is_not_taken_for_the_family(game: Path, tmp_path: Path)
     assert family.name == "official" and family.folder is None
 
 
+def test_new_control_follows_the_window_layout_even_outside_the_family(game: Path, tmp_path: Path) -> None:
+    """UI com arte própria, mas com as medidas da Violet nesta janela: na oficial ela é maior."""
+    base = [_control(100 + i, BUTTON, i, 40, (i, 0, 20, 10)) for i in range(70)]
+    _apply(game, "violet", [*base, NEW_BUTTON])
+    assert family_base.capture(game) == "violet"
+
+    def inserted(top: int, name: str) -> tuple[int, ...]:
+        own = [_control(100 + i, BUTTON, i, top, (i, 200, 20, 10)) for i in range(70)]
+        project = Project.create(name, _ui(tmp_path, own, name), game, projects_root=project_module.PROJECTS_ROOT, include_assets=True)
+        family = family_base.family_folder(project)
+        assert family is None
+        diff = game_updates.file_diff(game, project.resolve, "T.xml", project.base_bytes, family)
+        diff.new_ids[:] = ["500"]
+        assert family_base.insert_new_controls(project, family, [diff])[1] == 1
+        text = project.resolve("T.xml").read_bytes().decode("cp950")
+        return next(control.rect for control in ui_health._controls(text) if control.window_id == "500")
+
+    assert inserted(40, "medidas-da-violet")[:2] == (40, 60)
+    assert inserted(5, "medidas-da-oficial")[:2] == (40, 380)
+    assert inserted(90, "medidas-proprias")[:2] == (40, 380)
+
+
 def test_check_finds_and_fixes_known_defects(game: Path, tmp_path: Path) -> None:
     good = [*SHARED, NEW_BUTTON, _control(502, BUTTON, 80, 60, (0, 20, 20, 10)), _control(503, TEXT, 90, 80, (0, 20, 20, 10))]
     _apply(game, "violet", good)
@@ -490,3 +512,22 @@ def test_vip_slot_without_visible_gets_the_mouse_back() -> None:
     assert '<BaseWndProperty WindowID="8300" WindowHeight="16" WindowWidth="16" Visible="1">' in fixed
     assert fixed.count("Visible=") == 2  # quem escondeu de propósito continua escondido
     assert ui_health._accept_mouse(fixed, ["8300", "8301"]) == fixed
+
+def test_title_bar_has_one_color_per_row() -> None:
+    """Risco pela metade e um pedaço da borda uma linha acima, vistos na UI do LoL."""
+    art = np.zeros((26, 200, 4), np.uint8)
+    art[..., 3] = 255
+    for row in range(20):
+        light = 100 - 3 * row
+        art[2 + row, 2:198, :3] = (light // 2, light // 4, light)
+    assert len(repaint._title_bars(art)) == 1
+    painted = np.zeros_like(art)
+    painted[..., 3] = 255
+    painted[2:22, 2:198, :3] = (45, 30, 0)
+    painted[16, 2:90, :3] = (20, 8, 0)
+    painted[18:20, 2:198, :3] = (10, 0, 0)
+    painted[21, 60:74, :3] = (40, 100, 140)
+    border = painted[22:].copy()
+    result = repaint.Painter(lambda _texture: None)._even_bars(art, painted)
+    assert (result[2:22, 2:198, :3] == (45, 30, 0)).all()
+    assert (result[22:] == border).all()

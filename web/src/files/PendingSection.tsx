@@ -7,6 +7,10 @@ import { kindText } from '../project/UiCheckDialog'
 import { showStatus } from '../store'
 import { Icon } from '../ui/Icon'
 
+/** O que aparece quebrado no jogo; o resto da lista é só para conferir. */
+const BROKEN = new Set(['broken_xml', 'missing_texture'])
+const isBroken = (item: PendingFile) => item.issues.some((issue) => BROKEN.has(issue.kind))
+
 const EMPTY: PendingFiles = { files: [], missing: 0 }
 
 export default function PendingSection({
@@ -35,9 +39,12 @@ export default function PendingSection({
     }
   }, [directory, refresh])
 
-  const files = filter ? data.files.filter((item) => item.file.toLowerCase().includes(filter)) : data.files
+  const shown = filter ? data.files.filter((item) => item.file.toLowerCase().includes(filter)) : data.files
+  const files = [...shown.filter(isBroken), ...shown.filter((item) => !isBroken(item))]
   const missing = filter ? 0 : data.missing
   if (!files.length && !missing) return null
+
+  const broken = files.filter(isBroken).length
 
   const pathOf = (item: PendingFile) => `${directory.replace(/[\\/]+$/, '')}\\${item.file.replace(/\//g, '\\')}`
   const detail = (item: PendingFile) =>
@@ -58,11 +65,16 @@ export default function PendingSection({
   return (
     <div className="mb-1 shrink-0 border-t border-border" data-testid="files-pending-section">
       <button className="flex h-7 w-full items-center gap-1 px-3 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="section-label flex-1 text-gold">{t('PENDENTES · {count}', { count: files.length })}</span>
+        <span className="section-label flex-1 text-muted">{t('PARA CONFERIR · {count}', { count: files.length })}</span>
         <Icon name={open ? 'chevron-down' : 'chevron-right'} size={13} className="text-disabled" />
       </button>
       {open && (
         <div className="max-h-48 overflow-y-auto">
+          <p className={`px-3 pb-1 text-[11px] leading-snug ${broken ? 'text-warning' : 'text-muted'}`} data-testid="files-pending-hint">
+            {broken
+              ? t('{count} arquivo(s) com algo faltando (⚠). O resto não é erro: olhe no jogo e ajuste só o que incomodar.', { count: broken })
+              : t('Não são erros: olhe no jogo e ajuste só o que incomodar.')}
+          </p>
           {missing > 0 && (
             <button
               className="flex h-6 w-full items-center gap-2 px-3 text-left text-text hover:bg-hover"
@@ -70,7 +82,7 @@ export default function PendingSection({
               onClick={() => void openUiCheck()}
               data-testid="files-pending-missing"
             >
-              <Icon name="alert" size={13} className="shrink-0 text-warning" />
+              <Icon name="info" size={13} className="shrink-0 text-muted" />
               <span className="min-w-0 flex-1 truncate text-[12.5px]">{t('{count} janela(s) que esta UI não tem', { count: missing })}</span>
             </button>
           )}
@@ -88,14 +100,14 @@ export default function PendingSection({
                   className="flex min-w-0 flex-1 items-center gap-2 text-left"
                   onClick={() => void openControls(path, [...item.controls, ...item.issues.flatMap((issue) => issue.ids)])}
                 >
-                  <Icon name={item.issues.length ? 'alert' : 'file'} size={13} className={`shrink-0 ${item.issues.length ? 'text-warning' : 'text-gold'}`} />
+                  <Icon name={isBroken(item) ? 'alert' : 'file'} size={13} className={`shrink-0 ${isBroken(item) ? 'text-warning' : 'text-muted'}`} />
                   <span className="min-w-0 flex-1 truncate text-[12.5px]">{item.file}</span>
-                  <span className="font-mono text-[10.5px] text-gold">{count}</span>
+                  <span className="font-mono text-[10.5px] text-muted">{count}</span>
                 </button>
                 <button
                   className="icon-button h-5 w-5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                   aria-label={t('Marcar {file} como revisado', { file: item.file })}
-                  title={t('Já conferi: tirar dos pendentes')}
+                  title={t('Já conferi: tirar da lista')}
                   onClick={() => void review(item)}
                 >
                   <Icon name="check" size={13} />

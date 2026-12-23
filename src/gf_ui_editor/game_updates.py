@@ -67,6 +67,10 @@ KNOWN_UPDATE_IDS: dict[str, frozenset[str]] = {
     "menu.xml": frozenset({"3004", "5081", "5091"}),
     "option_case.xml": frozenset({"10003"}),
     "option_ui.xml": frozenset({"3028", "3029", "3030", "3031", "4025", "4026", "4027", "4028", "8113", "8114"}),
+    # VideoSetWnd.cpp avisa "Child control can not found" sem as linhas novas das opções de vídeo.
+    "option_video.xml": frozenset(
+        {"39", "40", "41", "42", "43", "44", "45", "2800", "2900", "3000", "3100", "3200", "3300"}
+    ),
     "radar.xml": frozenset({"4080", "4090"}),
     "rainbowroadgamewnd.xml": frozenset(str(i) for i in range(2040, 2064)),
     "rainbowroadtypewnd.xml": frozenset({"3005", "3006", "9002"}),
@@ -100,6 +104,50 @@ HIDDEN_ON_INSERT_IDS: dict[str, frozenset[str]] = {
 }
 for _name, _ids in HIDDEN_ON_INSERT_IDS.items():
     KNOWN_UPDATE_IDS[_name] = KNOWN_UPDATE_IDS.get(_name, frozenset()) | _ids
+
+# O mesmo, vindo do app-manifest.json do repositório: vale sem lançar versão (remote_manifest.py).
+_remote_required: dict[str, frozenset[str]] = {}
+_remote_hidden: dict[str, frozenset[str]] = {}
+
+
+def set_remote_ids(required: dict[str, frozenset[str]], hidden: dict[str, frozenset[str]]) -> bool:
+    """Troca a lista remota; True se ela mudou."""
+    global _remote_required, _remote_hidden
+    if required == _remote_required and hidden == _remote_hidden:
+        return False
+    _remote_required, _remote_hidden = dict(required), dict(hidden)  # troca inteira: outra thread pode estar lendo
+    return True
+
+
+def load_remote_ids(prefs) -> None:
+    """A última lista baixada, para valer também sem internet."""
+    from .remote_manifest import clean_controls
+
+    try:
+        saved = json.loads(prefs.get("required_controls") or "{}")
+    except ValueError:
+        saved = {}
+    saved = saved if isinstance(saved, dict) else {}
+    set_remote_ids(clean_controls(saved.get("required")), clean_controls(saved.get("hidden")))
+
+
+def store_remote_ids(prefs, required: dict[str, frozenset[str]], hidden: dict[str, frozenset[str]]) -> bool:
+    """Guarda e passa a usar a lista do manifesto; True se ela mudou."""
+    if not set_remote_ids(required, hidden):
+        return False
+    plain = [{name: sorted(ids) for name, ids in sorted(group.items())} for group in (required, hidden)]
+    prefs.set("required_controls", json.dumps({"required": plain[0], "hidden": plain[1]}))
+    return True
+
+
+def hidden_ids(name: str) -> frozenset[str]:
+    return HIDDEN_ON_INSERT_IDS.get(name.lower(), frozenset()) | _remote_hidden.get(name.lower(), frozenset())
+
+
+def required_ids(name: str) -> frozenset[str]:
+    """Controles deste XML que o jogo procura: a lista do programa mais a do repositório."""
+    return KNOWN_UPDATE_IDS.get(name.lower(), frozenset()) | _remote_required.get(name.lower(), frozenset()) | hidden_ids(name)
+
 
 # Controle da base da família (UI Violet/Black) que UIs testadas no jogo não têm e
 # funcionam sem. As imagens nem entram aqui: ver `_family_required`.
@@ -491,12 +539,16 @@ def _plan(
     hidden_ids: frozenset[str] = frozenset(),
 ) -> tuple[list[tuple[int, int, str]], list[str]]:
     project_root = _parse(project_text)
-    project_containers = {owner: node for owner, node in _containers(project_root)}
+    found = _containers(project_root)
+    project_containers = {owner: node for owner, node in found}
     nl = "\r\n" if "\r\n" in project_text else "\n"
     edits: list[tuple[int, int, str]] = []
     missing: list[str] = []
-    for owner, official in _containers(_parse(official_text)):
+    for index, (owner, official) in enumerate(_containers(_parse(official_text))):
         mine = project_containers.get(owner)
+        if mine is None and index == 0 and found:
+            # A janela principal é a mesma ainda que o número mude (Option_video: 8000 na oficial, 1 nas antigas).
+            owner, mine = found[0]
         if mine is None:
             continue
         my_blocks = {window_id: (start, end) for window_id, start, end in _blocks(mine)}
@@ -551,12 +603,8 @@ def insert_controls(
     O Child_Cnt de cada contêiner cresce na mesma medida; o resto não muda.
     Controles listados em `HIDDEN_ON_INSERT_IDS` entram ocultos apenas quando faltavam.
     """
-    hidden_ids = (
-        HIDDEN_ON_INSERT_IDS.get(Path(relative.replace("\\", "/")).name.lower(), frozenset())
-        if relative
-        else frozenset()
-    )
-    edits, missing = _plan(project_text, official_text, ids, hidden_ids)
+    hidden = hidden_ids(Path(relative.replace("\\", "/")).name) if relative else frozenset()
+    edits, missing = _plan(project_text, official_text, ids, hidden)
     text = project_text
     for start, end, replacement in sorted(edits, key=lambda edit: (edit[0], edit[1]), reverse=True):
         text = text[:start] + replacement + text[end:]
@@ -700,7 +748,7 @@ def file_diff(
     if base is not None and _crc(base) != entry.crc:
         references.append(official_version_of(base))
     # Controles que atualizações já conhecidas acrescentaram e que o jogo procura.
-    new: set[str] = set(KNOWN_UPDATE_IDS.get(entry.relative.lower(), ()))
+    new: set[str] = set(required_ids(entry.relative))
     for reference in references:
         old_text = _read_text(reference) if reference is not None else None
         if old_text is not None:

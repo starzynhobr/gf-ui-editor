@@ -109,6 +109,7 @@ KEYS: dict[str, Key] = {
     "notes_pill_version": Key("str", ""),
     "manifest_seen": Key("json", []),
     "contributors_cache": Key("str", ""),  # quem ajudou: última lista baixada do repositório (JSON)
+    "required_controls": Key("str", ""),  # controles que o jogo exige: última lista do manifesto (JSON)
     "contributors_rev": Key("str", ""),  # número do manifesto (contributors_rev) dessa lista
     # Catálogo: ID aleatório desta instalação (uuid4; não identifica pessoa nem PC), vault/catalogo-api.md.
     "catalog_install_id": Key("str", ""),

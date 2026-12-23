@@ -28,6 +28,7 @@ LAUNCHER_UIS = ("black", "violet")  # valores de UIAplicada= no Launcher.ini
 MIN_MATCH = 0.8  # recortes iguais aos da base para ser da família (as medidas passam de 97%)
 MIN_LEAD = 0.2  # vantagem sobre a UI Padrão, que tem alguns recortes em comum
 MIN_SAMPLES = 60
+MIN_PLACED = 3  # controles no lugar da base (e não no da oficial) para a janela seguir a planta dela
 
 _WINDOW_RE = re.compile(r"<BaseWndProperty\b[^>]*>")
 _ID_RE = re.compile(r'\bWindowID\s*=\s*"([^"]*)"')
@@ -139,6 +140,31 @@ def family_folder(project: "project_module.Project | None") -> Path | None:
 _families: dict[tuple[str, str, int], Family] = {}
 
 
+def placement_text(family: Path | None, relative: str, own: str, official: str) -> str | None:
+    """XML da Violet/Black de onde tirar os controles novos desta janela; None se a planta é a da oficial.
+
+    Uma UI muito mexida não conta como da família no todo, mas quase sempre guarda as medidas da
+    Violet em cada janela. Na oficial a mesma janela pode ser maior, e o controle cairia fora dela.
+    """
+    if family is not None:
+        return game_updates.reference_text(family, relative)
+    reference = game_updates.reference_text(base_folder(), relative)
+    if reference is None:
+        return None
+    from . import ui_health
+
+    mine, base, other = (
+        {control.window_id: control.rect for control in ui_health._controls(text)} for text in (own, reference, official)
+    )
+    votes = [
+        (rect == base[window_id], rect == other[window_id])
+        for window_id, rect in mine.items()
+        if window_id in base and window_id in other and base[window_id] != other[window_id]
+    ]
+    like_base, like_official = sum(vote[0] for vote in votes), sum(vote[1] for vote in votes)
+    return reference if like_base >= MIN_PLACED and like_base > like_official else None
+
+
 def insert_new_controls(
     project: "project_module.Project", family: Path | None, diffs: "list[game_updates.FileDiff]",
 ) -> tuple[list[str], int, list[str]]:
@@ -156,7 +182,8 @@ def insert_new_controls(
         target = project.ui_dir / diff.relative
         document = UIDocument.load(target, source=project.read_path(target))
         text, inserted = game_updates.insert_with_family(
-            document.render_text(), official, game_updates.reference_text(family, diff.relative),
+            document.render_text(), official,
+            placement_text(family, diff.relative, document.render_text(), official),
             set(diff.new_ids), relative=diff.relative,
         )
         if inserted:

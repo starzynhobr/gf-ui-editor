@@ -1,7 +1,7 @@
 // Fluxos das ferramentas do projeto (versões, puxar, limpar, UI oficial, erro do jogo,
 // exportar textos, cópias do F5), com os mesmos textos e a mesma ordem da clássica.
 import { api, errorText } from '../api'
-import { openDroppedXmls, openXml, refreshShell, withProgress } from '../actions'
+import { openDroppedXmls, openXml, publishToGame, refreshShell, withProgress } from '../actions'
 import { t } from '../i18n'
 import { showStatus, useShell } from '../store'
 import { docState, insertOfficialControls, revert, selectElements, StoreUnavailable } from '../shell/doc'
@@ -378,11 +378,16 @@ export async function openUiCheck(): Promise<void> {
     result.files.forEach((file) => files.add(file.toLowerCase()))
     await withProgress(t('Conferindo o resultado…'), () => toolsApi.uiCheckRecord())
     await projectFilesChanged(root, affected || result.open_affected)
-    await message(
-      'info',
+    const { choice: next } = await ask({
       title,
-      t('{count} arquivo(s) corrigido(s). Um backup foi salvo em Versões; clique em Enviar para o jogo para testar.', { count: files.size }),
-    )
+      text: t('{count} arquivo(s) corrigido(s). Agora veja no jogo.', { count: files.size }),
+      detail: t('A lista Para conferir, à esquerda, não é de erros: use só se alguma janela ficar estranha no jogo. A versão de antes está em Versões do projeto.'),
+      choices: [
+        { id: 'close', label: t('Fechar') },
+        { id: 'send', label: t('Enviar para o jogo'), kind: 'primary' },
+      ],
+    })
+    if (next === 'send') await publishToGame()
   } catch (error) {
     await message('error', title, errorText(error))
   }

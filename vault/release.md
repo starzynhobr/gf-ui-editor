@@ -150,6 +150,24 @@ Funções dormentes (`enabled_features`):
 
 Regras: no máximo 3 avisos por abertura; JSON inválido, sem internet ou `schema` diferente de 1 = nada acontece. Campo novo exige versão nova do app; versões antigas o ignoram. Mudança incompatível no formato → `"schema": 2` (as versões antigas passam a ignorar o arquivo inteiro).
 
+## Controles que o jogo passou a exigir (sem lançar versão)
+
+A partir da 0.9.6. Serve para o erro `ID=39 Child control can not found!`: o Consertar UI e o aviso de desatualizado passam a pedir o controle em todas as instalações.
+
+1. Descobrir o XML que tem o ID (o erro cita o `.cpp`; `VideoSetWnd.cpp` → `Option_video.xml`).
+2. Acrescentar no `app-manifest.json` da raiz:
+   ```json
+   "required_controls": {"option_video.xml": ["39", "42"]},
+   "hidden_controls": {"elfinventory.xml": ["9547"]}
+   ```
+   `hidden_controls` também são exigidos, mas entram ocultos quando vêm da UI oficial (barra que ficaria flutuando).
+3. Commit e push no `main`.
+
+- Vão só nomes de arquivo e números. O controle sai sempre da UI oficial ou da Violet/Black: um ID que elas não têm não faz nada.
+- A lista **soma** com `KNOWN_UPDATE_IDS` (`game_updates.py`), que não precisa ser repetida aqui; ao lançar versão, dá para passar os novos para lá.
+- Fica guardada nas preferências e vale sem internet. Tirou do arquivo, some na próxima abertura com internet.
+- Atualização nova do jogo normalmente **não** precisa disto: o editor compara a oficial nova com a anterior e acha sozinho o que surgiu.
+
 ## Quem ajudou a construir (sem lançar versão)
 
 A partir da 0.8.0, a lista do cartão STZ Labs pode mudar pelo repositório. Código: `src/gf_ui_editor/contributors.py`.

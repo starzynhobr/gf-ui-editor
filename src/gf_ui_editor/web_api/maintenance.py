@@ -416,6 +416,14 @@ class MaintenanceApi:
             return None
         return game_updates.reference_text(family_base.family_folder(project), key)
 
+    def _placement_text(self, path: Path, key: str, official: str) -> str | None:
+        """De onde tirar os controles novos deste XML: a Violet/Black, ou None para o oficial."""
+        project = getattr(self, "_project", None)
+        if project is None or not project.contains(path):
+            return None
+        own = project.read_path(path).read_bytes().decode(game_updates.UIDocument.encoding, "replace")
+        return family_base.placement_text(family_base.family_folder(project), key, own, official)
+
     def official_controls(self, path: str) -> dict:
         """Controles do oficial que o XML não tem: novos da atualização e outros, com tipo/textura/posição.
 

@@ -40,7 +40,8 @@ def _look(control) -> tuple:
 
 def _imported(project: Project) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
-    family = family_base.family_folder(project)
+    # Os importados podem ter vindo da Violet/Black mesmo sem a UI ser da família (placement_text).
+    family = family_base.family_folder(project) or family_base.base_folder()
     for relative in project.modified_files():
         path = project.resolve(relative)
         if not relative.lower().endswith(".xml") or not path.is_file():
