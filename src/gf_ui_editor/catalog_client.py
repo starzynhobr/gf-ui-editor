@@ -121,7 +121,11 @@ class CatalogClient:
 
         self.base = check_base(base) if base else base_url()
         self.install_id = install_id
-        self.tokens = tokens if tokens is not None else credentials.default_store()
+        if tokens is None:
+            # O cofre do Windows é só do catálogo oficial: um servidor de teste (GF_UI_CATALOG_URL) não
+            # pode receber a sessão da pessoa nem gravar a dele por cima.
+            tokens = credentials.default_store() if self.base == DEFAULT_BASE else credentials.MemoryTokenStore()
+        self.tokens = tokens
         self._transport = transport or _urllib_transport
         self.timeout = timeout
         parsed = urllib.parse.urlsplit(self.base)
@@ -180,6 +184,15 @@ class CatalogClient:
             return False
         parsed = urllib.parse.urlsplit(url)
         return (parsed.scheme, parsed.netloc.lower()) == self._origin and parsed.path.startswith("/v1/files/") and ".." not in parsed.path
+
+    def catalog_file(self, url: str) -> bytes:
+        """Uma imagem pública do catálogo (capa), sem o token da pessoa."""
+        if not self.is_catalog_file(url):
+            raise CatalogError("bad_response", "imagem fora do catálogo")
+        response = self._send("GET", url, self._headers(False))
+        if response.status != 200:
+            raise CatalogError(f"http_{response.status}", "", response.status)
+        return response.body
 
     # ---- públicas ------------------------------------------------------------------
     def health(self) -> dict:

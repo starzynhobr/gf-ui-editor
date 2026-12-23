@@ -94,6 +94,8 @@ export interface UiCheck {
   family: 'violet' | 'official' | 'unknown'
   match: number
   base_available: boolean
+  /** Controles que o jogo exige e a UI não tem, por arquivo. */
+  missing: { file: string; ids: string[] }[]
   issues: UiIssue[]
 }
 

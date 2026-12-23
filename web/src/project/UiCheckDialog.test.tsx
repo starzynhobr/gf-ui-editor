@@ -11,6 +11,7 @@ const report: UiCheck = {
   family: 'violet',
   match: 98,
   base_available: true,
+  missing: [{ file: 'Menu.xml', ids: ['8112'] }],
   issues: [
     { ...issue, kind: 'outside_window', file: 'ItemMallHot.xml' },
     { ...issue, kind: 'outside_texture', file: 'Cook.xml', fixable: false },
@@ -22,8 +23,8 @@ it('marca só o que dá para corrigir e separa os defeitos que a UI Violet tamb�
   render(<DialogHost />)
   const choice = openUiCheckDialog(report)
   expect((await screen.findByTestId('ui-check-family')).textContent).toContain('98%')
-  expect(screen.getAllByRole('checkbox')).toHaveLength(1)
+  expect(screen.getAllByRole('checkbox')).toHaveLength(2)
   expect(screen.queryByText('ElfBoxing.xml')).toBeNull()
   fireEvent.click(screen.getByTestId('ui-check-fix'))
-  expect(await choice).toEqual({ fix: [0] })
+  expect(await choice).toEqual({ fix: [0], controls: ['Menu.xml'] })
 })

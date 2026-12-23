@@ -11,15 +11,20 @@ Quem sugeriu, testou ou achou cada coisa. Anotar na hora em que chega; antes de 
 
 | Pessoa | Tipo | O que foi | Versão | No cartão |
 |---|---|---|---|---|
-| Mahito | teste | Dono da UI azul (1920x1080 e 1600x900), redesenhada por completo e testada no jogo; foram elas que revelaram os controles que faltavam no corretor e deram origem ao Verificar UI | 0.9.1-beta.2 | não |
-| Wisin | teste | Achou o erro "O elemento mudou desde o início da edição" ao apertar Enter no painel | 0.9.1-beta.2 | não |
-| Wisin | ideia | Avisou que a UI Black costuma ser atualizada primeiro; o corretor passou a aceitar UI Black ou UI Violet como base | 0.9.1-beta.2 | não |
-| Wisin | teste | Cedeu as UIs Noir e Fade para testar o corretor | 0.9.1-beta.2 | não |
-| Wisin | ideia | Sugeriu mostrar no topo da lista os arquivos que ainda precisam de edição depois de importar controles (grupo Pendentes) | 0.9.1-beta.3 | não |
-| Wisin | teste | Apagou um projeto e a UI saiu junto do UICustom; agora a cópia no jogo só vai se a pessoa marcar | 0.9.1-beta.4 | não |
-| Mahito | teste | Mostrou que guardar a UI oficial pelo launcher confundia quem está começando; o editor passou a baixar sozinho | 0.9.1-beta.4 | não |
-| Mahito | teste | Percebeu que o correio não mostrava o ouro inteiro ao digitar 999999; o editor passou a mostrar nos campos de digitar os dígitos que cabem | 0.9.1-beta.3 | não |
 
 ## Já no cartão
 
 Até a 0.7.0: Rosthy, Wisin e Harlem. O detalhe de cada um está no `contributors.json`.
+
+Wisin e Mahito também ajudaram muito com Testes/QA e com UIs próprias. No `contributors.json` desde 23/12/2026 (sai na próxima versão publicada):
+
+| Pessoa | Tipo | O que foi | Versão | No cartão |
+|---|---|---|---|---|
+| Mahito | teste | Dono da UI azul (1920x1080 e 1600x900), redesenhada por completo e testada no jogo; foram elas que revelaram os controles que faltavam no corretor e deram origem ao Verificar UI | 0.9.1-beta.2 | 23/12/2026 |
+| Wisin | teste | Achou o erro "O elemento mudou desde o início da edição" ao apertar Enter no painel | 0.9.1-beta.2 | 23/12/2026 |
+| Wisin | ideia | Avisou que a UI Black costuma ser atualizada primeiro; o corretor passou a aceitar UI Black ou UI Violet como base | 0.9.1-beta.2 | 23/12/2026 |
+| Wisin | teste | Cedeu as UIs Noir e Fade para testar o corretor | 0.9.1-beta.2 | 23/12/2026 |
+| Wisin | ideia | Sugeriu mostrar no topo da lista os arquivos que ainda precisam de edição depois de importar controles (grupo Pendentes) | 0.9.1-beta.3 | 23/12/2026 |
+| Wisin | teste | Apagou um projeto e a UI saiu junto do UICustom; agora a cópia no jogo só vai se a pessoa marcar | 0.9.1-beta.4 | 23/12/2026 |
+| Mahito | teste | Mostrou que guardar a UI oficial pelo launcher confundia quem está começando; o editor passou a baixar sozinho | 0.9.1-beta.4 | 23/12/2026 |
+| Mahito | teste | Percebeu que o correio não mostrava o ouro inteiro ao digitar 999999; o editor passou a mostrar nos campos de digitar os dígitos que cabem | 0.9.1-beta.3 | 23/12/2026 |

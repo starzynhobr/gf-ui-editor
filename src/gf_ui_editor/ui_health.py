@@ -17,8 +17,8 @@ import tempfile
 
 import numpy as np
 
-from . import family_base, game_updates, gamedata, gradient, missing_windows, project as project_module, repaint, theme_engine
-from .xml_document import DocumentError, UIDocument
+from . import family_base, game_updates, gamedata, frames, gradient, missing_windows, project as project_module, repaint, theme_engine
+from .xml_document import ANY_TAG_RE, DocumentError, UIDocument
 
 GUIDE = (0, 255, 33)  # cor das linhas-guia das texturas da família da UI Violet
 _GUIDE_ICON = 20
@@ -39,6 +39,8 @@ _SLOT = "536870912"
 _FUNCTIONAL = _BUTTONS | {"33554432", _SLOT}  # texto e slot; imagem pode ser enfeite do autor
 _OBSOLETE = 8
 _NEW_LAYOUT = 0.25  # parte dos controles que mudou de lugar para a janela contar como de outra planta
+_SAME_PIECE = 0.9  # parte do recorte em que as duas texturas têm (ou não têm) desenho
+_HIDDEN = 8  # controle encolhido até aqui é truque de quem quis escondê-lo
 _OVERFLOW = 2  # sobra de 1 ou 2 pixels na borda da textura não aparece
 _SKIP_STATES = {"offset", "foreground", "thumb"}
 
@@ -263,6 +265,7 @@ class _Checker:
         self.painter = repaint.Painter(self.art_pair)
         self.reliability: float | None = None
         self.gradient: gradient.GradientPainter | None = None  # só quando a pintura lisa não serve e esta serve
+        self._frame: tuple[frames.Frame | None] | None = None
         self.sizes: dict[str, tuple[int, int] | None] = {}
         art = family_base.theme_base() if self.family.folder is not None else None
         self.reference_art = (
@@ -274,13 +277,23 @@ class _Checker:
         if self.reliability is None:
             self.reliability = self.painter.reliability()
             if self.reliability < missing_windows.RELIABLE and self.reference_art:
-                painter = gradient.GradientPainter(self.art_pair, self._drawn_windows)
+                painter = gradient.GradientPainter(self.art_pair, self.drawn_windows)
                 score = painter.reliability()
                 if score >= missing_windows.RELIABLE:
                     self.reliability, self.gradient = score, painter
         return self.reliability >= missing_windows.RELIABLE
 
-    def _drawn_windows(self) -> list[gradient.Window]:
+    def frame(self) -> frames.Frame | None:
+        """A moldura das janelas desta UI, quando não é a da Violet em outras cores."""
+        if self._frame is None:
+            found = None
+            if self.can_paint() and self.gradient is None:
+                windows = [(window.texture, window.crop) for window in self.drawn_windows()]
+                found = frames.learn(windows, self.art_pair, self.painter.paint_all)
+            self._frame = (found,)
+        return self._frame[0]
+
+    def drawn_windows(self) -> list[gradient.Window]:
         """O fundo de cada janela da base, recortado do tamanho em que aparece."""
         found = []
         for path in sorted(self.family.folder.glob("*.xml")) if self.family.folder is not None else ():
@@ -333,8 +346,24 @@ class _Checker:
             return True
         size = self.size(texture)
         return size is not None and all(
-            left + width <= size[0] + _OVERFLOW and top + height <= size[1] + _OVERFLOW for left, top, width, height in known.states
-        )
+            left >= 0 and top >= 0 and left + width <= size[0] + _OVERFLOW and top + height <= size[1] + _OVERFLOW
+            for left, top, width, height in known.states
+        ) and self._same_piece(texture, known.states)
+
+    def _same_piece(self, texture: str, states: list[Rect]) -> bool:
+        """A UI desenhou nesse recorte a mesma peça que a base, e não outra coisa (o contorno coincide)."""
+        if texture not in self.textures or texture not in self.reference_art:
+            # sem as duas texturas não dá para comparar: só peça pequena, que não cobre a tela se vier errada
+            return all(width <= 100 and height <= 60 for _left, _top, width, height in states)
+        mine, art = _pixels(self.textures[texture]), _pixels(self.reference_art[texture])
+        if mine is None or art is None:
+            return False
+        for left, top, width, height in states:
+            box = (slice(top, top + height), slice(left, left + width))
+            ours, theirs = mine[box][..., 3] > 40, art[box][..., 3] > 40
+            if ours.shape != theirs.shape or not ours.size or (ours == theirs).mean() < _SAME_PIECE:
+                return False
+        return True
 
     def _split(self, issue: Issue) -> list[Issue]:
         """Separa os controles que a base da família resolve dos que pedem ajuste à mão."""
@@ -509,8 +538,12 @@ class _Checker:
             reference = game_updates.reference_text(self.family.folder, entry.relative)
             if text != reference and text != game_updates.official_text_for(self.game_dir, entry.relative):
                 try:
-                    UIDocument.load(path, xml_encoding=False)
+                    document = UIDocument.load(path, xml_encoding=False)
+                    # Um ">" sobrando existe até na UI Violet e o jogo aceita; outro texto derruba o jogo.
+                    broken = any(stray.strip("> \t\r\n") for _line, stray in document.stray_texts())
                 except (DocumentError, OSError):
+                    broken = True
+                if broken:
                     issues.append(Issue("broken_xml", entry.relative, repairable=repaired_xml(path.read_bytes()) is not None))
             self._check_file(entry.relative, text, issues, used, backgrounds)
         self._check_textures(issues, used, backgrounds)
@@ -544,6 +577,8 @@ class _Checker:
             if size is None:
                 if texture not in self.textures and texture not in self.official:
                     missing.setdefault(texture, []).append(control.window_id)
+                continue
+            if max(control.rect[2:]) <= _HIDDEN:
                 continue
             if any(
                 left < 0 or top < 0 or left + width > size[0] + _OVERFLOW or top + height > size[1] + _OVERFLOW
@@ -620,9 +655,21 @@ def check(project: project_module.Project, progress: Callable[[int, int], None] 
 
 # ---- correções -----------------------------------------------------------------
 def repaired_xml(raw: bytes) -> bytes | None:
-    """XML com atributos colados (`WindowID="1"WindowHeight="492"`) separados; None se não basta isso."""
-    fixed, count = re.subn(rb'"([A-Za-z_]\w*\s*=\s*")', rb'" \1', raw)
-    if not count:
+    """XML com atributos colados (`WindowID="1"WindowHeight="492"`) separados e sem texto solto antes
+    ou entre as tags (`/>  Description="" />`); None se não basta isso."""
+    fixed = re.sub(rb'"([A-Za-z_]\w*\s*=\s*")', rb'" \1', raw)
+    text, kept, end = fixed.decode("latin-1"), [], None
+    for match in ANY_TAG_RE.finditer(text):
+        if end is not None:
+            between = text[end:match.start()]
+            kept.append(between if not between.strip() else re.sub(r"\S+[ \t]*", "", between).lstrip(" \t"))
+        else:  # antes da primeira tag só vale a marca de codificação
+            kept.append("\xef\xbb\xbf" if text.startswith("\xef\xbb\xbf") else "")
+        kept.append(match.group())
+        end = match.end()
+    if end is not None:
+        fixed = ("".join(kept) + text[end:]).encode("latin-1")
+    if fixed == raw:
         return None
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "janela.xml"

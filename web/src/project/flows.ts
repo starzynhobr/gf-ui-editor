@@ -11,10 +11,10 @@ import { confirm, message, prompt } from '../ui/dialogs'
 import { promptMultiline } from '../ui/MultilinePrompt'
 import { openCleanupDialog } from './CleanupDialog'
 import { openUiCheckDialog } from './UiCheckDialog'
-import { openOfficialControlsDialog, openOfficialFixAllDialog, openOfficialReferenceDialog } from './OfficialDialogs'
+import { openOfficialControlsDialog, openOfficialReferenceDialog } from './OfficialDialogs'
 import { officialKey, refreshOfficialStatus, startOfficialScan, useOfficial } from './official'
 import { openPullDialog } from './PullDialog'
-import { toolsApi, type PullCandidate } from './toolsApi'
+import { toolsApi, type PullCandidate, type UiIssue } from './toolsApi'
 import { openVersionsDialog } from './VersionsDialog'
 
 const same = (a: string | null | undefined, b: string | null | undefined) => a != null && b != null && a.toLowerCase() === b.toLowerCase()
@@ -208,38 +208,6 @@ export async function openOfficialCompare(focusId: string | null = null): Promis
   }
 }
 
-export async function openOfficialFixAll(): Promise<void> {
-  const shell = useShell.getState().shell
-  const root = shell?.project?.root
-  if (!root) return
-  const outdated = Object.values(useOfficial.getState().diffs)
-    .filter((item) => item.new_ids.length > 0)
-    .sort((a, b) => a.relative.localeCompare(b.relative))
-  if (!outdated.length) return
-  const selected = await openOfficialFixAllDialog(outdated, () => void resolveGameError())
-  if (!selected?.length) return
-  const openKey = officialKey(shell.project?.ui_dir, shell.open_path)
-  if (openKey && selected.some((rel) => rel.replace(/\\/g, '/').toLowerCase() === openKey) && docState().dirty) {
-    if (!(await saveBeforeProjectAction())) return
-  }
-  try {
-    const result = await withProgress(t('Corrigindo controles da atualização…'), () => toolsApi.officialFixAll(selected))
-    await projectFilesChanged(root, result.open_affected)
-    if (result.inserted_controls > 0) {
-      await message(
-        'info',
-        t('Controles atualizados'),
-        t('{controls} controle(s) adicionado(s) em {files} arquivo(s). Um backup foi salvo em Versões; clique em Enviar para o jogo para testar.', {
-          controls: result.inserted_controls,
-          files: result.fixed_files,
-        }),
-      )
-    }
-  } catch (error) {
-    await message('error', t('Não foi possível corrigir'), errorText(error))
-  }
-}
-
 export function dismissOfficialBanner(): void {
   const shell = useShell.getState().shell
   const key = officialKey(shell?.project?.ui_dir, shell?.open_path)
@@ -321,7 +289,7 @@ export async function openControls(path: string, ids: string[], page?: 'elements
 
 // ---- verificar a UI -------------------------------------------------------------------------------
 export async function openUiCheck(): Promise<void> {
-  const title = t('Verificar UI')
+  const title = t('Consertar UI')
   const root = useShell.getState().shell?.project?.root
   if (!root || !(await saveBeforeProjectAction())) return
   try {
@@ -332,13 +300,28 @@ export async function openUiCheck(): Promise<void> {
       await openControls(choice.open.path, choice.open.ids, 'elements')
       return
     }
-    const result = await withProgress(t('Corrigindo a UI…'), () => toolsApi.uiCheckFix(choice.fix))
+    let current = report
+    let fix = choice.fix
+    let affected = false
+    const files = new Set<string>()
+    if (choice.controls.length) {
+      const added = await withProgress(t('Adicionando os controles que faltam…'), () => toolsApi.officialFixAll(choice.controls))
+      affected = added.open_affected
+      added.files.forEach((file) => files.add(file.toLowerCase()))
+      // Os controles novos mudam o que há para corrigir; o que a pessoa desmarcou continua de fora.
+      const key = (issue: UiIssue) => `${issue.kind}|${issue.file}`
+      const refused = new Set(report.issues.filter((issue, index) => issue.fixable && !issue.inherited && !choice.fix.includes(index)).map(key))
+      current = await withProgress(t('Verificando a UI…'), () => toolsApi.uiCheck())
+      fix = current.issues.flatMap((issue, index) => (issue.fixable && !issue.inherited && !refused.has(key(issue)) ? [index] : []))
+    }
+    const result = fix.length ? await withProgress(t('Corrigindo a UI…'), () => toolsApi.uiCheckFix(fix)) : { files: [], open_affected: false }
+    result.files.forEach((file) => files.add(file.toLowerCase()))
     await withProgress(t('Conferindo o resultado…'), () => toolsApi.uiCheckRecord())
-    await projectFilesChanged(root, result.open_affected)
+    await projectFilesChanged(root, affected || result.open_affected)
     await message(
       'info',
       title,
-      t('{count} arquivo(s) corrigido(s). Um backup foi salvo em Versões; clique em Enviar para o jogo para testar.', { count: result.files.length }),
+      t('{count} arquivo(s) corrigido(s). Um backup foi salvo em Versões; clique em Enviar para o jogo para testar.', { count: files.size }),
     )
   } catch (error) {
     await message('error', title, errorText(error))

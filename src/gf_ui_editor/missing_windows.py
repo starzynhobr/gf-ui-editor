@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from . import game_updates, gradient, theme_engine
+from . import frames, game_updates, gradient, theme_engine
 from .xml_document import UIDocument
 
 if TYPE_CHECKING:
@@ -167,7 +167,13 @@ def import_windows(checker: "_Checker", files: list[str], step: Callable[[], Non
         if art is None:
             return False
         if checker.gradient is None:
-            write_texture(name, checker.painter.paint_all(texture, art))
+            pixels = checker.painter.paint_all(texture, art)
+            frame = checker.frame()
+            if frame is not None:
+                for left, top, width, height in {window.crop for window in checker.drawn_windows() if window.texture == texture}:
+                    area = slice(top, top + height), slice(left, left + width)
+                    frames.apply(frame, art[area], pixels[area])
+            write_texture(name, pixels)
             return True
         # uma pintura anterior também serve outras janelas: só mudam os recortes destas
         before = project.ui_dir / name

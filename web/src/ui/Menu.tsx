@@ -10,6 +10,8 @@ export interface MenuItem {
   disabled?: boolean
   checked?: boolean
   danger?: boolean
+  /** Destaca a ação principal do grupo. */
+  accent?: boolean
   hint?: string
   separator?: boolean
   submenu?: MenuItem[]
@@ -78,7 +80,7 @@ function MenuList({ items, x, y, alignRight }: OpenMenu) {
             role="menuitem"
             disabled={item.disabled}
             className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-left disabled:opacity-40 enabled:hover:bg-hover ${
-              item.danger ? 'text-danger' : 'text-text'
+              item.danger ? 'text-danger' : item.accent ? 'font-semibold text-accent-text' : 'text-text'
             } ${sub?.index === index ? 'bg-hover' : ''}`}
             onMouseEnter={(event) => {
               if (item.submenu) {

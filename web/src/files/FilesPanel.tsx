@@ -2,7 +2,7 @@
 // salvas, como a clássica), filtro e lista virtualizada (com ícones são ~18 mil arquivos).
 import { call } from '../bridge'
 import { useOfficial } from '../project/official'
-import { openOfficialFixAll } from '../project/flows'
+import { openUiCheck } from '../project/flows'
 import { atlasModule } from '../shell/atlas'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -309,10 +309,10 @@ export default function FilesPanel() {
             <span className="section-label flex-1 text-warning">{t('DESATUALIZADOS · {count}', { count: outdatedIndices.length })}</span>
             <button
               className="btn h-5 border-warning-border bg-transparent px-1.5 text-[10.5px] text-warning"
-              onClick={() => void openOfficialFixAll()}
+              onClick={() => void openUiCheck()}
               data-testid="files-outdated-fix"
             >
-              {t('Corrigir')}
+              {t('Consertar')}
             </button>
           </div>
           <div className="max-h-36 overflow-y-auto">

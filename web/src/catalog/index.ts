@@ -3,7 +3,7 @@
 // A tela fica em CatalogHost.
 import { create } from 'zustand'
 import { t } from '../i18n'
-import { catalogApi, type CatalogState, type CustomCover, type Screenshot, type SubmitForm, type SubmitInfo, type VariantParent } from './catalogApi'
+import { catalogApi, type CatalogState, type CustomCover, type PublishedItem, type Screenshot, type SubmitForm, type SubmitInfo, type VariantParent } from './catalogApi'
 
 export type CatalogTab = 'explore' | 'installed' | 'submit' | 'moderation'
 
@@ -15,9 +15,11 @@ interface Catalog {
   state: CatalogState | null
   /** Catálogo dormente: o ícone só aparece com o manifesto remoto ou a prévia das Configurações. */
   visible: boolean
+  /** Minhas UIs publicadas, já lidas: a tela inicial volta sem piscar. */
+  published: PublishedItem[]
 }
 
-export const useCatalog = create<Catalog>(() => ({ open: false, tab: 'explore', detail: null, state: null, visible: false }))
+export const useCatalog = create<Catalog>(() => ({ open: false, tab: 'explore', detail: null, state: null, visible: false, published: [] }))
 
 /** Relê se o catálogo aparece (ao abrir o editor e ao mudar a prévia). Escondido: fecha. */
 export async function refreshCatalogVisibility(): Promise<boolean> {

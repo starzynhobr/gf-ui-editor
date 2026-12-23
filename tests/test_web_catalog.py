@@ -574,3 +574,67 @@ def test_mod_prepare_queue_caches_multiple_and_keeps_others_on_approve(env):
         client.mod_submission = orig_sub
         client.mod_download = orig_dl
         client.mod_approve = orig_approve
+
+
+def test_published_panel_links_projects_and_brings_a_deleted_one_back(env, monkeypatch):
+    api, fake, game = env
+    monkeypatch.setattr("gf_ui_editor.desktop.open_url", lambda _url: None)
+    monkeypatch.setattr("time.sleep", lambda _s: None)
+    me = {"id": "usr_fake", "name": "Pessoa de Teste", "avatar_url": None}
+    for package_id, name in (("pkg_minhaui1", "STZ Azul"), ("pkg_minhaui2", "STZ-Rosa")):
+        fake.add_package({"name": name, "type": "partial", "version": "1.0.0"}, {"ui/A.xml": xml()}, package_id=package_id, author=me)
+    assert api.catalog_published() == {"logged_in": False, "items": [], "stale": False}
+    api.catalog_login()
+    api._catalog_login_thread.join(10)
+    api.create_project({"name": "STZ Rosa", "source": str(game / "UI"), "game_dir": str(game), "light": True})
+
+    first = api.catalog_published()  # nada guardado ainda: não espera a rede
+    assert first["items"] == [] and first["stale"]
+    items = {item["id"]: item for item in api.catalog_published(True)["items"]}
+    assert set(items) == {"pkg_minhaui1", "pkg_minhaui2"}  # só os meus
+    assert items["pkg_minhaui1"]["projects"] == [] and items["pkg_minhaui1"]["version"] == "1.0.0"
+    assert items["pkg_minhaui1"]["cover_url"].startswith(api.catalog_state()["files_base"])
+    assert [row["title"] for row in items["pkg_minhaui2"]["projects"]] == ["STZ Rosa"]  # sem vínculo: pelo nome
+
+    # o projeto sumiu: baixar de volta liga de novo, e o próximo envio é versão nova do mesmo pacote
+    result = api.catalog_install("pkg_minhaui1", "edit")
+    assert result["ok"] and not result["published"]
+    again = {item["id"]: item for item in api.catalog_published()["items"]}
+    assert [row["root"] for row in again["pkg_minhaui1"]["projects"]] == [result["root"]]
+    assert api.catalog_submit_info()["published"]["package_id"] == "pkg_minhaui1"
+    # pacote de outra pessoa não vira meu
+    api.catalog_install("pkg_sample_ui", "edit")
+    assert api.catalog_submit_info().get("published") is None
+    api.catalog_logout()
+    assert api.catalog_published()["items"] == []
+
+
+def test_published_panel_is_kept_on_disk(env, monkeypatch):
+    api, fake, game = env
+    monkeypatch.setattr("gf_ui_editor.desktop.open_url", lambda _url: None)
+    monkeypatch.setattr("time.sleep", lambda _s: None)
+    me = {"id": "usr_fake", "name": "Pessoa de Teste", "avatar_url": None}
+    fake.add_package({"name": "STZ Azul", "type": "partial", "version": "1.0.0"}, {"ui/A.xml": xml()}, package_id="pkg_minhaui1", author=me)
+    api.catalog_login()
+    api._catalog_login_thread.join(10)
+    api.catalog_published(True)
+    folder = project_module.PROJECTS_ROOT / ".catalog-cache"
+    assert len(list(folder.glob("*.webp"))) == 1
+    assert api._catalog().tokens.get() not in (folder / "published.json").read_text(encoding="utf-8")
+
+    def no_network(*_args, **_kwargs):
+        raise AssertionError("não devia usar a rede")
+
+    again = Api(game)  # o editor reaberto, com a mesma sessão
+    again._catalog().tokens.set(api._catalog().tokens.get())
+    monkeypatch.setattr(again._catalog(), "_send", no_network)
+    saved = again.catalog_published()
+    assert not saved["stale"] and saved["items"][0]["thumb"].startswith("data:image/webp;base64,")
+    monkeypatch.setattr("gf_ui_editor.web_api.catalog.PUBLISHED_TTL", 0.0)
+    assert again.catalog_published()["stale"] and again.catalog_published()["items"]
+
+    other = Api(game)  # outra conta neste PC não vê a lista
+    other._catalog().tokens.set("outra-sessao")
+    assert other.catalog_published()["items"] == []
+    api.catalog_logout()
+    assert not folder.exists()

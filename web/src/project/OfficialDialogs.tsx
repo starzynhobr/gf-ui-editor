@@ -5,7 +5,7 @@ import { kindLabel } from '../elements/kinds'
 import { t, useT } from '../i18n'
 import { Modal, openDialog } from '../ui/dialogs'
 import { refreshOfficialStatus } from './official'
-import { toolsApi, type FileDiff, type OfficialControls, type OfficialStatus } from './toolsApi'
+import { toolsApi, type OfficialControls, type OfficialStatus } from './toolsApi'
 import { useListAnimation } from '../ui/animate'
 
 const LAUNCHER_NAME = 'UI Padrão'
@@ -208,110 +208,6 @@ export function openOfficialControlsDialog(controls: OfficialControls, focusId: 
           close()
           resolve(ids)
         }}
-      />
-    )),
-  )
-}
-
-function FixAllControls({
-  items,
-  onDone,
-  onResolveError,
-}: {
-  items: FileDiff[]
-  onDone: (files: string[] | null) => void
-  onResolveError: () => void
-}) {
-  const animate = useListAnimation()
-  useT()
-  const [checked, setChecked] = useState<Set<string>>(() => new Set(items.map((item) => item.relative)))
-  const toggle = (relative: string, on: boolean) =>
-    setChecked((prev) => {
-      const next = new Set(prev)
-      if (on) next.add(relative)
-      else next.delete(relative)
-      return next
-    })
-  const selected = items.filter((item) => checked.has(item.relative))
-  const totalControls = selected.reduce((sum, item) => sum + item.new_ids.length, 0)
-
-  return (
-    <Modal
-      title={t('Atualizar controles da UI')}
-      onClose={() => onDone(null)}
-      width={560}
-      footer={
-        <>
-          <button className="btn shrink-0 whitespace-nowrap" onClick={() => onDone(null)}>
-            {t('Cancelar')}
-          </button>
-          <button
-            className="btn btn-primary shrink-0 whitespace-nowrap"
-            disabled={!selected.length}
-            onClick={() => onDone(selected.map((item) => item.relative))}
-            data-testid="official-fix-all-confirm"
-          >
-            {t('Corrigir {count} arquivo(s)', { count: selected.length })}
-          </button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-2.5" data-testid="official-fix-all-dialog">
-        <p className="text-[12.5px] leading-snug text-text">
-          {t('Estes arquivos estão sem {count} controle(s) novo(s) da atualização do jogo. Controles que a UI removeu de propósito não entram aqui.', { count: totalControls })}
-        </p>
-        <div ref={animate} className="max-h-72 overflow-y-auto rounded-md border border-border bg-card">
-          {items.map((item) => (
-            <label
-              key={item.relative}
-              className="flex cursor-pointer items-start gap-2.5 border-b border-border/60 px-3 py-2 text-[12.5px] last:border-b-0 hover:bg-hover"
-            >
-              <input
-                type="checkbox"
-                checked={checked.has(item.relative)}
-                onChange={(event) => toggle(item.relative, event.target.checked)}
-                className="mt-0.5"
-              />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex items-center gap-2">
-                  <span className="truncate font-semibold text-bright">{item.relative}</span>
-                  <span className="font-mono text-[10.5px] text-warning">+{item.new_ids.length}</span>
-                </span>
-                <span className="truncate font-mono text-[11px] text-muted">
-                  ID: {item.new_ids.slice(0, 8).join(', ')}{item.new_ids.length > 8 ? '…' : ''}
-                </span>
-              </span>
-            </label>
-          ))}
-        </div>
-        <p className="text-[12px] leading-snug text-muted">
-          {t('Um backup automático é salvo em Versões antes de alterar os arquivos. Depois de corrigir, clique em Enviar para o jogo.')}
-        </p>
-        <button
-          type="button"
-          className="self-start text-left text-[12px] text-accent-text hover:underline"
-          onClick={() => {
-            onDone(null)
-            onResolveError()
-          }}
-        >
-          {t('Ainda deu erro no jogo? Colar mensagem de erro')}
-        </button>
-      </div>
-    </Modal>
-  )
-}
-
-export function openOfficialFixAllDialog(items: FileDiff[], onResolveError: () => void): Promise<string[] | null> {
-  return new Promise((resolve) =>
-    openDialog((close) => (
-      <FixAllControls
-        items={items}
-        onDone={(files) => {
-          close()
-          resolve(files)
-        }}
-        onResolveError={onResolveError}
       />
     )),
   )

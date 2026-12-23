@@ -1,15 +1,15 @@
-// Verificar UI: família da UI e os defeitos que só aparecem no jogo, agrupados por tipo.
+// Consertar UI: o que falta para o jogo abrir, família da UI e os defeitos que só aparecem no jogo, agrupados por tipo.
 import { useMemo, useState } from 'react'
 import { t, useT } from '../i18n'
 import { Modal, openDialog } from '../ui/dialogs'
 import type { UiCheck, UiIssue, UiIssueKind } from './toolsApi'
 
-export type UiCheckChoice = { fix: number[]; open?: undefined } | { open: UiIssue; fix?: undefined }
+export type UiCheckChoice = { fix: number[]; controls: string[]; open?: undefined } | { open: UiIssue; fix?: undefined }
 
 export function kindText(kind: UiIssueKind): [string, string] {
   switch (kind) {
     case 'broken_xml':
-      return [t('XML com erro'), t('O editor não consegue abrir o arquivo.')]
+      return [t('XML com erro'), t('Há um erro de escrita no arquivo: o jogo pode fechar ao carregar a UI, ou o editor não consegue abrir.')]
     case 'old_layout':
       return [t('Janela com a planta antiga'), t('Os controles novos ficaram por cima dos botões dela. Corrigir usa a janela da UI Violet ou UI Black com a arte desta UI; mudanças de posição feitas nela se perdem.')]
     case 'old_background':
@@ -54,6 +54,15 @@ function Check({ report, onDone }: { report: UiCheck; onDone: (choice: UiCheckCh
   const [checked, setChecked] = useState<Set<number>>(
     () => new Set(report.issues.flatMap((issue, index) => (issue.fixable && !issue.inherited ? [index] : []))),
   )
+  const missing = report.missing ?? []
+  const [controls, setControls] = useState<Set<string>>(() => new Set(missing.map((item) => item.file)))
+  const toggleControls = (file: string) =>
+    setControls((current) => {
+      const next = new Set(current)
+      if (!next.delete(file)) next.add(file)
+      return next
+    })
+  const total = checked.size + controls.size
   const toggle = (index: number) =>
     setChecked((current) => {
       const next = new Set(current)
@@ -62,7 +71,7 @@ function Check({ report, onDone }: { report: UiCheck; onDone: (choice: UiCheckCh
     })
   return (
     <Modal
-      title={t('Verificar UI')}
+      title={t('Consertar UI')}
       width={620}
       onClose={() => onDone(null)}
       footer={
@@ -70,18 +79,42 @@ function Check({ report, onDone }: { report: UiCheck; onDone: (choice: UiCheckCh
           <button className="btn" onClick={() => onDone(null)}>
             {t('Fechar')}
           </button>
-          <button className="btn btn-primary" disabled={!checked.size} onClick={() => onDone({ fix: [...checked] })} data-testid="ui-check-fix">
-            {t('Corrigir {count}', { count: checked.size })}
+          <button className="btn btn-primary" disabled={!total} onClick={() => onDone({ fix: [...checked], controls: [...controls] })} data-testid="ui-check-fix">
+            {t('Consertar {count}', { count: total })}
           </button>
         </>
       }
     >
       <div className="space-y-3" data-testid="ui-check-dialog">
-        <p className="text-[12.5px] leading-snug text-text" data-testid="ui-check-family">
-          {familyText(report)}
+        <p className="text-[12.5px] leading-snug text-text">
+          {t('Escolha o que consertar. Antes de mudar qualquer coisa, o editor guarda uma cópia em Versões do projeto.')}
         </p>
-        {!groups.length && <div className="font-semibold text-bright">{t('Nenhum defeito encontrado.')}</div>}
+        {!groups.length && !missing.length && <div className="font-semibold text-bright">{t('Nenhum defeito encontrado.')}</div>}
         <div className="max-h-[400px] space-y-3 overflow-y-auto">
+          {missing.length > 0 && (
+            <section data-testid="ui-check-controls">
+              <div className="font-semibold text-bright">
+                {t('Controles que faltam')} <span className="font-mono text-[11px] text-warning">{missing.length}</span>
+              </div>
+              <div className="mb-1.5 text-[12px] leading-snug text-muted">
+                {t('O jogo procura estes controles e pode fechar com erro sem eles. Depois de adicionar, o editor verifica de novo e conserta também o que aparecer: uma janela em que eles não couberem é trocada pela atual, com a arte desta UI.')}
+              </div>
+              <div className="rounded-md border border-border bg-card">
+                {missing.map((item) => (
+                  <label key={item.file} className="flex items-center gap-2.5 border-b border-border/60 px-3 py-1.5 text-[12.5px] last:border-b-0">
+                    <input type="checkbox" aria-label={item.file} checked={controls.has(item.file)} onChange={() => toggleControls(item.file)} />
+                    <span className="min-w-0 flex-1 truncate text-text">
+                      {item.file}
+                      <span className="ml-2 font-mono text-[11px] text-muted">
+                        {item.ids.slice(0, 6).join(', ')}
+                        {item.ids.length > 6 ? '…' : ''}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </section>
+          )}
           {groups.map(([kind, indexes]) => {
             const [title, detail] = kindText(kind)
             return (
@@ -125,7 +158,10 @@ function Check({ report, onDone }: { report: UiCheck; onDone: (choice: UiCheckCh
             {t('Outros {count} recortes fora da textura existem iguais na própria UI Violet, quase todos em telas antigas.', { count: inherited })}
           </p>
         )}
-        <p className="text-[12px] leading-snug text-muted">{t('O que não tem caixa de seleção precisa de ajuste à mão.')}</p>
+        {groups.length > 0 && <p className="text-[12px] leading-snug text-muted">{t('O que não tem caixa de seleção precisa de ajuste à mão.')}</p>}
+        <p className="text-[12px] leading-snug text-muted" data-testid="ui-check-family">
+          {familyText(report)}
+        </p>
       </div>
     </Modal>
   )

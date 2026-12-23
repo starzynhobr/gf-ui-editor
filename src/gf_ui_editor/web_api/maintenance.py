@@ -443,6 +443,7 @@ class MaintenanceApi:
             "family": report.family,
             "match": round(report.match * 100),
             "base_available": report.base_available,
+            "missing": self._missing_controls(project),
             "issues": [
                 {
                     "kind": issue.kind, "file": issue.file, "ids": issue.ids, "texture": issue.texture,
@@ -452,6 +453,19 @@ class MaintenanceApi:
                 for issue in report.issues
             ],
         }
+
+    def _missing_controls(self, project: Project) -> list[dict]:
+        """Controles que o jogo exige e a UI não tem (podem derrubar o jogo), por arquivo."""
+        if getattr(self, "_official_root", None) != project.root:
+            try:
+                diffs, _unavailable = game_updates.scan(
+                    project.game_dir, project.resolve, project.base_bytes, family_base.family_folder(project)
+                )
+            except (OSError, ValueError):
+                return []
+            self._official_diffs, self._official_root = diffs, project.root
+        found = sorted((diff for diff in self._official_diffs.values() if diff.new_ids), key=lambda diff: diff.relative.lower())
+        return [{"file": diff.relative, "ids": list(diff.new_ids)} for diff in found]
 
     def ui_check_fix(self, indexes: list[int]) -> dict:
         """Corrige os achados escolhidos da última verificação, com uma versão guardada antes."""

@@ -45,6 +45,7 @@ from .. import (
     text_data,
 )
 from ..project import Project, list_projects
+from ..published_cache import PublishedCache, owner
 
 COVER_SIZE = list(cs.COVER_SIZE)
 COVER_SCENE_LIMIT = 8  # janelas que dá para marcar na capa
@@ -88,6 +89,8 @@ DISABLED = {"error": "catalog_disabled"}
 MANIFEST_WAIT_SECONDS = 10.0  # o mesmo de web_api/updates.py
 VARIANT_ID = re.compile(r"pkg_[a-z0-9]{6,20}")
 VARIANT_PARENTS_MAX = 20  # pacotes meus consultados para "Variante de outro pacote meu"
+PUBLISHED_TTL = 1800.0  # segundos até perguntar de novo ao servidor pelas minhas UIs
+PUBLISHED_MAX = 30
 PUBLISHED_KEY = "catalog_published"  # vínculo de envio (separado de "catalog", que é só de instalados)
 MAX_CACHED_MOD_REVIEWS = 12
 
@@ -273,6 +276,12 @@ class CatalogApi:
             return _error(exc)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
+        mine = next((item for item in (getattr(self, "_published_cache", None) or (0, []))[1] if item["id"] == package_id), None)
+        if mine is not None:  # baixei de volta uma UI minha: o próximo envio é uma versão nova dela
+            _save_published_meta(result.project.root, {
+                "package_id": package_id, "name": mine["name"], "version": contents.manifest["version"],
+                "type": contents.manifest["type"],
+            })
         self._open_path = None
         self._load_project(result.project.root)
         self._open_path = self._last_file()
@@ -532,6 +541,8 @@ class CatalogApi:
     def catalog_logout(self) -> None:
         self._catalog().logout()
         self._catalog_user = None
+        self._published_cache = None
+        PublishedCache(self._projects_root()).clear()
 
     @_requires_catalog
     def catalog_like(self, package_id: str, liked: bool) -> dict:
@@ -554,6 +565,95 @@ class CatalogApi:
             return self._catalog().my_packages()
         except _KNOWN as exc:
             return _error(exc)
+
+    @_requires_catalog
+    def catalog_published(self, refresh: bool = False) -> dict:
+        """Painel "Suas UIs publicadas": cada pacote meu, com miniatura, estado do último envio e os
+        projetos deste PC ligados a ele. Sem `refresh` responde na hora com o que está guardado no PC, sem
+        rede; `stale` diz que passou de PUBLISHED_TTL e vale chamar de novo com `refresh`."""
+        client = self._catalog()
+        if not client.logged_in():
+            return {"logged_in": False, "items": [], "stale": False}
+        cache, who = PublishedCache(self._projects_root()), owner(client.tokens.get())
+        known = getattr(self, "_published_cache", None) or cache.load(who)
+        if refresh:
+            try:
+                known = (time.time(), self._published_from_server(client, cache))
+            except _KNOWN as exc:
+                return _error(exc)
+            cache.save(who, *known)
+        self._published_cache = known
+        at, items = known or (0.0, [])
+        projects = self._projects_by_package(items)
+        return {
+            "logged_in": True,
+            "stale": not 0 <= time.time() - at < PUBLISHED_TTL,
+            "items": [{**item, "thumb": cache.thumb(item["cover_url"]), "projects": projects.get(item["id"], [])} for item in items],
+        }
+
+    def _published_expired(self) -> None:
+        """Acabei de enviar algo: o painel mostra a lista guardada e já busca a nova."""
+        known = getattr(self, "_published_cache", None)
+        self._published_cache = (0.0, known[1]) if known else None
+
+    def _published_from_server(self, client: cc.CatalogClient, cache: PublishedCache) -> list[dict]:
+        packages: dict[str, dict] = {}
+        rows = [row for row in client.my_packages().get("items") or [] if isinstance(row, dict)]
+        rows.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)  # o envio mais novo primeiro
+        for row in rows:
+            if not isinstance(row.get("id"), str) or row.get("status") in ("uploading", "superseded"):
+                continue
+            item = packages.setdefault(row["id"], {
+                "id": row["id"], "name": str(row.get("name") or row["id"]), "version": None, "type": row.get("type"),
+                "removed": row.get("package_status") not in (None, "active"), "cover_url": None, "downloads": 0, "likes": 0,
+                "submission": {"version": row.get("version"), "status": row.get("status"), "reason": row.get("reason")},
+            })
+            if row.get("status") == "approved" and item["version"] is None:
+                item["version"] = row.get("version")
+        items = [item for item in packages.values() if not item["removed"]][:PUBLISHED_MAX]
+
+        def fill(item: dict) -> None:
+            if item["version"] is None:
+                return  # ainda na fila: não há página pública
+            try:
+                detail = client.package(item["id"])
+            except _KNOWN:
+                return
+            cover, stats = detail.get("cover_url"), detail.get("stats") or {}
+            item.update(
+                name=str(detail.get("name") or item["name"]), version=detail.get("version") or item["version"],
+                type=detail.get("type") or item["type"], language=detail.get("language"),
+                cover_url=cover if client.is_catalog_file(cover) else None,
+                downloads=stats.get("downloads") or 0, likes=stats.get("likes") or 0,
+            )
+            if item["cover_url"] and not cache.has_thumb(item["cover_url"]):
+                try:
+                    cache.add_thumb(item["cover_url"], client.catalog_file(item["cover_url"]))
+                except _KNOWN:
+                    pass  # fica sem miniatura até a próxima atualização
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="gf-ui-published") as pool:
+            list(pool.map(fill, items))
+        return items
+
+    def _projects_by_package(self, items: list[dict]) -> dict[str, list[dict]]:
+        """Projetos ligados a cada pacote: pelo envio, pela instalação ou, sem vínculo nenhum, pelo nome."""
+        def plain(name: object) -> str:
+            return re.sub(r"[\W_]+", "", str(name or "")).lower()
+
+        names = {plain(item["name"]): item["id"] for item in items if item.get("type") in (None, "ui", "partial")}
+        found: dict[str, list[dict]] = {}
+        for root in list_projects(self._projects_root()):
+            settings = storage.peek_settings(root) or {}
+            title = str(settings.get("name") or root.name)
+            links = [settings.get(PUBLISHED_KEY), settings.get(ci.CATALOG_KEY)]
+            link = next((value for value in links if isinstance(value, dict) and isinstance(value.get("package_id"), str)), None)
+            package_id = link["package_id"] if link else names.get(plain(title))
+            if package_id:
+                found.setdefault(package_id, []).append({
+                    "root": str(root), "title": title, "version": link.get("version") if link else None,
+                })
+        return found
 
     @_requires_catalog
     def catalog_variant_parents(self, package_type: str) -> dict:
@@ -815,6 +915,7 @@ class CatalogApi:
             if prepared is not None:
                 shutil.rmtree(prepared.folder, ignore_errors=True)
         shots.clear()
+        self._published_expired()
         if cover_token is not None:
             self._catalog_covers().pop(cover_token, None)
         if isinstance(result.get("package_id"), str) and result["package_id"]:

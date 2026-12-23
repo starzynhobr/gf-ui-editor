@@ -295,3 +295,16 @@ def test_moderator_client_flow_and_url_validation(tmp_path, client, fake):
     assert "pkg_mod1" not in fake.hidden
     assert client.mod_ban("usr_author")["ok"] is True
     assert "usr_author" in fake.banned
+
+
+def test_a_test_server_never_touches_the_saved_session(monkeypatch):
+    saved = credentials._FallbackStore(None)
+    saved.set("real-session")
+    monkeypatch.setattr(credentials, "_default", saved)
+    fake = cc.CatalogClient(INSTALL_ID, base="http://127.0.0.1:9")
+    assert not fake.logged_in()
+    fake.tokens.set("fake-session")
+    fake.tokens.clear()
+    assert saved.get() == "real-session"
+    monkeypatch.delenv(cc.ENV_BASE, raising=False)
+    assert cc.CatalogClient(INSTALL_ID).logged_in()

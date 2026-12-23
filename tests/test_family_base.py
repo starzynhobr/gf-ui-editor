@@ -180,6 +180,57 @@ def test_check_repairs_glued_attributes(game: Path, tmp_path: Path) -> None:
     assert ui_health.repaired_xml(b"<a><b></a>") is None
 
 
+def test_family_crop_is_only_used_where_the_ui_drew_the_same_piece(game: Path, tmp_path: Path) -> None:
+    base = project_module.PROJECTS_ROOT / family_base.THEME_BASE
+    base.mkdir(parents=True)
+    ui = _ui(tmp_path, SHARED)
+    art = np.zeros((100, 400, 4), np.uint8)
+    art[10:90, 10:210] = (60, 40, 90, 255)
+    other = np.zeros_like(art)
+    other[:, ::20] = (200, 90, 20, 255)
+    for folder, pixels in ((base, art), (ui, art)):
+        theme_engine.write_dds_bgra(folder / "p.dds", theme_engine.make_bgra32_dds_header(400, 100), pixels, compress_large=False)
+    crop = [(10, 10, 200, 80)]
+    checker = ui_health._Checker(_project(game, ui))
+    checker.reference_art = {"p.dds": base / "p.dds"}
+    assert checker._same_piece("p.dds", crop)
+    theme_engine.write_dds_bgra(checker.textures["p.dds"], theme_engine.make_bgra32_dds_header(400, 100), other, compress_large=False)
+    assert not checker._same_piece("p.dds", crop)
+    # sem a arte da base para comparar, só peça pequena
+    assert not checker._same_piece("x.dds", crop) and checker._same_piece("x.dds", [(0, 0, 60, 16)])
+
+
+def test_photo_and_holes_do_not_follow_the_theme() -> None:
+    rng = np.random.default_rng(1)
+    art = np.zeros((80, 300, 4), np.uint8)
+    art[..., 3] = 255
+    photo = np.linspace(30, 90, 280)[None, :, None] + rng.integers(0, 12, (60, 280, 3))
+    art[10:70, 10:290, :3] = photo
+    assert repaint._pictures(art)[10:70, 10:290].all()
+    bar = art.copy()
+    bar[10:70, 10:290, :3] = np.linspace(30, 220, 60)[:, None, None] + rng.integers(0, 3, (60, 280, 3))
+    assert not repaint._whole_photos(bar).any()
+    # onde a UI não desenhou nada, ou deixou uma linha-guia, não há cor para aprender
+    violet = np.full((20, 20, 4), (83, 36, 134, 255), np.uint8)
+    assert not len(repaint._learn(violet, np.zeros_like(violet))[0])
+    assert not len(repaint._learn(violet, np.full_like(violet, (255, 0, 255, 255)))[0])
+
+
+def test_check_removes_loose_text_that_crashes_the_game(game: Path, tmp_path: Path) -> None:
+    ui = _ui(tmp_path, SHARED)
+    good = (ui / "T.xml").read_bytes()
+    first = good.index(b"/>", good.index(b"<Style")) + 2
+    (ui / "T.xml").write_bytes(good[:first] + b'  Description="" />' + good[first:])
+    project = _project(game, ui)
+    issue = next(item for item in ui_health.check(project).issues if item.kind == "broken_xml")
+    assert issue.fixable and ui_health.fix(project, [issue]) == ["T.xml"]
+    assert project.resolve("T.xml").read_bytes() == good
+    assert ui_health.repaired_xml(b"f" + good) == good  # letra perdida antes do <?xml
+    # o ">" sobrando que a própria UI Violet tem não vira aviso
+    project.resolve("T.xml").write_bytes(good[:first] + b">" + good[first:])
+    assert not [item for item in ui_health.check(project).issues if item.kind == "broken_xml"]
+
+
 def test_check_replaces_a_window_whose_layout_predates_the_new_controls(game: Path, tmp_path: Path) -> None:
     # na base o botão novo tem lugar; na UI antiga ele cai em cima do 502
     base = [*SHARED, _control(502, BUTTON, 80, 60, (0, 20, 20, 10)), NEW_BUTTON]

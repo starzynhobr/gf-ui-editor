@@ -12,6 +12,7 @@ import { saveDocument } from './saving'
 import { isStandalone } from '../doc/standalone'
 import { toggleSource, useSource } from '../source/SourcePanel'
 import { openMenuAt, type MenuItem } from '../ui/Menu'
+import { useOfficial } from '../project/official'
 import { openResolutionsDialog } from '../resolutions/ResolutionsDialog'
 import {
   convertProjectToLight, exportTexts, openOfficialCompare, openOfficialReference, openUiCheck, resolveGameError, saveProjectVersion, showCleanup, showPull, showVersions,
@@ -32,6 +33,7 @@ export default function TopBar() {
   const canRedo = useDocState((state) => state.canRedo)
   const editable = useEditingAvailable()
   const sourceOpen = useSource((state) => state.open)
+  const outdated = useOfficial((state) => Object.values(state.diffs).filter((diff) => diff.new_ids.length > 0).length)
 
   useEffect(() => {
     const marker = dirty ? ' *' : ''
@@ -55,21 +57,28 @@ export default function TopBar() {
           ? list.map((item) => ({ label: item.title, checked: item.current, onClick: () => void openProject(item.root) }))
           : [{ label: t('Nenhum projeto ainda. Crie o primeiro em Novo projeto.'), disabled: true }],
       },
-      { separator: true },
       { label: t('Tela inicial'), icon: 'home', onClick: () => void goHome() },
-      { label: t('Abrir pasta do projeto'), icon: 'file', disabled: !project, onClick: () => project && void api.openFolder(project.root) },
+      { separator: true },
+      { label: t('Consertar UI…'), icon: 'first-aid', accent: true, disabled: !project?.game_dir, onClick: () => void openUiCheck() },
+      { label: t('Resolver erro do jogo…'), icon: 'alert', onClick: () => void resolveGameError() },
       { separator: true },
       { label: t('Salvar versão…'), icon: 'save', disabled: !project, onClick: () => project && void saveProjectVersion(project.root) },
       { label: t('Versões do projeto…'), icon: 'layers', disabled: !project, onClick: () => project && void showVersions(project.root, project.name) },
-      { label: t('Converter em projeto leve…'), disabled: !project?.game_dir, onClick: () => void convertProjectToLight() },
-      { label: t('Puxar da pasta do jogo…'), icon: 'file-import', disabled: !project?.game_dir, onClick: () => project && void showPull(project.root, project.name) },
-      { label: t('Limpar projeto…'), icon: 'sparkles', disabled: !project, onClick: () => project && void showCleanup(project.root) },
-      { separator: true },
-      { label: t('UI oficial de referência…'), icon: 'package', disabled: !project?.game_dir, onClick: () => void openOfficialReference() },
-      { label: t('Comparar com a UI oficial…'), icon: 'search', disabled: !project?.game_dir, onClick: () => void openOfficialCompare() },
-      { label: t('Verificar UI…'), icon: 'sparkles', disabled: !project?.game_dir, onClick: () => void openUiCheck() },
-      { label: t('Resolver erro do jogo…'), icon: 'alert', onClick: () => void resolveGameError() },
-      { label: t('Exportar textos (.zip)…'), icon: 'type', disabled: !project?.game_dir, onClick: () => void exportTexts() },
+      { label: t('Abrir pasta do projeto'), icon: 'folder-open', disabled: !project, onClick: () => project && void api.openFolder(project.root) },
+      {
+        label: t('Mais ferramentas'),
+        icon: 'dots',
+        submenu: [
+          { label: t('Puxar da pasta do jogo…'), icon: 'file-import', disabled: !project?.game_dir, onClick: () => project && void showPull(project.root, project.name) },
+          { label: t('Exportar textos (.zip)…'), icon: 'type', disabled: !project?.game_dir, onClick: () => void exportTexts() },
+          { separator: true },
+          { label: t('Comparar com a UI oficial…'), icon: 'search', disabled: !project?.game_dir, onClick: () => void openOfficialCompare() },
+          { label: t('UI oficial de referência…'), icon: 'package', disabled: !project?.game_dir, onClick: () => void openOfficialReference() },
+          { separator: true },
+          { label: t('Converter em projeto leve…'), icon: 'file', disabled: !project?.game_dir, onClick: () => void convertProjectToLight() },
+          { label: t('Limpar projeto…'), icon: 'trash', disabled: !project, onClick: () => project && void showCleanup(project.root) },
+        ],
+      },
     ]
     openMenuAt(element, items)
   }
@@ -154,6 +163,26 @@ export default function TopBar() {
         </div>
       </div>
       <WhatsNewPill />
+      <button
+        className="btn mr-1 h-8"
+        disabled={!project?.game_dir}
+        title={t('Procura o que falta ou está quebrado nesta UI e conserta, com backup')}
+        aria-label={t('Consertar UI')}
+        data-testid="repair-ui"
+        onClick={() => void openUiCheck()}
+      >
+        <Icon name="first-aid" size={16} />
+        <span className="max-xl:hidden">{t('Consertar UI')}</span>
+        {outdated > 0 && (
+          <span
+            className="rounded-full bg-warning-bg px-1.5 font-mono text-[11px] text-warning"
+            title={t('{count} arquivo(s) sem controles que o jogo exige', { count: outdated })}
+            data-testid="repair-count"
+          >
+            {outdated}
+          </span>
+        )}
+      </button>
       <div className="flex">
         <button
           className="btn h-8 rounded-r-none"

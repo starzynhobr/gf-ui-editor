@@ -36,6 +36,8 @@ export interface HomeProject {
   age: Age
   current: boolean
   size: string | null
+  /** Fixado no topo da lista. */
+  pinned?: boolean
 }
 
 export interface ContinueCard {
@@ -149,6 +151,7 @@ export const api = {
   setLanguage: (language: string) => call<ShellState>('set_language', language),
   openFolder: (path: string) => call<void>('open_folder', path),
   openUrl: (url: string) => call<void>('open_url', url),
+  pinProject: (root: string, pinned: boolean) => call<void>('pin_project', root, pinned),
   homeData: () => call<HomeData>('home_data'),
   whatsNew: () => call<ReleaseNote>('whats_new'),
   whatsNewState: () => optional<WhatsNewState>('whats_new_state', { version: '', auto_open: false, pill: false }),

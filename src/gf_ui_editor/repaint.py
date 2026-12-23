@@ -55,6 +55,10 @@ def _learn(reference: Pixels, mine: Pixels, skip: np.ndarray | None = None) -> t
     drawn = reference[..., 3] > 0
     if skip is not None:
         drawn &= ~skip[:height, :width]
+    # peça que a UI não desenhou e linha-guia não ensinam cor: a pintura sairia furada ou rosa
+    rgb = mine[..., :3]
+    drawn &= ~((reference[..., 3] > 250) & (mine[..., 3] < 40))
+    drawn &= ~((rgb[..., 0] > 240) & (rgb[..., 1] < 30) & (rgb[..., 2] > 240))
     pairs = (_keys(reference)[drawn].astype(np.uint64) << np.uint64(32)) | _keys(mine)[drawn]
     if not pairs.size:
         return np.zeros(0, np.uint32), np.zeros(0, np.uint32)
@@ -123,10 +127,30 @@ def _pictures(art: Pixels) -> np.ndarray:
         count = sum(np.roll(np.roll(around, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1))[1:-1, 1:-1]
         photo = photo | (count >= 5)
     icon = _distinct(keys, gray) > _PHOTO_GRAYS
+    whole = _whole_photos(padded)
     # a cor de fundo do tema em volta do desenho é pintada como o resto
     common, count = np.unique(keys[drawn & purple], return_counts=True)
     ground = np.isin(keys, common[count > 0.01 * max(int(drawn.sum()), 1)]) & purple
-    return ((spread(photo) & drawn & ~ground) | (spread(icon) & gray))[:height, :width]
+    return ((spread(photo) & drawn & ~ground) | (spread(icon) & gray) | whole)[:height, :width]
+
+
+def _whole_photos(art: Pixels) -> np.ndarray:
+    """Quadro com borda preta e uma foto dentro: fica inteiro, mesmo nas partes lisas, escuras ou roxas."""
+    result = np.zeros(art.shape[:2], bool)
+    _count, labels, stats = connected_components_4((art[..., :3].max(2) > 8) & (art[..., 3] > 250))
+    for label, (left, top, width, height, area) in enumerate(stats):
+        if label == 0 or width < 60 or height < 24 or area < 0.9 * width * height:
+            continue
+        box = (slice(top, top + height), slice(left, left + width))
+        colors, count = np.unique(_keys(art[box]), return_counts=True)
+        if len(colors) < 200 or count.max() > 0.35 * area:
+            continue
+        # barra e painel em degradê têm muitas cores, mas quase nenhuma mudança ao longo da linha
+        light = art[box][2:-2, 4:-4, :3].astype(np.float32).mean(2)
+        low, high = np.percentile(light, (10, 90), axis=1)
+        if np.median(high - low) > 6:
+            result[box] |= labels[box] == label
+    return result
 
 
 def _majority(art: Pixels, pixels: Pixels, kept: np.ndarray, reach: int = 5) -> Pixels:

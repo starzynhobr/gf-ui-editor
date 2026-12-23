@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useT } from '../i18n'
 import { useShell } from '../store'
 import { Icon } from '../ui/Icon'
-import { dismissOfficialBanner, openOfficialCompare, openOfficialFixAll, openOfficialReference, showGameBackups } from './flows'
+import { dismissOfficialBanner, openOfficialCompare, openUiCheck, openOfficialReference, showGameBackups } from './flows'
 import { officialKey, useOfficial } from './official'
 import { acknowledgeTextUpdates, useTextUpdates, type GameLanguage } from './textUpdates'
 import { publishToGame } from '../actions'
@@ -90,8 +90,8 @@ export default function Banners() {
       {showProjectOutdated && (
         <Banner
           testId="official-project-banner"
-          action={t('Corrigir agora')}
-          onAction={() => void openOfficialFixAll()}
+          action={t('Consertar UI')}
+          onAction={() => void openUiCheck()}
           onDismiss={() => useOfficial.setState({ projectBannerDismissed: true })}
         >
           {t('Esta UI está desatualizada: faltam {controls} controle(s) novo(s) do jogo em {files} arquivo(s) ({names}), o que pode causar erro no jogo.', {

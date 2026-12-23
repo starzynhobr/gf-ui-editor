@@ -115,6 +115,21 @@ def test_home_data_lists_projects_and_computes_sizes_in_background(tmp_path: Pat
     assert all(row["size"] is not None for row in api.home_data()["projects"])  # já calculados
 
 
+def test_pinned_projects_stay_on_top_and_survive_a_rename(tmp_path: Path, game: Path, projects: Path) -> None:
+    api = Api(tmp_path, game=game)
+    for name in ("Primeiro", "Segundo", "Terceiro"):
+        _create(api, game, name)
+    edited = {row["root"]: row["edited"] for row in api.home_data()["projects"]}
+    api.pin_project(str(projects / "Primeiro").upper(), True)  # o Windows não diferencia maiúsculas
+    rows = api.home_data()["projects"]
+    assert [(row["title"], row["pinned"]) for row in rows] == [("Primeiro", True), ("Terceiro", False), ("Segundo", False)]
+    assert {row["root"]: row["edited"] for row in rows} == edited  # fixar não conta como edição
+    api.rename_project(str(projects / "Primeiro"), "Principal")
+    assert api.home_data()["projects"][0]["title"] == "Principal"
+    api.pin_project(str(projects / "Principal"), False)
+    assert not any(row["pinned"] for row in api.home_data()["projects"])
+
+
 def test_open_xml_remembers_the_last_file_and_startup_reopens_it(tmp_path: Path, game: Path, projects: Path) -> None:
     api = Api(tmp_path, game=game)
     root = _create(api, game)["state"]["project"]["root"]

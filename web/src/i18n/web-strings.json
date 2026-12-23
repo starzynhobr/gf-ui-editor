@@ -3678,5 +3678,155 @@
     "en_US": "Also delete the UI in the game ({folders}): it disappears from the launcher",
     "es_ES": "Borrar también la UI que está en el juego ({folders}): desaparece del launcher",
     "fr_FR": "Supprimer aussi l'UI présente dans le jeu ({folders}) : elle disparaît du launcher"
+  },
+  "Consertar UI": {
+    "en_US": "Repair UI",
+    "es_ES": "Reparar UI",
+    "fr_FR": "Réparer l'UI"
+  },
+  "Consertar UI…": {
+    "en_US": "Repair UI…",
+    "es_ES": "Reparar UI…",
+    "fr_FR": "Réparer l'UI…"
+  },
+  "Consertar {count}": {
+    "en_US": "Repair {count}",
+    "es_ES": "Reparar {count}",
+    "fr_FR": "Réparer {count}"
+  },
+  "Mais ferramentas": {
+    "en_US": "More tools",
+    "es_ES": "Más herramientas",
+    "fr_FR": "Plus d'outils"
+  },
+  "Procura o que falta ou está quebrado nesta UI e conserta, com backup": {
+    "en_US": "Finds what is missing or broken in this UI and repairs it, with a backup",
+    "es_ES": "Busca lo que falta o está roto en esta UI y lo repara, con copia de seguridad",
+    "fr_FR": "Cherche ce qui manque ou est cassé dans cette UI et le répare, avec une sauvegarde"
+  },
+  "{count} arquivo(s) sem controles que o jogo exige": {
+    "en_US": "{count} file(s) without controls the game requires",
+    "es_ES": "{count} archivo(s) sin controles que el juego exige",
+    "fr_FR": "{count} fichier(s) sans des contrôles exigés par le jeu"
+  },
+  "Escolha o que consertar. Antes de mudar qualquer coisa, o editor guarda uma cópia em Versões do projeto.": {
+    "en_US": "Choose what to repair. Before changing anything, the editor stores a copy in Project versions.",
+    "es_ES": "Elige qué reparar. Antes de cambiar nada, el editor guarda una copia en Versiones del proyecto.",
+    "fr_FR": "Choisissez ce qu'il faut réparer. Avant toute modification, l'éditeur garde une copie dans Versions du projet."
+  },
+  "Controles que faltam": {
+    "en_US": "Missing controls",
+    "es_ES": "Controles que faltan",
+    "fr_FR": "Contrôles manquants"
+  },
+  "O jogo procura estes controles e pode fechar com erro sem eles. Depois de adicionar, o editor verifica de novo e conserta também o que aparecer: uma janela em que eles não couberem é trocada pela atual, com a arte desta UI.": {
+    "en_US": "The game looks for these controls and may crash without them. After adding them, the editor checks again and also repairs whatever shows up: a window where they do not fit is replaced by the current one, with this UI's art.",
+    "es_ES": "El juego busca estos controles y puede cerrarse con error sin ellos. Después de añadirlos, el editor comprueba de nuevo y repara también lo que aparezca: una ventana en la que no quepan se cambia por la actual, con el arte de esta UI.",
+    "fr_FR": "Le jeu cherche ces contrôles et peut planter sans eux. Après l'ajout, l'éditeur vérifie à nouveau et répare aussi ce qui apparaît : une fenêtre où ils ne tiennent pas est remplacée par l'actuelle, avec les graphismes de cette UI."
+  },
+  "Adicionando os controles que faltam…": {
+    "en_US": "Adding the missing controls…",
+    "es_ES": "Añadiendo los controles que faltan…",
+    "fr_FR": "Ajout des contrôles manquants…"
+  },
+  "Consertar": {
+    "en_US": "Repair",
+    "es_ES": "Reparar",
+    "fr_FR": "Réparer"
+  },
+  "Há um erro de escrita no arquivo: o jogo pode fechar ao carregar a UI, ou o editor não consegue abrir.": {
+    "en_US": "There is a writing error in the file: the game may crash while loading the UI, or the editor cannot open it.",
+    "es_ES": "Hay un error de escritura en el archivo: el juego puede cerrarse al cargar la UI, o el editor no puede abrirlo.",
+    "fr_FR": "Le fichier contient une erreur d'écriture : le jeu peut planter en chargeant l'UI, ou l'éditeur ne peut pas l'ouvrir."
+  },
+  "Fixar no topo": {
+    "en_US": "Pin to top",
+    "es_ES": "Fijar arriba",
+    "fr_FR": "Épingler en haut"
+  },
+  "Soltar do topo": {
+    "en_US": "Unpin",
+    "es_ES": "Desfijar",
+    "fr_FR": "Désépingler"
+  },
+  "SUAS UIS PUBLICADAS · {count}": {
+    "en_US": "YOUR PUBLISHED UIS · {count}",
+    "es_ES": "TUS UIS PUBLICADAS · {count}",
+    "fr_FR": "VOS UI PUBLIÉES · {count}"
+  },
+  "Abrir projeto {name}": {
+    "en_US": "Open project {name}",
+    "es_ES": "Abrir proyecto {name}",
+    "fr_FR": "Ouvrir le projet {name}"
+  },
+  "Abrir o projeto {name}": {
+    "en_US": "Open the project {name}",
+    "es_ES": "Abrir el proyecto {name}",
+    "fr_FR": "Ouvrir le projet {name}"
+  },
+  "Enviar nova versão…": {
+    "en_US": "Submit a new version…",
+    "es_ES": "Enviar nueva versión…",
+    "fr_FR": "Envoyer une nouvelle version…"
+  },
+  "Baixar outra cópia para editar…": {
+    "en_US": "Download another copy to edit…",
+    "es_ES": "Descargar otra copia para editar…",
+    "fr_FR": "Télécharger une autre copie à modifier…"
+  },
+  "Baixar de volta para editar…": {
+    "en_US": "Download it back to edit…",
+    "es_ES": "Volver a descargar para editar…",
+    "fr_FR": "Retélécharger pour modifier…"
+  },
+  "Ver no catálogo": {
+    "en_US": "View in the catalog",
+    "es_ES": "Ver en el catálogo",
+    "fr_FR": "Voir dans le catalogue"
+  },
+  "Ver o motivo da recusa": {
+    "en_US": "See why it was rejected",
+    "es_ES": "Ver el motivo del rechazo",
+    "fr_FR": "Voir le motif du refus"
+  },
+  "Sem motivo informado.": {
+    "en_US": "No reason given.",
+    "es_ES": "Sin motivo indicado.",
+    "fr_FR": "Aucun motif indiqué."
+  },
+  "{version} em análise": {
+    "en_US": "{version} under review",
+    "es_ES": "{version} en revisión",
+    "fr_FR": "{version} en cours de vérification"
+  },
+  "{version} recusada": {
+    "en_US": "{version} rejected",
+    "es_ES": "{version} rechazada",
+    "fr_FR": "{version} refusée"
+  },
+  "Mostrar menos": {
+    "en_US": "Show less",
+    "es_ES": "Mostrar menos",
+    "fr_FR": "Afficher moins"
+  },
+  "Mostrar todas ({count})": {
+    "en_US": "Show all ({count})",
+    "es_ES": "Mostrar todas ({count})",
+    "fr_FR": "Tout afficher ({count})"
+  },
+  "Sem projeto": {
+    "en_US": "No project",
+    "es_ES": "Sin proyecto",
+    "fr_FR": "Aucun projet"
+  },
+  "SUAS UIS PUBLICADAS": {
+    "en_US": "YOUR PUBLISHED UIS",
+    "es_ES": "TUS UIS PUBLICADAS",
+    "fr_FR": "VOS UI PUBLIÉES"
+  },
+  "Entre no catálogo para ver aqui as UIs que você publicou.": {
+    "en_US": "Sign in to the catalog to see the UIs you published here.",
+    "es_ES": "Inicia sesión en el catálogo para ver aquí las UIs que publicaste.",
+    "fr_FR": "Connectez-vous au catalogue pour voir ici les UI que vous avez publiées."
   }
 }

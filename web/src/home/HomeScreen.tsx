@@ -18,6 +18,7 @@ import {
 } from '../actions'
 import { Icon } from '../ui/Icon'
 import { openMenuAt } from '../ui/Menu'
+import PublishedPanel from './PublishedPanel'
 import { openWhatsNew } from './WhatsNewDialog'
 import { saveProjectVersion, showCleanup, showPull, showVersions } from '../project/flows'
 import { useListAnimation } from '../ui/animate'
@@ -60,6 +61,12 @@ export default function HomeScreen() {
       return next
     })
 
+  const pin = async (project: HomeProject) => {
+    await api.pinProject(project.root, !project.pinned)
+    setData(await api.homeData())
+  }
+  const pinnedCount = visible.filter((project) => project.pinned).length
+
   const setManaging = (enabled: boolean) => {
     setManage(enabled)
     if (!enabled) setSelected(new Set())
@@ -70,6 +77,7 @@ export default function HomeScreen() {
       element,
       [
         { label: t('Abrir'), icon: 'folder-open', onClick: () => void openProject(project.root) },
+        { label: project.pinned ? t('Soltar do topo') : t('Fixar no topo'), icon: 'pin', onClick: () => void pin(project) },
         { label: t('Abrir pasta'), icon: 'file', onClick: () => void api.openFolder(project.root) },
         { separator: true },
         { label: t('Duplicar…'), icon: 'copy', onClick: () => void duplicateProject(project.root, project.title) },
@@ -188,13 +196,16 @@ export default function HomeScreen() {
               <span />
             </div>
             <div ref={animateProjects}>
-              {visible.map((project) => (
+              {visible.map((project, index) => (
                 <div
                   key={project.root}
                   role="button"
                   title={project.root}
                   data-testid="home-project-row"
-                  className={`${ROW} group h-[38px] rounded-md px-2.5 hover:bg-hover ${selected.has(project.root) ? 'bg-selected' : ''}`}
+                  data-pinned={project.pinned || undefined}
+                  className={`${ROW} group h-[38px] rounded-md px-2.5 hover:bg-hover ${selected.has(project.root) ? 'bg-selected' : ''} ${
+                    index === pinnedCount && index > 0 ? 'mt-3 before:pointer-events-none before:absolute before:inset-x-2.5 before:-top-1.5 before:h-px before:bg-border relative' : ''
+                  }`}
                   onClick={() => (manage ? toggle(project.root) : void openProject(project.root))}
                 >
                   <span className="flex min-w-0 items-center gap-2">
@@ -206,6 +217,21 @@ export default function HomeScreen() {
                         onChange={() => toggle(project.root)}
                       />
                     )}
+                    <button
+                      className={`-ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded hover:text-accent-text ${
+                        project.pinned ? 'text-accent-text' : 'text-muted opacity-25 group-hover:opacity-100 focus-visible:opacity-100'
+                      }`}
+                      title={project.pinned ? t('Soltar do topo') : t('Fixar no topo')}
+                      aria-label={project.pinned ? t('Soltar do topo') : t('Fixar no topo')}
+                      aria-pressed={Boolean(project.pinned)}
+                      data-testid="project-pin"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        void pin(project)
+                      }}
+                    >
+                      <Icon name="pin" size={14} />
+                    </button>
                     <span className="truncate font-medium text-bright">{project.title}</span>
                     {project.current && (
                       <span className="rounded-full bg-accent-soft px-2 py-px text-[11px] text-accent-text">{t('aberto')}</span>
@@ -291,6 +317,7 @@ export default function HomeScreen() {
               <Icon name="external-link" size={13} />
             </button>
           </section>
+          <PublishedPanel />
         </aside>
       </div>
     </div>

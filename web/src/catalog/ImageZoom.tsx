@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useT } from '../i18n'
 import { Icon } from '../ui/Icon'
+import './catalog.css' // o painel da tela inicial usa o zoom sem abrir o catálogo
 
 export interface ZoomImage {
   src: string | null

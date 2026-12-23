@@ -9,6 +9,7 @@ ficam no front (i18n); aqui só vão chaves e dados.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import threading
 import time
@@ -289,6 +290,10 @@ class ProjectsApi:
         """Tudo da tela inicial; os tamanhos chegam depois pelo evento "project_size"."""
         roots = list_projects(self._projects_root())
         rows = home.project_rows(roots, self._project.root if self._project is not None else None)
+        pinned = {os.path.normcase(root) for root in self._pinned()}
+        for row in rows:
+            row["pinned"] = os.path.normcase(row["root"]) in pinned
+        rows.sort(key=lambda row: not row["pinned"])  # estável: dentro de cada grupo vale a ordem de sempre
         for row in rows:
             size = self._sizes.get(row["root"], row["edited"])
             row["size"] = home.human_size(size) if size is not None else None
@@ -311,6 +316,15 @@ class ProjectsApi:
             "how_to_url": home.how_to_url(language),
             "projects_root": str(self._projects_root()),
         }
+
+    def _pinned(self) -> list[str]:
+        value = self._prefs.get("pinned_projects")
+        return [root for root in value if isinstance(root, str)] if isinstance(value, list) else []
+
+    def pin_project(self, root: str, pinned: bool) -> None:
+        """Fixa (ou solta) um projeto no topo da tela inicial. Não mexe nos arquivos dele."""
+        others = [item for item in self._pinned() if os.path.normcase(item) != os.path.normcase(root)]
+        self._prefs.set("pinned_projects", [*others, root] if pinned else others)
 
     def whats_new(self) -> dict:
         notes = release_notes.bundled()
@@ -372,6 +386,9 @@ class ProjectsApi:
                 self._prefs.move_last_file(old_custom, self._project.custom_name)
             if self._open_path is not None:
                 self._open_path = None
+        if any(os.path.normcase(item) == os.path.normcase(root) for item in self._pinned()):
+            self.pin_project(root, False)
+            self.pin_project(str(new_root), True)
         return {"name": name.strip(), "state": self.shell_state()}
 
     def delete_info(self, roots: list[str]) -> dict:

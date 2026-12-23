@@ -264,6 +264,23 @@ export interface MySubmission {
   reason?: string | null
 }
 
+/** Uma UI minha no catálogo, com os projetos deste PC ligados a ela. */
+export interface PublishedItem {
+  id: string
+  name: string
+  /** Versão no ar; null = o primeiro envio ainda não foi aprovado. */
+  version: string | null
+  type: PackageType | null
+  language?: string | null
+  cover_url: string | null
+  /** Capa reduzida, guardada no PC (data URL). */
+  thumb: string | null
+  downloads: number
+  likes: number
+  submission: { version: string | null; status: MySubmission['status']; reason: string | null }
+  projects: { root: string; title: string; version: string | null }[]
+}
+
 export interface ModQueueItem {
   id: string
   package_id: string
@@ -381,6 +398,7 @@ export const catalogApi = {
   like: (id: string, liked: boolean) => call<Result<{ likes: number; liked_by_me: boolean }>>('catalog_like', id, liked),
   report: (id: string, category: string, text: string) => call<Result<{ ok: true }>>('catalog_report', id, category, text),
   myPackages: () => call<Result<{ items: MySubmission[] }>>('catalog_my_packages'),
+  published: (refresh = false) => call<Result<{ logged_in: boolean; items: PublishedItem[]; stale?: boolean }>>('catalog_published', refresh),
   submitProjects: () => call<SubmitProjectOption[]>('catalog_submit_projects'),
   submitInfo: (projectRoot?: string | null) =>
     projectRoot ? call<Result<SubmitInfo>>('catalog_submit_info', projectRoot) : call<Result<SubmitInfo>>('catalog_submit_info'),
