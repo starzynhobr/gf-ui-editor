@@ -1,97 +1,247 @@
 {
-  "version": "0.9.5",
+  "version": "0.9.6",
   "date": "2026-12-23",
   "notes": {
     "pt_BR": {
       "new": [
         [
-          "Ouro de 6 dígitos nas UIs antigas.",
-          "O Consertar UI alarga a caixa do ouro para caber 999999 na mochila, no correio, na troca e no leilão, com a arte da própria UI."
-        ],
-        [
-          "Exportar um arquivo só.",
-          "Clique com o botão direito num XML ou numa textura e escolha Exportar arquivo…"
+          "Só entra arquivo de UI.",
+          "Se a UI trouxer programas junto (.exe, .dll, .rar), eles ficam de fora do projeto, do jogo e do .zip, e o editor avisa."
         ]
       ],
       "improved": [
         [
-          "Abrir pasta já seleciona o arquivo.",
-          "Não precisa mais procurar o arquivo na lista."
+          "Para conferir, no lugar de Pendentes.",
+          "A lista explica que não são erros, e o que está mesmo faltando aparece primeiro."
         ],
         [
-          "Consertar UI mais fácil de ler.",
-          "O que ele resolve aparece primeiro; o que precisa de ajuste à mão fica recolhido embaixo."
+          "Do conserto direto para o jogo.",
+          "Ao terminar, o Consertar UI oferece o botão Enviar para o jogo."
+        ],
+        [
+          "Controles novos do jogo sem esperar versão.",
+          "Quando o jogo passar a exigir um controle, o editor recebe a lista pela internet e o Consertar UI já resolve."
+        ]
+      ],
+      "fixed": [
+        [
+          "Erro VideoSetWnd nas UIs antigas.",
+          "A tela de configurações de vídeo recebe os controles que faltavam (ID=39, ID=42 e outros)."
+        ],
+        [
+          "Controles novos fora da janela.",
+          "Em UIs muito personalizadas, eles agora entram no lugar certo, como a barra de rolagem da Torre."
+        ],
+        [
+          "Título das janelas sem riscos.",
+          "A barra de cima das janelas pintadas pelo Consertar UI não fica mais com traços soltos."
         ]
       ]
     },
     "en_US": {
       "new": [
         [
-          "6-digit gold in old UIs.",
-          "Repair UI widens the gold box to fit 999999 in the bag, mail, trade and auction, using the UI's own art."
-        ],
-        [
-          "Export a single file.",
-          "Right-click an XML or a texture and choose Export file…"
+          "Only UI files get in.",
+          "If a UI comes with programs (.exe, .dll, .rar), they stay out of the project, the game and the .zip, and the editor tells you."
         ]
       ],
       "improved": [
         [
-          "Open folder now selects the file.",
-          "No more searching for it in the list."
+          "To review, instead of Pending.",
+          "The list explains that these are not errors, and what is really missing comes first."
         ],
         [
-          "Repair UI is easier to read.",
-          "What it can fix comes first; what needs manual adjustment stays collapsed below."
+          "From repair straight to the game.",
+          "When it finishes, Repair UI offers the Send to game button."
+        ],
+        [
+          "New game controls without waiting for a version.",
+          "When the game starts requiring a control, the editor gets the list online and Repair UI already handles it."
+        ]
+      ],
+      "fixed": [
+        [
+          "VideoSetWnd error in old UIs.",
+          "The video settings window gets the controls it was missing (ID=39, ID=42 and others)."
+        ],
+        [
+          "New controls outside the window.",
+          "In heavily customized UIs they now land in the right place, such as the Tower scroll bar."
+        ],
+        [
+          "Window titles without streaks.",
+          "The top bar of windows painted by Repair UI no longer shows stray lines."
         ]
       ]
     },
     "es_ES": {
       "new": [
         [
-          "Oro de 6 dígitos en las UIs antiguas.",
-          "Reparar UI ensancha la caja del oro para que quepa 999999 en la mochila, el correo, el intercambio y la subasta, con el arte de la propia UI."
-        ],
-        [
-          "Exportar un solo archivo.",
-          "Haz clic derecho en un XML o una textura y elige Exportar archivo…"
+          "Solo entran archivos de UI.",
+          "Si la UI trae programas (.exe, .dll, .rar), quedan fuera del proyecto, del juego y del .zip, y el editor avisa."
         ]
       ],
       "improved": [
         [
-          "Abrir carpeta ya selecciona el archivo.",
-          "Ya no hace falta buscarlo en la lista."
+          "Para revisar, en lugar de Pendientes.",
+          "La lista explica que no son errores, y lo que de verdad falta aparece primero."
         ],
         [
-          "Reparar UI más fácil de leer.",
-          "Primero aparece lo que puede corregir; lo que requiere ajuste manual queda plegado abajo."
+          "De la reparación directo al juego.",
+          "Al terminar, Reparar UI ofrece el botón Enviar al juego."
+        ],
+        [
+          "Controles nuevos del juego sin esperar una versión.",
+          "Cuando el juego exija un control nuevo, el editor recibe la lista por internet y Reparar UI ya lo resuelve."
+        ]
+      ],
+      "fixed": [
+        [
+          "Error VideoSetWnd en las UIs antiguas.",
+          "La ventana de configuración de vídeo recibe los controles que faltaban (ID=39, ID=42 y otros)."
+        ],
+        [
+          "Controles nuevos fuera de la ventana.",
+          "En UIs muy personalizadas ahora entran en su sitio, como la barra de desplazamiento de la Torre."
+        ],
+        [
+          "Títulos de las ventanas sin rayas.",
+          "La barra superior de las ventanas pintadas por Reparar UI ya no muestra trazos sueltos."
         ]
       ]
     },
     "fr_FR": {
       "new": [
         [
-          "Or à 6 chiffres dans les anciennes UI.",
-          "Réparer l'UI élargit la case de l'or pour afficher 999999 dans le sac, le courrier, l'échange et l'hôtel des ventes, avec l'art de l'UI."
-        ],
-        [
-          "Exporter un seul fichier.",
-          "Faites un clic droit sur un XML ou une texture et choisissez Exporter le fichier…"
+          "Seuls les fichiers d’UI sont acceptés.",
+          "Si une UI contient des programmes (.exe, .dll, .rar), ils restent hors du projet, du jeu et du .zip, et l’éditeur le signale."
         ]
       ],
       "improved": [
         [
-          "Ouvrir le dossier sélectionne le fichier.",
-          "Plus besoin de le chercher dans la liste."
+          "À vérifier, au lieu de En attente.",
+          "La liste explique que ce ne sont pas des erreurs, et ce qui manque vraiment apparaît en premier."
         ],
         [
-          "Réparer l'UI plus facile à lire.",
-          "Ce qu'il peut corriger vient d'abord ; ce qui demande un ajustement à la main reste replié en dessous."
+          "De la réparation directement au jeu.",
+          "À la fin, Réparer l’UI propose le bouton Envoyer au jeu."
+        ],
+        [
+          "Nouveaux contrôles du jeu sans attendre une version.",
+          "Quand le jeu exige un nouveau contrôle, l’éditeur reçoit la liste en ligne et Réparer l’UI s’en charge."
+        ]
+      ],
+      "fixed": [
+        [
+          "Erreur VideoSetWnd dans les anciennes UI.",
+          "La fenêtre des options vidéo reçoit les contrôles manquants (ID=39, ID=42 et d’autres)."
+        ],
+        [
+          "Nouveaux contrôles hors de la fenêtre.",
+          "Dans les UI très personnalisées, ils arrivent maintenant au bon endroit, comme la barre de défilement de la Tour."
+        ],
+        [
+          "Titres des fenêtres sans rayures.",
+          "La barre du haut des fenêtres peintes par Réparer l’UI n’affiche plus de traits isolés."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.5",
+      "date": "2026-12-23",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Ouro de 6 dígitos nas UIs antigas.",
+              "O Consertar UI alarga a caixa do ouro para caber 999999 na mochila, no correio, na troca e no leilão, com a arte da própria UI."
+            ],
+            [
+              "Exportar um arquivo só.",
+              "Clique com o botão direito num XML ou numa textura e escolha Exportar arquivo…"
+            ]
+          ],
+          "improved": [
+            [
+              "Abrir pasta já seleciona o arquivo.",
+              "Não precisa mais procurar o arquivo na lista."
+            ],
+            [
+              "Consertar UI mais fácil de ler.",
+              "O que ele resolve aparece primeiro; o que precisa de ajuste à mão fica recolhido embaixo."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "6-digit gold in old UIs.",
+              "Repair UI widens the gold box to fit 999999 in the bag, mail, trade and auction, using the UI's own art."
+            ],
+            [
+              "Export a single file.",
+              "Right-click an XML or a texture and choose Export file…"
+            ]
+          ],
+          "improved": [
+            [
+              "Open folder now selects the file.",
+              "No more searching for it in the list."
+            ],
+            [
+              "Repair UI is easier to read.",
+              "What it can fix comes first; what needs manual adjustment stays collapsed below."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Oro de 6 dígitos en las UIs antiguas.",
+              "Reparar UI ensancha la caja del oro para que quepa 999999 en la mochila, el correo, el intercambio y la subasta, con el arte de la propia UI."
+            ],
+            [
+              "Exportar un solo archivo.",
+              "Haz clic derecho en un XML o una textura y elige Exportar archivo…"
+            ]
+          ],
+          "improved": [
+            [
+              "Abrir carpeta ya selecciona el archivo.",
+              "Ya no hace falta buscarlo en la lista."
+            ],
+            [
+              "Reparar UI más fácil de leer.",
+              "Primero aparece lo que puede corregir; lo que requiere ajuste manual queda plegado abajo."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Or à 6 chiffres dans les anciennes UI.",
+              "Réparer l'UI élargit la case de l'or pour afficher 999999 dans le sac, le courrier, l'échange et l'hôtel des ventes, avec l'art de l'UI."
+            ],
+            [
+              "Exporter un seul fichier.",
+              "Faites un clic droit sur un XML ou une texture et choisissez Exporter le fichier…"
+            ]
+          ],
+          "improved": [
+            [
+              "Ouvrir le dossier sélectionne le fichier.",
+              "Plus besoin de le chercher dans la liste."
+            ],
+            [
+              "Réparer l'UI plus facile à lire.",
+              "Ce qu'il peut corriger vient d'abord ; ce qui demande un ajustement à la main reste replié en dessous."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.4",
       "date": "2026-12-23",

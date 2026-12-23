@@ -31,3 +31,7 @@ Wisin e Mahito também ajudaram muito com Testes/QA e com UIs próprias. No `con
 | Wisin | teste | Cedeu as UIs Allegiance e Emilia; as duas abriram no jogo só com o Consertar UI e mostraram os títulos manchados | 0.9.3 | 23/12/2026 |
 | Wisin | teste | Mostrou que os campos de ouro das UIs antigas do GF PT só cabem 99999, e no Violet o ouro vai até 999999 | 0.9.5 | 23/12/2026 |
 | Wisin | teste | Viu a barra de atalhos da Noir desalinhada (arte da UI, corrigida no projeto) | — | não |
+| Wisin | bug | A barra de rolagem da Torre entrava fora da janela ao consertar uma UI muito antiga | 0.9.6 | 23/12/2026 |
+| Wisin | ideia | A lista Pendentes parecia lista de erros depois do conserto; virou Para conferir | 0.9.6 | 23/12/2026 |
+| Wisin | bug | Erro VideoSetWnd ID=39/42 na UI do LoL: a tela de vídeo antiga era pulada na comparação | 0.9.6 | 23/12/2026 |
+| Wisin | teste | Cedeu a UI do LoL, que trazia programas junto; o editor passou a aceitar só arquivos de UI | 0.9.6 | 23/12/2026 |

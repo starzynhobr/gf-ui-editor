@@ -21,7 +21,10 @@
       {"version": "0.9.1", "text": {"pt_BR": "UI Black como base do conserto", "en_US": "UI Black as a repair base", "es_ES": "UI Black como base de la reparación", "fr_FR": "UI Black comme base de réparation"}},
       {"version": "0.9.1", "text": {"pt_BR": "Grupo Pendentes no topo da lista", "en_US": "Pending group at the top of the list", "es_ES": "Grupo Pendientes al inicio de la lista", "fr_FR": "Groupe En attente en haut de la liste"}},
       {"version": "0.9.5", "text": {"pt_BR": "Ouro de 6 dígitos nas UIs antigas", "en_US": "6-digit gold in old UIs", "es_ES": "Oro de 6 dígitos en las UIs antiguas", "fr_FR": "Or à 6 chiffres dans les anciennes UI"}},
-      {"version": "0.9.1", "text": {"pt_BR": "Excluir o projeto sem apagar a UI do jogo", "en_US": "Deleting a project without removing the UI from the game", "es_ES": "Eliminar el proyecto sin borrar la UI del juego", "fr_FR": "Supprimer le projet sans effacer l'UI du jeu"}}
+      {"version": "0.9.1", "text": {"pt_BR": "Excluir o projeto sem apagar a UI do jogo", "en_US": "Deleting a project without removing the UI from the game", "es_ES": "Eliminar el proyecto sin borrar la UI del juego", "fr_FR": "Supprimer le projet sans effacer l'UI du jeu"}},
+      {"version": "0.9.6", "text": {"pt_BR": "Lista Para conferir no lugar de Pendentes", "en_US": "To review list instead of Pending", "es_ES": "Lista Para revisar en lugar de Pendientes", "fr_FR": "Liste À vérifier au lieu de En attente"}},
+      {"version": "0.9.6", "text": {"pt_BR": "Erro da tela de vídeo nas UIs antigas", "en_US": "Video settings error in old UIs", "es_ES": "Error de la ventana de vídeo en las UIs antiguas", "fr_FR": "Erreur de la fenêtre vidéo dans les anciennes UI"}},
+      {"version": "0.9.6", "text": {"pt_BR": "Controles novos fora da janela", "en_US": "New controls outside the window", "es_ES": "Controles nuevos fuera de la ventana", "fr_FR": "Nouveaux contrôles hors de la fenêtre"}}
     ]
   },
   {
