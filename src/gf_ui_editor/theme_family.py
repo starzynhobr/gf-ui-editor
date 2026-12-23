@@ -42,14 +42,19 @@ def _is_ground(width: int, height: int) -> bool:
     return min(width, height) >= 40 or (width >= 200 and height >= 24)
 
 
-def window_crops(ui_dir: Path) -> dict[str, list[tuple[Rect, Rect]]]:
-    """Textura -> recortes grandes e o lugar de cada um na janela, do maior para o menor."""
-    from .missing_windows import box_in, window_box
+def screens(ui_dir: Path) -> list[list]:
+    """Controles de cada janela da pasta."""
     from .ui_health import _controls
 
+    return [_controls(path.read_bytes().decode(UIDocument.encoding, "replace")) for path in sorted(ui_dir.glob("*.xml"))]
+
+
+def window_crops(windows: list[list]) -> dict[str, list[tuple[Rect, Rect]]]:
+    """Textura -> recortes grandes e o lugar de cada um na janela, do maior para o menor."""
+    from .missing_windows import box_in, window_box
+
     crops: dict[str, dict[Rect, Rect]] = {}
-    for path in sorted(ui_dir.glob("*.xml")):
-        controls = _controls(path.read_bytes().decode(UIDocument.encoding, "replace"))
+    for controls in windows:
         if not controls:
             continue
         window = window_box(controls)
@@ -59,12 +64,28 @@ def window_crops(ui_dir: Path) -> dict[str, list[tuple[Rect, Rect]]]:
             texture = control.texture.lower()
             if (
                 control.states and control.visible and texture.endswith(".dds") and not texture.startswith(("slot", "map"))
-                and control.states[0][2:] == control.rect[2:] and _is_ground(*control.rect[2:]) and min(control.states[0][:2]) >= 0
+                and control.states[0][2:] == control.rect[2:] and _is_ground(*control.rect[2:])
             ):
-                crops.setdefault(texture, {}).setdefault(control.states[0], box_in(control.rect, window))
+                left, top, width, height = control.states[0]
+                x, y, wide, high = box_in(control.rect, window)
+                # recorte que começa fora da textura (barra de baixo, escolha de personagem): vale a parte de dentro
+                out_x, out_y = max(0, -left), max(0, -top)
+                if _is_ground(width - out_x, height - out_y):
+                    crop = left + out_x, top + out_y, width - out_x, height - out_y
+                    crops.setdefault(texture, {}).setdefault(crop, (x + out_x, y + out_y, wide, high))
     return {
         texture: sorted(found.items(), key=lambda item: -item[0][2] * item[0][3]) for texture, found in crops.items()
     }
+
+
+def button_rects(windows: list[list]) -> dict[str, list[Rect]]:
+    """Textura -> todos os estados dos botões."""
+    found: dict[str, set[Rect]] = {}
+    for controls in windows:
+        for control in controls:
+            if len(control.states) >= 3 and control.visible:
+                found.setdefault(control.texture.lower(), set()).update(control.states)
+    return {texture: sorted(rects) for texture, rects in found.items()}
 
 
 class FamilyStyler:
@@ -79,13 +100,16 @@ class FamilyStyler:
         self._alike: dict[str, np.ndarray] = {}
         self._themed: dict[str, Pixels] = {}
         self._tables: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+        self._layouts: dict[tuple, tuple[np.ndarray, ...]] = {}
+        self._orders: dict[tuple, tuple[list, dict]] = {}
         self.painter = repaint.Painter(self._pair)
         self.limit: tuple[int, int] | None = None  # (altura, largura): a prévia só pinta o canto que mostra
 
     def adopt(self, other: "FamilyStyler") -> None:
         """Aproveita o que outro pintor já aprendeu das mesmas texturas."""
         self._pairs, self._arts, self._alike, self.painter = other._pairs, other._arts, other._alike, other.painter
-        for name in ("flat", "_uv", "_crops"):
+        self._layouts, self._orders = other._layouts, other._orders
+        for name in ("flat", "_uv", "_screens", "_crops", "_buttons"):
             if name in other.__dict__:
                 self.__dict__[name] = other.__dict__[name]
 
@@ -116,7 +140,22 @@ class FamilyStyler:
 
     @cached_property
     def _crops(self) -> dict[str, list[tuple[Rect, Rect]]]:
-        return window_crops(self.xml_dir) if self.xml_dir is not None and self.xml_dir.is_dir() else {}
+        return window_crops(self._screens)
+
+    @cached_property
+    def _buttons(self) -> dict[str, list[Rect]]:
+        return button_rects(self._screens)
+
+    @cached_property
+    def _screens(self) -> list[list]:
+        return screens(self.xml_dir) if self.xml_dir is not None and self.xml_dir.is_dir() else []
+
+    def prepare(self) -> None:
+        """Calcula de uma vez o que as texturas dividem, para poderem ser pintadas em paralelo."""
+        _ = self._crops, self._buttons, self._uv
+        if self.recipe.get("base_type") == "neutral_preserve" and self.flat:
+            for name in _POOL:
+                self._colors(name)
 
     def _violet_themed(self, texture: str, art: Pixels) -> Pixels:
         name = base_name(texture)
@@ -237,14 +276,22 @@ class FamilyStyler:
         art = self._art(texture)
         if art is not None:
             art = theme_engine.plain_name_columns(art)
-        whole = art if art is not None else painted
-        crops = sorted(crops, key=lambda item: (_cut_through(whole, item[0]), -item[0][2] * item[0][3]))
+        if art is None or texture not in self._orders:
+            whole = art if art is not None else painted
+            broken = {item[0]: _cut_through(whole, item[0]) for item in crops}
+            order = sorted(crops, key=lambda item: (broken[item[0]], -item[0][2] * item[0][3])), broken
+            if art is not None:
+                self._orders[texture] = order
+        else:
+            order = self._orders[texture]
+        crops, broken = order
         art = _fit(art, painted.shape) if art is not None else None
         surface = theme_engine.hex_to_rgb(self.modern["palette"]["main_surface"])
         level = float(theme_engine.rgb_to_oklab(surface[None])[0, 0])
         points = [[index / (len(stops) - 1), color] for index, color in enumerate(stops)]
         result, done = painted.copy(), np.zeros(painted.shape[:2], bool)
         for (left, top, width, height), (x, y, wide, high) in crops:
+            full = width, height
             width, height = min(width, painted.shape[1] - left), min(height, painted.shape[0] - top)
             if width <= 0 or height <= 0:
                 continue
@@ -255,16 +302,26 @@ class FamilyStyler:
                 continue
             title = np.zeros((height, width), bool)
             if art is not None and art.shape == painted.shape:
-                pieces = gradient._pieces(art[area])
-                title = pieces == gradient._TITLE
-                title[:max(0, 30 - y)] |= pieces[:max(0, 30 - y)] == gradient._BAR  # janela montada em faixas
-                ground = repaint._theme_purple(art[area]) & (pieces >= 0) & ~_recessed(art[area])
+                # onde fica cada peça não depende das cores: trocar a cor na prévia aproveita
+                place = texture, left, top, width, height, y
+                if place not in self._layouts:
+                    pieces = gradient._pieces(art[area])
+                    title = _whole_title(pieces == gradient._TITLE, art[area])
+                    title[:max(0, 30 - y)] |= pieces[:max(0, 30 - y)] == gradient._BAR  # janela montada em faixas
+                    ground = repaint._theme_purple(art[area]) & (pieces >= 0) & ~_recessed(art[area])
+                    self._layouts[place] = title, ground
+                title, ground = self._layouts[place]
             else:
                 ground = np.zeros((height, width), bool)
                 for name in ("main_surface", "secondary_surface", "elevated_surface", "outer_trim"):
                     color = theme_engine.hex_to_rgb(self.modern["palette"][name])
                     ground |= np.abs(target[..., :3].astype(np.float32) - color).max(2) <= 10
             mask = (ground | title if setting else ground) & (target[..., 3] > 0) & ~done[area]
+            for bx, by, bw, bh in self._buttons.get(texture, ()) if broken[left, top, *full] else ():
+                x0, y0, x1, y1 = bx - left, by - top, bx - left + bw, by - top + bh
+                inside = x0 >= 0 and y0 >= 0 and x1 <= width and y1 <= height
+                if not inside and x0 < width and y0 < height and x1 > 0 and y1 > 0:
+                    mask[max(0, y0):max(0, y1), max(0, x0):max(0, x1)] = False  # a beirada do recorte corta o botão
             if not mask.any():
                 continue
             lab = theme_engine.rgb_to_oklab(target[mask][:, :3].astype(np.float32))
@@ -333,6 +390,17 @@ def outline_match(art: Pixels, mine: Pixels) -> float:
         step[front] |= change
         step[back] |= change
     return float(step[line].mean()) if line.any() else 0.0
+
+
+def _whole_title(title: np.ndarray, art: Pixels) -> np.ndarray:
+    """A barra de título até as pontas: na do minimapa a Violet tem um esfumado que não parece barra."""
+    rows = title.mean(1) > 0.6
+    if not rows.any():
+        return title
+    body = (art[..., 3] > 200) & (art[..., :3].max(2) > 2) & repaint._theme_purple(art) & rows[:, None]
+    _count, labels, _stats = theme_engine.connected_components_4(title | body)
+    touching = np.unique(labels[title])
+    return title | (np.isin(labels, touching[touching > 0]) & body)
 
 
 def _recessed(art: Pixels) -> np.ndarray:

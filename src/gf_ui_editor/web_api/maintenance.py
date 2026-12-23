@@ -24,8 +24,19 @@ from typing import Any
 
 from PIL import Image
 
-from .. import cleanup, family_base, game_extras, game_sync, game_texts, game_updates, home, pending, reference_download, remote_manifest, text_data, ui_health, versions
+from .. import cleanup, family_base, game_extras, game_sync, game_texts, game_updates, home, pending, reference_download, remote_manifest, text_data, theme_engine, ui_health, versions
 from ..project import Project, ProjectNameTaken, selected_ui
+from ..xml_document import UIDocument
+
+def _image_size(path: Path) -> str:
+    decoded = theme_engine.read_dds_any(path) if path.suffix.lower() == ".dds" else None
+    if decoded is not None:
+        height, width = decoded[1].shape[:2]
+        return f"{width}x{height}"
+    with Image.open(path) as image:
+        image.load()
+        return f"{image.width}x{image.height}"
+
 
 LAUNCHER_DEFAULT_UI = "UI Padrão"  # nome da UI oficial no launcher (no Launcher.ini é "padrao")
 
@@ -71,6 +82,44 @@ class MaintenanceApi:
         sizes = getattr(self, "_sizes", None)
         if sizes is not None:
             sizes.forget(project.root)
+
+    # ---- arquivos soltos na janela ------------------------------------------------------------
+    def drop_plan(self, root: str, paths: list[str]) -> list[dict]:
+        """O que cada arquivo solto faria no projeto. Nada é gravado aqui."""
+        project = self._project_for(root)
+        found: dict[str, dict] = {}
+        for path in map(Path, paths):
+            target = project.import_target(path)
+            current = project.read_path(target)
+            item = {"path": str(path), "name": path.name, "state": "new", "size": None, "current_size": None}
+            try:
+                if current.is_file():
+                    item["state"] = "same" if current.read_bytes() == path.read_bytes() else "replace"
+                if path.suffix.lower() == ".xml":
+                    UIDocument.load(path)
+                else:
+                    item["size"] = _image_size(path)
+                    item["current_size"] = _image_size(current) if current.is_file() else None
+            except Exception:  # noqa: BLE001 - arquivo que o editor não lê também quebraria o jogo
+                item["state"] = "unreadable"
+            found[path.name.lower()] = item
+        return sorted(found.values(), key=lambda item: item["name"].lower())
+
+    def drop_apply(self, root: str, paths: list[str]) -> dict:
+        """Coloca os arquivos no projeto, com a versão atual salva antes."""
+        project = self._project_for(root)
+        plan = {item["path"] for item in self.drop_plan(root, paths) if item["state"] in ("new", "replace")}
+        sources = [Path(path) for path in paths if str(Path(path)) in plan]
+        if not sources:
+            return {"files": [], "open_affected": False}
+        versions.save_version(project, "antes de colocar arquivos")
+        open_path = getattr(self, "_open_path", None)
+        targets = [project.import_file(source)[0] for source in sources]
+        self._after_project_change(project)
+        return {
+            "files": [target.name for target in targets],
+            "open_affected": open_path is not None and any(target.resolve() == Path(open_path).resolve() for target in targets),
+        }
 
     # ---- versões ---------------------------------------------------------------------------
     def versions_list(self, root: str) -> list[dict]:
@@ -308,9 +357,6 @@ class MaintenanceApi:
 
     def official_fix_all(self, files: list[str] | None = None) -> dict:
         """Adiciona de uma vez os controles novos da atualização (nunca toca nos other_ids removidos)."""
-        from ..document_session import save_document
-        from ..xml_document import UIDocument
-
         project = getattr(self, "_project", None)
         if project is None or project.game_dir is None:
             raise ValueError("Projeto sem pasta do jogo.")
@@ -340,33 +386,10 @@ class MaintenanceApi:
             }
 
         backup = versions.save_version(project, "antes de atualizar controles")
-        fixed: list[str] = []
-        skipped: list[str] = []
-        total_inserted = 0
-        open_affected = False
+        fixed, total_inserted, skipped = family_base.insert_new_controls(project, family, targets)
         open_path = getattr(self, "_open_path", None)
         open_norm = str(Path(open_path).resolve()).lower() if open_path is not None else None
-
-        for diff in targets:
-            official = game_updates.official_text_for(project.game_dir, diff.relative)
-            if official is None:
-                skipped.append(diff.relative)
-                continue
-            target = project.ui_dir / diff.relative
-            source = project.read_path(target)
-            doc = UIDocument.load(target, source=source)
-            updated_text, inserted = game_updates.insert_with_family(
-                doc.render_text(), official, game_updates.reference_text(family, diff.relative),
-                set(diff.new_ids), relative=diff.relative,
-            )
-            if not inserted:
-                continue
-            updated_doc = doc.with_text(updated_text)
-            save_document(updated_doc, project)
-            fixed.append(diff.relative)
-            total_inserted += len(inserted)
-            if open_norm is not None and str(target.resolve()).lower() == open_norm:
-                open_affected = True
+        open_affected = any(str((project.ui_dir / relative).resolve()).lower() == open_norm for relative in fixed)
 
         new_diffs, _ = game_updates.scan(project.game_dir, project.resolve, project.base_bytes, family)
         self._official_diffs, self._official_root = new_diffs, project.root

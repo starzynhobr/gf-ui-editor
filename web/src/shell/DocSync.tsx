@@ -11,6 +11,7 @@ import { docState, editingAvailable, openDocument, setIsolated, useDocState } fr
 import { closeRequested } from './saving'
 import { useSource } from '../source/SourcePanel'
 import { openDroppedXmls } from '../actions'
+import { dropFiles } from '../project/flows'
 
 export default function DocSync() {
   const openPath = useShell((state) => state.shell?.open_path ?? null)
@@ -33,6 +34,7 @@ export default function DocSync() {
 
   useEffect(() => on('close_requested', () => void closeRequested()), [])
   useEffect(() => on('drop_xml', (paths) => void openDroppedXmls(paths as string[])), [])
+  useEffect(() => on('drop_files', (paths) => void dropFiles(paths as string[])), [])
 
   // Gancho para o harness/web_smoke.py: saber se a edição já existe (store do canvas) e ler o estado.
   useEffect(() => {

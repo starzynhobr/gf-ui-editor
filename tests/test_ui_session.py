@@ -222,3 +222,18 @@ def test_web_restart_releases_instance_before_spawning(monkeypatch, tmp_path):
     assert app.main(["--ui", "web", "--dev"]) == 0
     assert events[0] == "release"
     assert events[1][1:] == ["-m", "gf_ui_editor", "--dev", "--", str(path)]
+
+
+def test_closing_before_the_page_loads_is_forgiven_once():
+    prefs = Preferences(MemoryStore())
+    prefs.ui_mode = "web"
+    for forgiven in (True, False):
+        attempt = WebStartup(prefs, "0.9.0")
+        attempt.closed()
+        assert not attempt.finish()
+        assert recover_web_start(None, prefs) is not forgiven
+
+    attempt = WebStartup(prefs, "0.9.0")
+    attempt.ready()
+    attempt.closed()
+    assert not prefs.get("web_starting")

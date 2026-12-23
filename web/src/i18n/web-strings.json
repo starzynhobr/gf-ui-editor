@@ -4028,5 +4028,105 @@
     "en_US": "Close project",
     "es_ES": "Cerrar proyecto",
     "fr_FR": "Fermer le projet"
+  },
+  "Novo no projeto": {
+    "en_US": "New in the project",
+    "es_ES": "Nuevo en el proyecto",
+    "fr_FR": "Nouveau dans le projet"
+  },
+  "Substitui o atual": {
+    "en_US": "Replaces the current one",
+    "es_ES": "Reemplaza el actual",
+    "fr_FR": "Remplace l’actuel"
+  },
+  "Igual ao do projeto": {
+    "en_US": "Same as in the project",
+    "es_ES": "Igual al del proyecto",
+    "fr_FR": "Identique à celui du projet"
+  },
+  "Não dá para ler; fica de fora": {
+    "en_US": "Cannot be read; left out",
+    "es_ES": "No se puede leer; queda fuera",
+    "fr_FR": "Illisible ; laissé de côté"
+  },
+  "Colocar no projeto": {
+    "en_US": "Add to project",
+    "es_ES": "Poner en el proyecto",
+    "fr_FR": "Ajouter au projet"
+  },
+  "Só abrir": {
+    "en_US": "Just open",
+    "es_ES": "Solo abrir",
+    "fr_FR": "Ouvrir seulement"
+  },
+  "Abre os XMLs sem mexer no projeto": {
+    "en_US": "Opens the XMLs without changing the project",
+    "es_ES": "Abre los XML sin tocar el proyecto",
+    "fr_FR": "Ouvre les XML sans toucher au projet"
+  },
+  "Estes arquivos entram em {name}. A versão atual fica guardada em Versões do projeto.": {
+    "en_US": "These files go into {name}. The current version is kept in Project versions.",
+    "es_ES": "Estos archivos entran en {name}. La versión actual queda guardada en Versiones del proyecto.",
+    "fr_FR": "Ces fichiers vont dans {name}. La version actuelle est conservée dans Versions du projet."
+  },
+  "Nenhum destes arquivos muda alguma coisa em {name}.": {
+    "en_US": "None of these files changes anything in {name}.",
+    "es_ES": "Ninguno de estos archivos cambia algo en {name}.",
+    "fr_FR": "Aucun de ces fichiers ne change quoi que ce soit dans {name}."
+  },
+  "Tamanho diferente: a do projeto tem {current} e esta tem {size}. Os recortes podem sair do lugar.": {
+    "en_US": "Different size: the project one is {current} and this one is {size}. Crops may shift.",
+    "es_ES": "Tamaño diferente: la del proyecto tiene {current} y esta tiene {size}. Los recortes pueden moverse.",
+    "fr_FR": "Taille différente : celle du projet fait {current} et celle-ci {size}. Les découpes peuvent se décaler."
+  },
+  "Colocando os arquivos no projeto…": {
+    "en_US": "Adding the files to the project…",
+    "es_ES": "Poniendo los archivos en el proyecto…",
+    "fr_FR": "Ajout des fichiers au projet…"
+  },
+  "{count} arquivo(s) no projeto: {files}. Clique em Enviar para o jogo para testar.": {
+    "en_US": "{count} file(s) in the project: {files}. Click Send to game to test.",
+    "es_ES": "{count} archivo(s) en el proyecto: {files}. Haz clic en Enviar al juego para probar.",
+    "fr_FR": "{count} fichier(s) dans le projet : {files}. Cliquez sur Envoyer au jeu pour tester."
+  },
+  "1 arquivo": {
+    "en_US": "1 file",
+    "es_ES": "1 archivo",
+    "fr_FR": "1 fichier"
+  },
+  "{count} arquivos": {
+    "en_US": "{count} files",
+    "es_ES": "{count} archivos",
+    "fr_FR": "{count} fichiers"
+  },
+  "Abra um projeto para colocar texturas nele.": {
+    "en_US": "Open a project to add textures to it.",
+    "es_ES": "Abre un proyecto para poner texturas en él.",
+    "fr_FR": "Ouvrez un projet pour y ajouter des textures."
+  },
+  "Só arquivos .xml, .dds e .tga entram no projeto.": {
+    "en_US": "Only .xml, .dds and .tga files can be added to the project.",
+    "es_ES": "Solo los archivos .xml, .dds y .tga entran en el proyecto.",
+    "fr_FR": "Seuls les fichiers .xml, .dds et .tga vont dans le projet."
+  },
+  "Só arquivos .xml, .dds e .tga": {
+    "en_US": "Only .xml, .dds and .tga files",
+    "es_ES": "Solo archivos .xml, .dds y .tga",
+    "fr_FR": "Fichiers .xml, .dds et .tga uniquement"
+  },
+  "Solte para usar no projeto": {
+    "en_US": "Drop to use in the project",
+    "es_ES": "Suelta para usar en el proyecto",
+    "fr_FR": "Déposez pour utiliser dans le projet"
+  },
+  "{count} ignorado(s)": {
+    "en_US": "{count} skipped",
+    "es_ES": "{count} ignorado(s)",
+    "fr_FR": "{count} ignoré(s)"
+  },
+  "XML e texturas do jogo. Você vê o que muda antes de confirmar.": {
+    "en_US": "Game XML and textures. You see what changes before confirming.",
+    "es_ES": "XML y texturas del juego. Ves qué cambia antes de confirmar.",
+    "fr_FR": "XML et textures du jeu. Vous voyez ce qui change avant de confirmer."
   }
 }

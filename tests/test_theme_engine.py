@@ -911,3 +911,75 @@ def test_title_includes_its_almost_black_last_rows() -> None:
     art[23, 10:250, :3], art[24, 10:250, :3] = (2, 0, 20), (1, 0, 11)
     ((rows, _columns, inside),) = repaint._title_bars(art)
     assert (rows.start, rows.stop) == (5, 25) and inside[-2:].all()
+
+
+def _control(rect, state, states=1, texture="login02.dds"):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(rect=rect, states=[state] * states, visible=True, texture=texture, is_root=False)
+
+
+def test_window_art_that_starts_outside_the_texture_is_still_painted(monkeypatch) -> None:
+    from gf_ui_editor import missing_windows, theme_family
+
+    monkeypatch.setattr(missing_windows, "window_box", lambda controls: (0, 0, 242, 444))
+    crops = theme_family.window_crops([[_control((0, 0, 242, 444), (203, -9, 242, 444))]])
+    assert crops["login02.dds"] == [((203, 0, 242, 435), (0, 9, 242, 444))]
+
+
+def test_gradient_leaves_alone_a_button_that_the_window_crop_cuts(monkeypatch) -> None:
+    from gf_ui_editor import theme_family
+
+    recipe = theme_engine.derive_theme_from_simple({
+        "base": "modern", "mode": "dark", "surface": "#16323A", "accent": "#2FBF9B",
+        "fill": {"stops": ["#FF0000", "#0000FF"], "direction": "horizontal"},
+    })
+    art = np.zeros((120, 200, 4), np.uint8)
+    art[..., :3], art[..., 3] = (82, 33, 132), 255
+    styler = theme_family.FamilyStyler(recipe, lambda _name: art, None)
+    styler._arts["a.dds"] = art
+    styler.__dict__["_crops"] = {"a.dds": [((20, 20, 100, 90), (0, 40, 100, 200))]}
+    styler.__dict__["_buttons"] = {"a.dds": [(90, 40, 60, 30)]}
+    result = styler.fill("a.dds", art)
+    assert (result[40:70, 90:120] == art[40:70, 90:120]).all()
+    assert (result[80:100, 30:80, :3] != art[80:100, 30:80, :3]).any(2).all()
+
+
+def test_title_reaches_its_faded_end() -> None:
+    from gf_ui_editor import theme_family
+
+    art = np.zeros((60, 100, 4), np.uint8)
+    art[..., 3] = 255
+    art[1:23, 1:99, :3] = (50, 0, 100)
+    title = np.zeros((60, 100), bool)
+    title[1:23, 20:99] = True
+    whole = theme_family._whole_title(title, art)
+    assert whole[1:23, 1:99].all() and whole.sum() == 22 * 98
+
+
+def test_reapplying_a_theme_keeps_edits_made_to_the_xml(tmp_path: Path) -> None:
+    def control(window_id: str, left: int, color: int) -> str:
+        return (
+            f'<BaseWndProperty WindowID="{window_id}" WindowLeft="{left}" WindowTop="40">'
+            f'<BaseCtrlProperty Tips="" FontColor="{color}" FontStyle="0" /></BaseWndProperty>'
+        )
+
+    ui, backup = tmp_path / "ui", tmp_path / "bak"
+    ui.mkdir()
+    path = ui / "Inventory.xml"
+    path.write_text(f"<Root_Node>{control('10', 5, 0)}</Root_Node>", encoding="cp950")
+    dark, light = (theme_engine.derive_theme_from_simple({
+        "base": "modern", "mode": mode, "surface": surface, "accent": "#2FBF9B", "xml_font_sync": True,
+    }) for mode, surface in (("dark", "#16323A"), ("light", "#F4F4F8")))
+
+    theme_engine.sync_xml_font_colors(ui, backup, dark)
+    themed = path.read_text(encoding="cp950")
+    assert 'FontColor="0"' not in themed
+    edited = themed.replace('WindowLeft="5"', 'WindowLeft="77"').replace("</Root_Node>", control("9547", 9, 0) + "</Root_Node>")
+    path.write_text(edited, encoding="cp950")
+    theme_engine.sync_xml_font_colors(ui, backup, dark)
+    again = path.read_text(encoding="cp950")
+    assert 'WindowLeft="77"' in again and 'WindowID="9547"' in again and 'FontColor="0"' not in again
+
+    theme_engine.sync_xml_font_colors(ui, backup, light)
+    assert path.read_text(encoding="cp950").count('FontColor="0"') == 2

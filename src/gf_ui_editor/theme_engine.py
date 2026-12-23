@@ -10,7 +10,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
+import hashlib
 import io
 import json
 import os
@@ -616,6 +618,37 @@ def _white_fades(background: str) -> bool:
     return 1.05 / (float(linear @ (0.2126, 0.7152, 0.0722)) + 0.05) < 4.0
 
 
+_CTRL_TAG_RE = re.compile(r"<BaseWndProperty\b([^>]*)>|<BaseCtrlProperty\b[^>]*/>")
+_FONT_RE = re.compile(r'\b(FontColor|FontStyle)="(-?\d+)"')
+_WINDOW_ID_RE = re.compile(r'WindowID="([^"]*)"')
+
+
+def _font_tags(text: str) -> list[tuple[tuple[str, int], re.Match[str]]]:
+    """(controle, quantas vezes o ID já apareceu) e o BaseCtrlProperty dele."""
+    found, times, owner = [], {}, None
+    for match in _CTRL_TAG_RE.finditer(text):
+        if match[1] is not None:
+            window = _WINDOW_ID_RE.search(match[1])
+            name = window[1] if window else ""
+            times[name] = times.get(name, 0) + 1
+            owner = name, times[name]
+        elif owner is not None:
+            found.append((owner, match))
+            owner = None
+    return found
+
+
+def with_original_fonts(current: str, original: str) -> str:
+    """O XML como está hoje, só com a cor e o contorno das letras de antes do tema."""
+    before = {owner: dict(_FONT_RE.findall(match[0])) for owner, match in _font_tags(original)}
+    parts, end = [], 0
+    for owner, match in _font_tags(current):
+        fonts = before.get(owner, {})
+        parts += current[end:match.start()], _FONT_RE.sub(lambda m: f'{m[1]}="{fonts.get(m[1], m[2])}"', match[0])
+        end = match.end()
+    return "".join((*parts, current[end:]))
+
+
 def sync_xml_font_colors(ui_dir: Path, xml_backup_dir: Path, theme: dict) -> tuple[int, int]:
     sync_cfg = theme.get("xml_font_sync", {})
     if not sync_cfg.get("enabled", False):
@@ -644,6 +677,17 @@ def sync_xml_font_colors(ui_dir: Path, xml_backup_dir: Path, theme: dict) -> tup
             shutil.copy2(xp, bak)
 
         raw = bak.read_bytes()
+        mine = xp.read_bytes()
+        if mine != raw:
+            # o arquivo pode ter sido editado ou consertado depois do tema: isso fica, só as letras voltam
+            try:
+                kept = with_original_fonts(mine.decode("cp950"), raw.decode("cp950"))
+                ET.fromstring(kept)
+                if kept.encode("cp950") != raw:
+                    raw = kept.encode("cp950")
+                    bak.write_bytes(raw)
+            except (UnicodeError, ET.ParseError):
+                pass
         try:
             text = raw.decode("cp950")
         except UnicodeDecodeError:
@@ -797,6 +841,9 @@ def _detect_multihue_horizontal_bars(
         ends = np.where(diff == -1)[0]
         for s, e in zip(starts, ends):
             if (e - s) < 80:
+                continue
+            # matiz quase igual na linha toda (o roxo da Violet): não passaria no teste de baixo, que é caro
+            if float(hue_deg[y, s:e].max() - hue_deg[y, s:e].min()) < 13.9:
                 continue
             rad = np.deg2rad(hue_deg[y, s:e])
             step = np.abs(np.rad2deg(np.angle(np.exp(1j * np.diff(rad)))))
@@ -1196,6 +1243,10 @@ def _paint_button_rect(
     return int(cand.sum())
 
 
+# Barras coloridas e fotos das últimas texturas: não dependem das cores do tema.
+_KEPT_MASKS: dict[tuple, tuple[np.ndarray, np.ndarray]] = {}
+
+
 def apply_theme(
     rgba: np.ndarray,
     theme: dict,
@@ -1250,12 +1301,18 @@ def apply_theme(
             if bx1 > bx0 and by1 > by0:
                 xml_prog_mask[by0:by1, bx0:bx1] = False
 
-    auto_bar_mask = _detect_multihue_horizontal_bars(opaque, hue_deg, sat, val)
-    photo_mask = (
-        _detect_photo_regions(opaque, is_outline, rgba[:, :, :3], hue_deg, sat, val, hmin, hmax)
-        if fx.get("protect_photo_regions", True)
-        else np.zeros((h, w), dtype=bool)
-    )
+    photos = bool(fx.get("protect_photo_regions", True))
+    seen = hashlib.blake2b(np.ascontiguousarray(rgba), digest_size=16).digest(), (h, w), photos, hmin, hmax, int(prof.get("alpha_threshold", 16))
+    masks = _KEPT_MASKS.get(seen)
+    if masks is None:
+        masks = (
+            _detect_multihue_horizontal_bars(opaque, hue_deg, sat, val),
+            _detect_photo_regions(opaque, is_outline, rgba[:, :, :3], hue_deg, sat, val, hmin, hmax) if photos else np.zeros((h, w), dtype=bool),
+        )
+        _KEPT_MASKS[seen] = masks
+        for old in list(_KEPT_MASKS)[:-8]:
+            _KEPT_MASKS.pop(old, None)
+    auto_bar_mask, photo_mask = masks
     protected_bar_mask = xml_prog_mask | auto_bar_mask | photo_mask
     if extra_protected is not None:
         protected_bar_mask = protected_bar_mask | extra_protected
@@ -2618,6 +2675,11 @@ class ThemeApplyResult:
     files: list[str] = field(default_factory=list)
 
 
+def _paint_workers() -> int:
+    """Texturas pintadas ao mesmo tempo; sobra um núcleo para a tela e a memória não passa de poucas centenas de MB."""
+    return max(1, min(4, (os.cpu_count() or 2) - 1))
+
+
 def apply_theme_to_project(
     project: project_module.Project,
     recipe: dict,
@@ -2673,20 +2735,16 @@ def apply_theme_to_project(
         if base_type == "neutral_preserve" and wanted is not None:
             styler.source = lambda name: _read(sources.get(name) or ui_dir / name)
 
-    total = len(pairs)
-    processed: list[str] = []
-    for index, (p_ui, src_path) in enumerate(pairs, 1):
+    def _paint_file(p_ui: Path, src_path: Path) -> bool:
         low = p_ui.name.lower()
-        if progress is not None:
-            progress(index, total, p_ui.name)
         decoded = read_dds_any(src_path)
         if decoded is None:
-            continue
+            return False
         header, rgba = decoded
         op = rgba[:, :, 3] >= 16
         op_n = int(op.sum())
         if op_n == 0:
-            continue
+            return False
         hd, sat, _ = rgb_to_hsv_np(rgba[:, :, :3])
 
         extra_prot = _manual_mask(rgba.shape[:2], recipe, low)
@@ -2695,7 +2753,7 @@ def apply_theme_to_project(
             w_hmax = float(prof.get("warm_hue_max", 72.0))
             beige = op & (((hd >= w_hmin) & (hd <= w_hmax) & (sat <= 0.45)) | (sat <= 0.14))
             if (float(beige.sum()) * 100.0 / op_n) < float(prof.get("min_beige_pct", 30.0)):
-                continue
+                return False
             p_orig = dds_bak_dir / p_ui.name
             if not p_orig.exists() and p_ui.is_file():
                 shutil.copy2(p_ui, p_orig)
@@ -2704,7 +2762,7 @@ def apply_theme_to_project(
             s_max = float(prof.get("neutral_sat_max", 0.32))
             n_pct = float((op & (sat <= s_max)).sum()) * 100.0 / op_n
             if styler is None and n_pct < float(prof.get("min_neutral_pct", 25.0)):
-                continue
+                return False
             p_orig = dds_bak_dir / p_ui.name
             if not p_orig.exists() and p_ui.is_file():
                 shutil.copy2(p_ui, p_orig)
@@ -2718,7 +2776,7 @@ def apply_theme_to_project(
             smin = float(prof.get("min_saturation", 0.34))
             v_pct = float((op & (hd >= hmin) & (hd <= hmax) & (sat >= smin)).sum()) * 100.0 / op_n
             if v_pct < 8.0:
-                continue
+                return False
             p_orig = dds_bak_dir / p_ui.name
             if not p_orig.exists() and p_ui.is_file():
                 shutil.copy2(p_ui, p_orig)
@@ -2729,7 +2787,24 @@ def apply_theme_to_project(
                 _apply_light_readability_overlays(low, new_rgba, recipe)
 
         write_dds_bgra(p_ui, header, new_rgba, compress_large=True)
-        processed.append(p_ui.name)
+        return True
+
+    if styler is not None:
+        styler.prepare()  # o que todas as texturas usam fica pronto antes de dividir o trabalho
+    total = len(pairs)
+    processed: list[str] = []
+    with ThreadPoolExecutor(max_workers=_paint_workers()) as pool:
+        waiting = {pool.submit(_paint_file, target, source): target.name for target, source in pairs}
+        try:
+            for index, future in enumerate(as_completed(waiting), 1):
+                if future.result():
+                    processed.append(waiting[future])
+                if progress is not None:
+                    progress(index, total, waiting[future])
+        except BaseException:
+            pool.shutdown(wait=True, cancel_futures=True)
+            raise
+    processed.sort(key=str.lower)
 
     xml_updated = 0
     xml_replacements = 0
@@ -2773,6 +2848,15 @@ def _copy_official_clean_ui(game_dir: Path, ui_dir: Path) -> int:
             shutil.copy2(game_by_low[rel_low], ui_dir / dest_name)
             copied += 1
     return copied
+
+
+def _add_new_controls(project: project_module.Project) -> None:
+    """A própria UI Violet pode estar atrás da Padrão: o tema já nasce com os controles que o jogo pede."""
+    from . import family_base
+
+    family = family_base.family_folder(project)
+    diffs, _unavailable = game_updates.scan(project.game_dir, project.resolve, project.base_bytes, family)
+    family_base.insert_new_controls(project, family, [diff for diff in diffs.values() if diff.new_ids])
 
 
 def create_project_from_theme(
@@ -2854,6 +2938,8 @@ def create_project_from_theme(
 
         project = project_module.Project(root=dest_root, name=clean_name, game_dir=game_dir)
         project.save_manifest()
+        if game_dir is not None and eff_base_key == "modern":
+            _add_new_controls(project)
 
         result = apply_theme_to_project(
             project,

@@ -7,6 +7,7 @@ import zipfile
 import zlib
 from pathlib import Path
 
+from PIL import Image
 import pytest
 
 from gf_ui_editor import multi_resolution, project as project_module, text_data
@@ -272,3 +273,46 @@ def test_doc_save_checked_refreshes_official_diff(game: Path, tmp_path: Path) ->
     scans = [payload for ev, payload in api.events if ev == "official_scan"]
     assert scans, "expected official_scan event after doc_save_checked"
     assert "panel.xml" not in scans[-1]["diffs"] or scans[-1]["diffs"]["panel.xml"]["new_ids"] == []
+
+
+def test_dropped_files_go_into_the_project_after_saving_a_version(api: Api, tmp_path: Path) -> None:
+    root = _root(api)
+    ui = Path(root) / "ui"
+    Image.new("RGBA", (8, 4)).save(ui / "skin.tga")
+    drop = tmp_path / "drop"
+    drop.mkdir()
+    Image.new("RGBA", (16, 4)).save(drop / "Skin.tga")
+    Image.new("RGBA", (4, 4)).save(drop / "nova.tga")
+    (drop / "Panel.xml").write_bytes((ui / "Panel.xml").read_bytes())
+    (drop / "ruim.dds").write_bytes(b"nada")
+    paths = [str(path) for path in drop.iterdir()]
+    api._project.files(refresh=True)
+    before = {path.name: path.read_bytes() for path in ui.glob("*") if path.is_file()}
+    plan = {item["name"]: item for item in api.drop_plan(root, paths)}
+    assert {name: item["state"] for name, item in plan.items()} == {
+        "nova.tga": "new", "Panel.xml": "same", "ruim.dds": "unreadable", "Skin.tga": "replace",
+    }
+    assert (plan["Skin.tga"]["size"], plan["Skin.tga"]["current_size"]) == ("16x4", "8x4")
+    assert {path.name: path.read_bytes() for path in ui.glob("*") if path.is_file()} == before
+    result = api.drop_apply(root, paths)
+    assert sorted(result["files"]) == ["nova.tga", "skin.tga"] and not result["open_affected"]
+    assert (ui / "skin.tga").read_bytes() == (drop / "Skin.tga").read_bytes()
+    assert not (ui / "ruim.dds").exists()
+    [version] = api.versions_list(root)
+    assert version["label"] == "antes de colocar arquivos"
+    api.version_restore(root, version["path"])
+    assert (ui / "skin.tga").read_bytes() == before["skin.tga"]
+
+
+def test_drop_event_depends_on_the_open_project(api: Api, tmp_path: Path) -> None:
+    def drop(*names: str) -> tuple:
+        api.events.clear()
+        api._on_xml_drop({"dataTransfer": {"files": [{"pywebviewFullPath": str(tmp_path / name)} for name in names]}})
+        return api.events[0] if api.events else ()
+
+    assert drop("A.xml", "b.dds", "c.png") == ("drop_files", [str(tmp_path / "A.xml"), str(tmp_path / "b.dds")])
+    inside = str(Path(_root(api)) / "ui" / "Panel.xml")
+    assert drop(inside) == ("drop_xml", [inside])
+    api._project = None
+    assert drop("A.xml", "b.dds") == ("drop_xml", [str(tmp_path / "A.xml")])
+    assert drop("b.dds") == ()

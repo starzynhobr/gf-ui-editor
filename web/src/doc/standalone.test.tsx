@@ -67,9 +67,9 @@ describe('camada de soltar', () => {
     const files = readDrag(dataTransfer(['Files'], [
       { kind: 'file', type: 'text/xml' }, { kind: 'file', type: '' }, { kind: 'file', type: 'image/png' },
     ]))!
-    expect(files).toEqual({ xmls: 1, unknown: 1, others: 1 })
+    expect(files).toEqual({ xmls: 1, unknown: 1, textures: 0, others: 1 })
     expect(countLabel(files)).toBe('2 XMLs')
-    expect(countLabel({ xmls: 1, unknown: 0, others: 0 })).toBe('1 XML')
+    expect(countLabel({ xmls: 1, unknown: 0, textures: 0, others: 0 })).toBe('1 XML')
   })
 
   it('aparece com arquivos, avisa do projeto, some ao soltar e não reage ao arraste interno', async () => {
@@ -80,8 +80,8 @@ describe('camada de soltar', () => {
     const xmls = dataTransfer(['Files'], [{ kind: 'file', type: 'text/xml' }, { kind: 'file', type: 'text/xml' }, { kind: 'file', type: 'application/xml' }])
     drag('dragenter', xmls)
     expect(screen.getByTestId('drop-overlay').dataset.state).toBe('ok')
-    expect(screen.getByTestId('drop-count').textContent).toContain('3 XMLs')
-    expect(screen.getByTestId('drop-overlay').textContent).toContain('Abre sem mexer no projeto')
+    expect(screen.getByTestId('drop-count').textContent).toContain('3 arquivos')
+    expect(screen.getByTestId('drop-overlay').textContent).toContain('antes de confirmar')
     drag('drop', xmls)
     await waitFor(() => expect(screen.queryByTestId('drop-overlay')).toBeNull())
     expect(sonner.toast).not.toHaveBeenCalled()
@@ -96,6 +96,16 @@ describe('camada de soltar', () => {
     expect(png.dropEffect).toBe('none')
     drag('drop', png)
     expect(sonner.toast).toHaveBeenCalledWith('Só arquivos .xml abrem no editor.')
+  })
+
+  it('texturas entram com projeto aberto e são recusadas sem ele', () => {
+    const files = dataTransfer(['Files'], [{ kind: 'file', type: 'text/xml' }, { kind: 'file', type: 'image/vnd.ms-dds' }, { kind: 'file', type: 'image/png' }])
+    useShell.setState({ shell: shell({ project: { root: 'C:/p' } as ShellState['project'] }) })
+    render(<DropOverlay />)
+    drag('dragover', files)
+    expect(screen.getByTestId('drop-count').textContent).toBe('2 arquivos · 1 ignorado(s)')
+    act(() => useShell.setState({ shell: shell({ project: null }) }))
+    expect(screen.getByTestId('drop-count').textContent).toBe('1 XML · 2 ignorado(s): não são .xml')
   })
 
   it('some sozinha quando os dragover param (saiu da janela)', async () => {

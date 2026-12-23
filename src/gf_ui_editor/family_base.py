@@ -139,6 +139,33 @@ def family_folder(project: "project_module.Project | None") -> Path | None:
 _families: dict[tuple[str, str, int], Family] = {}
 
 
+def insert_new_controls(
+    project: "project_module.Project", family: Path | None, diffs: "list[game_updates.FileDiff]",
+) -> tuple[list[str], int, list[str]]:
+    """Coloca nos XMLs do projeto os controles que o jogo passou a exigir: (arquivos, controles, pulados)."""
+    from .document_session import save_document
+
+    fixed: list[str] = []
+    skipped: list[str] = []
+    total = 0
+    for diff in diffs:
+        official = game_updates.official_text_for(project.game_dir, diff.relative)
+        if official is None:
+            skipped.append(diff.relative)
+            continue
+        target = project.ui_dir / diff.relative
+        document = UIDocument.load(target, source=project.read_path(target))
+        text, inserted = game_updates.insert_with_family(
+            document.render_text(), official, game_updates.reference_text(family, diff.relative),
+            set(diff.new_ids), relative=diff.relative,
+        )
+        if inserted:
+            save_document(document.with_text(text), project)
+            fixed.append(diff.relative)
+            total += len(inserted)
+    return fixed, total, skipped
+
+
 def base_text(folder: Path | None, relative: str) -> str | None:
     if folder is None:
         return None

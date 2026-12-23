@@ -1,169 +1,303 @@
 {
-  "version": "0.9.3",
+  "version": "0.9.4",
   "date": "2026-12-23",
   "notes": {
     "pt_BR": {
       "new": [
         [
-          "Trama nas janelas.",
-          "No Estúdio de Temas, escolha fibra de carbono, quadriculado, linhas diagonais ou pontinhos, com intensidade e tamanho. Combina com cor lisa e com degradê."
-        ],
-        [
-          "Fechar projeto.",
-          "Na tela inicial ou no menu do projeto. O cartão Continuar guarda a última UI para você voltar a ela."
+          "Arraste arquivos para o projeto.",
+          "Solte .xml, .dds ou .tga na janela com um projeto aberto: o editor mostra o que será substituído e guarda a versão atual antes."
         ]
       ],
       "improved": [
         [
-          "Consertar UI mais caprichado.",
-          "Os títulos das janelas trazidas usam o degradê inteiro da sua UI, sem manchas nem riscos."
-        ],
-        [
-          "Prévia maior no Estúdio de Temas.",
-          "Antes e Depois abrem lado a lado, com janelas inteiras à vista."
-        ],
-        [
-          "Textos mais legíveis nos temas.",
-          "Tema escuro com uma parte clara ganha contorno nas letras. Os nomes nas listas de Amigos e Guilda ficam como são."
+          "Estúdio de Temas mais rápido.",
+          "Trocar a cor e gerar o tema levam cerca de um terço do tempo, também em PCs mais simples."
         ]
       ],
       "fixed": [
         [
-          "Temas sem sobras da UI Violet.",
-          "A coluna de nomes em Amigos, Pesquisa e Guilda saía amarela, e painéis da Torre, do Arco-íris, do Entalhe e do Casal ficavam roxos."
+          "Atualizar o tema não apaga mais suas edições.",
+          "Botões movidos e outros ajustes nos XMLs continuam depois de clicar em Atualizar este projeto."
         ],
         [
-          "Degradê na janela inteira.",
-          "Correio e Fama tinham pedaços fora do degradê."
+          "Temas sem pedaços sem pintar.",
+          "Botões do login, título da escolha de personagem e canto do minimapa."
         ],
         [
-          "Consertar UI só oferece o que consegue corrigir.",
-          "Um item podia continuar na lista depois de corrigido."
+          "Tema novo já nasce completo.",
+          "Ele não aparece mais como desatualizado logo depois de criado."
+        ],
+        [
+          "Interface clássica abrindo sozinha.",
+          "Fechar o editor antes de ele terminar de carregar não troca mais a interface na próxima vez."
         ]
       ]
     },
     "en_US": {
       "new": [
         [
-          "Window patterns.",
-          "In the Theme Studio, choose carbon fiber, grid, diagonal lines or dots, with strength and size. Works with solid colors and gradients."
-        ],
-        [
-          "Close project.",
-          "On the home screen or in the project menu. The Continue card keeps your last UI so you can go back to it."
+          "Drag files into the project.",
+          "Drop .xml, .dds or .tga files on the window with a project open: the editor shows what will be replaced and keeps the current version first."
         ]
       ],
       "improved": [
         [
-          "Cleaner Repair UI.",
-          "Titles of the windows it brings in use your UI's full gradient, with no stains or streaks."
-        ],
-        [
-          "Larger preview in the Theme Studio.",
-          "Before and After open side by side, showing whole windows."
-        ],
-        [
-          "Easier to read text in themes.",
-          "A dark theme with a light part now outlines its text. Names in the Friends and Guild lists stay as they are."
+          "Faster Theme Studio.",
+          "Changing colors and creating the theme take about a third of the time, on simpler PCs too."
         ]
       ],
       "fixed": [
         [
-          "No UI Violet leftovers in themes.",
-          "The name column in Friends, Search and Guild came out yellow, and panels in the Tower, Rainbow, Carving and Couple windows stayed purple."
+          "Updating the theme no longer erases your edits.",
+          "Moved buttons and other XML changes stay after clicking Update this project."
         ],
         [
-          "Gradient across the whole window.",
-          "Mail and Fame had pieces left out of the gradient."
+          "No unpainted pieces in themes.",
+          "Login buttons, the character selection title and the minimap corner."
         ],
         [
-          "Repair UI only offers what it can fix.",
-          "An item could stay on the list after being fixed."
+          "New themes are complete from the start.",
+          "They no longer show up as outdated right after being created."
+        ],
+        [
+          "Classic interface opening on its own.",
+          "Closing the editor before it finishes loading no longer switches the interface next time."
         ]
       ]
     },
     "es_ES": {
       "new": [
         [
-          "Trama en las ventanas.",
-          "En el Estudio de Temas, elige fibra de carbono, cuadrícula, líneas diagonales o puntos, con intensidad y tamaño. Combina con color liso y con degradado."
-        ],
-        [
-          "Cerrar proyecto.",
-          "En la pantalla de inicio o en el menú del proyecto. La tarjeta Continuar guarda la última UI para que puedas volver a ella."
+          "Arrastra archivos al proyecto.",
+          "Suelta .xml, .dds o .tga en la ventana con un proyecto abierto: el editor muestra qué se reemplazará y guarda antes la versión actual."
         ]
       ],
       "improved": [
         [
-          "Reparar UI más cuidado.",
-          "Los títulos de las ventanas que añade usan el degradado completo de tu UI, sin manchas ni rayas."
-        ],
-        [
-          "Vista previa más grande en el Estudio de Temas.",
-          "Antes y Después se abren lado a lado, con ventanas enteras a la vista."
-        ],
-        [
-          "Textos más legibles en los temas.",
-          "Un tema oscuro con una parte clara ahora lleva contorno en las letras. Los nombres de las listas de Amigos y Gremio quedan como están."
+          "Estudio de Temas más rápido.",
+          "Cambiar el color y generar el tema tardan cerca de un tercio del tiempo, también en PC más sencillos."
         ]
       ],
       "fixed": [
         [
-          "Temas sin restos de la UI Violet.",
-          "La columna de nombres en Amigos, Búsqueda y Gremio salía amarilla, y paneles de la Torre, el Arcoíris, el Tallado y la Pareja quedaban morados."
+          "Actualizar el tema ya no borra tus ediciones.",
+          "Los botones movidos y otros ajustes en los XML se mantienen después de hacer clic en Actualizar este proyecto."
         ],
         [
-          "Degradado en toda la ventana.",
-          "Correo y Fama tenían partes fuera del degradado."
+          "Temas sin partes sin pintar.",
+          "Botones del inicio de sesión, título de la selección de personaje y esquina del minimapa."
         ],
         [
-          "Reparar UI solo ofrece lo que puede corregir.",
-          "Un elemento podía seguir en la lista después de corregirlo."
+          "Un tema nuevo ya nace completo.",
+          "Ya no aparece como desactualizado justo después de crearlo."
+        ],
+        [
+          "La interfaz clásica se abría sola.",
+          "Cerrar el editor antes de que termine de cargar ya no cambia la interfaz la próxima vez."
         ]
       ]
     },
     "fr_FR": {
       "new": [
         [
-          "Trame dans les fenêtres.",
-          "Dans le Studio de thèmes, choisissez fibre de carbone, quadrillage, lignes diagonales ou points, avec intensité et taille. Fonctionne avec une couleur unie ou un dégradé."
-        ],
-        [
-          "Fermer le projet.",
-          "Sur l'écran d'accueil ou dans le menu du projet. La carte Continuer garde la dernière UI pour y revenir."
+          "Glissez des fichiers dans le projet.",
+          "Déposez des .xml, .dds ou .tga dans la fenêtre avec un projet ouvert : l'éditeur montre ce qui sera remplacé et conserve d'abord la version actuelle."
         ]
       ],
       "improved": [
         [
-          "Réparer l'UI plus soigné.",
-          "Les titres des fenêtres ajoutées reprennent le dégradé complet de votre UI, sans taches ni rayures."
-        ],
-        [
-          "Aperçu plus grand dans le Studio de thèmes.",
-          "Avant et Après s'ouvrent côte à côte, avec des fenêtres entières visibles."
-        ],
-        [
-          "Textes plus lisibles dans les thèmes.",
-          "Un thème sombre avec une partie claire ajoute un contour aux lettres. Les noms des listes d'Amis et de Guilde restent tels quels."
+          "Studio de thèmes plus rapide.",
+          "Changer la couleur et générer le thème prennent environ un tiers du temps, même sur des PC plus modestes."
         ]
       ],
       "fixed": [
         [
-          "Thèmes sans restes de l'UI Violet.",
-          "La colonne des noms dans Amis, Recherche et Guilde sortait en jaune, et des panneaux de la Tour, de l'Arc-en-ciel, de la Gravure et du Couple restaient violets."
+          "Mettre à jour le thème n'efface plus vos modifications.",
+          "Les boutons déplacés et les autres réglages des XML restent après un clic sur Mettre à jour ce projet."
         ],
         [
-          "Dégradé sur toute la fenêtre.",
-          "Courrier et Renommée avaient des morceaux hors du dégradé."
+          "Thèmes sans parties non peintes.",
+          "Boutons de connexion, titre du choix de personnage et coin de la mini-carte."
         ],
         [
-          "Réparer l'UI ne propose que ce qu'il peut corriger.",
-          "Un élément pouvait rester dans la liste après correction."
+          "Un nouveau thème est complet dès le départ.",
+          "Il n'apparaît plus comme obsolète juste après sa création."
+        ],
+        [
+          "L'interface classique s'ouvrait toute seule.",
+          "Fermer l'éditeur avant la fin du chargement ne change plus l'interface la fois suivante."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.3",
+      "date": "2026-12-23",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Trama nas janelas.",
+              "No Estúdio de Temas, escolha fibra de carbono, quadriculado, linhas diagonais ou pontinhos, com intensidade e tamanho. Combina com cor lisa e com degradê."
+            ],
+            [
+              "Fechar projeto.",
+              "Na tela inicial ou no menu do projeto. O cartão Continuar guarda a última UI para você voltar a ela."
+            ]
+          ],
+          "improved": [
+            [
+              "Consertar UI mais caprichado.",
+              "Os títulos das janelas trazidas usam o degradê inteiro da sua UI, sem manchas nem riscos."
+            ],
+            [
+              "Prévia maior no Estúdio de Temas.",
+              "Antes e Depois abrem lado a lado, com janelas inteiras à vista."
+            ],
+            [
+              "Textos mais legíveis nos temas.",
+              "Tema escuro com uma parte clara ganha contorno nas letras. Os nomes nas listas de Amigos e Guilda ficam como são."
+            ]
+          ],
+          "fixed": [
+            [
+              "Temas sem sobras da UI Violet.",
+              "A coluna de nomes em Amigos, Pesquisa e Guilda saía amarela, e painéis da Torre, do Arco-íris, do Entalhe e do Casal ficavam roxos."
+            ],
+            [
+              "Degradê na janela inteira.",
+              "Correio e Fama tinham pedaços fora do degradê."
+            ],
+            [
+              "Consertar UI só oferece o que consegue corrigir.",
+              "Um item podia continuar na lista depois de corrigido."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "Window patterns.",
+              "In the Theme Studio, choose carbon fiber, grid, diagonal lines or dots, with strength and size. Works with solid colors and gradients."
+            ],
+            [
+              "Close project.",
+              "On the home screen or in the project menu. The Continue card keeps your last UI so you can go back to it."
+            ]
+          ],
+          "improved": [
+            [
+              "Cleaner Repair UI.",
+              "Titles of the windows it brings in use your UI's full gradient, with no stains or streaks."
+            ],
+            [
+              "Larger preview in the Theme Studio.",
+              "Before and After open side by side, showing whole windows."
+            ],
+            [
+              "Easier to read text in themes.",
+              "A dark theme with a light part now outlines its text. Names in the Friends and Guild lists stay as they are."
+            ]
+          ],
+          "fixed": [
+            [
+              "No UI Violet leftovers in themes.",
+              "The name column in Friends, Search and Guild came out yellow, and panels in the Tower, Rainbow, Carving and Couple windows stayed purple."
+            ],
+            [
+              "Gradient across the whole window.",
+              "Mail and Fame had pieces left out of the gradient."
+            ],
+            [
+              "Repair UI only offers what it can fix.",
+              "An item could stay on the list after being fixed."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Trama en las ventanas.",
+              "En el Estudio de Temas, elige fibra de carbono, cuadrícula, líneas diagonales o puntos, con intensidad y tamaño. Combina con color liso y con degradado."
+            ],
+            [
+              "Cerrar proyecto.",
+              "En la pantalla de inicio o en el menú del proyecto. La tarjeta Continuar guarda la última UI para que puedas volver a ella."
+            ]
+          ],
+          "improved": [
+            [
+              "Reparar UI más cuidado.",
+              "Los títulos de las ventanas que añade usan el degradado completo de tu UI, sin manchas ni rayas."
+            ],
+            [
+              "Vista previa más grande en el Estudio de Temas.",
+              "Antes y Después se abren lado a lado, con ventanas enteras a la vista."
+            ],
+            [
+              "Textos más legibles en los temas.",
+              "Un tema oscuro con una parte clara ahora lleva contorno en las letras. Los nombres de las listas de Amigos y Gremio quedan como están."
+            ]
+          ],
+          "fixed": [
+            [
+              "Temas sin restos de la UI Violet.",
+              "La columna de nombres en Amigos, Búsqueda y Gremio salía amarilla, y paneles de la Torre, el Arcoíris, el Tallado y la Pareja quedaban morados."
+            ],
+            [
+              "Degradado en toda la ventana.",
+              "Correo y Fama tenían partes fuera del degradado."
+            ],
+            [
+              "Reparar UI solo ofrece lo que puede corregir.",
+              "Un elemento podía seguir en la lista después de corregirlo."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Trame dans les fenêtres.",
+              "Dans le Studio de thèmes, choisissez fibre de carbone, quadrillage, lignes diagonales ou points, avec intensité et taille. Fonctionne avec une couleur unie ou un dégradé."
+            ],
+            [
+              "Fermer le projet.",
+              "Sur l'écran d'accueil ou dans le menu du projet. La carte Continuer garde la dernière UI pour y revenir."
+            ]
+          ],
+          "improved": [
+            [
+              "Réparer l'UI plus soigné.",
+              "Les titres des fenêtres ajoutées reprennent le dégradé complet de votre UI, sans taches ni rayures."
+            ],
+            [
+              "Aperçu plus grand dans le Studio de thèmes.",
+              "Avant et Après s'ouvrent côte à côte, avec des fenêtres entières visibles."
+            ],
+            [
+              "Textes plus lisibles dans les thèmes.",
+              "Un thème sombre avec une partie claire ajoute un contour aux lettres. Les noms des listes d'Amis et de Guilde restent tels quels."
+            ]
+          ],
+          "fixed": [
+            [
+              "Thèmes sans restes de l'UI Violet.",
+              "La colonne des noms dans Amis, Recherche et Guilde sortait en jaune, et des panneaux de la Tour, de l'Arc-en-ciel, de la Gravure et du Couple restaient violets."
+            ],
+            [
+              "Dégradé sur toute la fenêtre.",
+              "Courrier et Renommée avaient des morceaux hors du dégradé."
+            ],
+            [
+              "Réparer l'UI ne propose que ce qu'il peut corriger.",
+              "Un élément pouvait rester dans la liste après correction."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.2",
       "date": "2026-12-23",

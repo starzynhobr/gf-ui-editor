@@ -11,6 +11,7 @@ Quem sugeriu, testou ou achou cada coisa. Anotar na hora em que chega; antes de 
 
 | Pessoa | Tipo | O que foi | Versão | No cartão |
 |---|---|---|---|---|
+| Wisin | teste | Mostrou que os campos de ouro das UIs antigas do GF PT só cabem 99999, e no Violet o ouro vai até 999999 | a fazer | não |
 
 ## Já no cartão
 

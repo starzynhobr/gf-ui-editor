@@ -1,7 +1,7 @@
 // Camada "Solte para abrir": aparece ao arrastar arquivos de fora (Explorer) sobre a janela.
 // Só reage a arrastes com arquivos (dataTransfer.types tem "Files"): os arrastes internos (árvore,
 // seções do painel, canvas, dnd-kit) não usam arquivos e passam direto. Quem abre é a ponte
-// (drop do pywebview → drop_xml); aqui é só o aviso, que some ao sair ou soltar.
+// (drop do pywebview → drop_xml ou, com projeto aberto, drop_files); aqui é só o aviso, que some ao sair ou soltar.
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -14,18 +14,21 @@ export interface DragFiles {
   xmls: number
   /** Itens sem tipo conhecido: podem ser .xml; a ponte confere a extensão no drop. */
   unknown: number
-  /** Itens que com certeza não são XML. */
+  /** Texturas (.dds, .tga): só servem com um projeto aberto. */
+  textures: number
+  /** Itens que com certeza não servem. */
   others: number
 }
 
 /** null quando o arraste não traz arquivos (arraste interno da interface). */
 export function readDrag(data: DataTransfer | null | undefined): DragFiles | null {
   if (!data || !Array.from(data.types ?? []).includes('Files')) return null
-  const result: DragFiles = { xmls: 0, unknown: 0, others: 0 }
+  const result: DragFiles = { xmls: 0, unknown: 0, textures: 0, others: 0 }
   const items = Array.from(data.items ?? []).filter((item) => item.kind === 'file')
   for (const item of items) {
     if (/xml/i.test(item.type)) result.xmls += 1
     else if (!item.type) result.unknown += 1
+    else if (/dds|tga|targa/i.test(item.type)) result.textures += 1
     else result.others += 1
   }
   // Sem itens legíveis durante o arraste (alguns navegadores): trata como um possível XML.
@@ -33,10 +36,11 @@ export function readDrag(data: DataTransfer | null | undefined): DragFiles | nul
   return result
 }
 
-export const openable = (drag: DragFiles) => drag.xmls + drag.unknown
+export const openable = (drag: DragFiles, project = false) => drag.xmls + drag.unknown + (project ? drag.textures : 0)
 
-export function countLabel(drag: DragFiles): string {
-  const count = openable(drag)
+export function countLabel(drag: DragFiles, project = false): string {
+  const count = openable(drag, project)
+  if (project) return count === 1 ? t('1 arquivo') : t('{count} arquivos', { count })
   return count === 1 ? t('1 XML') : t('{count} XMLs', { count })
 }
 
@@ -51,6 +55,7 @@ export default function DropOverlay() {
   const reduced = useReducedMotion()
 
   useEffect(() => {
+    const project = () => !!useShell.getState().shell?.project
     const hide = () => {
       window.clearTimeout(timer.current)
       setDrag(null)
@@ -58,9 +63,9 @@ export default function DropOverlay() {
     const over = (event: DragEvent) => {
       const files = readDrag(event.dataTransfer)
       if (!files) return
-      if (event.dataTransfer && !openable(files)) event.dataTransfer.dropEffect = 'none'
+      if (event.dataTransfer && !openable(files, project())) event.dataTransfer.dropEffect = 'none'
       setDrag((current) =>
-        current && current.xmls === files.xmls && current.unknown === files.unknown && current.others === files.others ? current : files,
+        current && current.xmls === files.xmls && current.unknown === files.unknown && current.textures === files.textures && current.others === files.others ? current : files,
       )
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(hide, IDLE)
@@ -73,7 +78,9 @@ export default function DropOverlay() {
     const drop = (event: DragEvent) => {
       const files = readDrag(event.dataTransfer)
       hide()
-      if (files && !openable(files)) toast(t('Só arquivos .xml abrem no editor.'))
+      if (files && !openable(files, project())) {
+        toast(files.textures ? t('Abra um projeto para colocar texturas nele.') : project() ? t('Só arquivos .xml, .dds e .tga entram no projeto.') : t('Só arquivos .xml abrem no editor.'))
+      }
     }
     window.addEventListener('dragenter', over, true)
     window.addEventListener('dragover', over, true)
@@ -88,7 +95,8 @@ export default function DropOverlay() {
     }
   }, [])
 
-  const ok = drag ? openable(drag) > 0 : false
+  const ok = drag ? openable(drag, hasProject) > 0 : false
+  const ignored = drag ? drag.others + (hasProject ? 0 : drag.textures) : 0
   return (
     <AnimatePresence>
       {drag && (
@@ -119,22 +127,22 @@ export default function DropOverlay() {
             </motion.span>
             {ok ? (
               <>
-                <div className="gf-drop-title">{t('Solte para abrir')}</div>
+                <div className="gf-drop-title">{hasProject ? t('Solte para usar no projeto') : t('Solte para abrir')}</div>
                 <div className="gf-drop-count" data-testid="drop-count">
-                  {countLabel(drag)}
-                  {drag.others > 0 && (
-                    <span className="text-muted"> · {t('{count} ignorado(s): não são .xml', { count: drag.others })}</span>
+                  {countLabel(drag, hasProject)}
+                  {ignored > 0 && (
+                    <span className="text-muted"> · {hasProject ? t('{count} ignorado(s)', { count: ignored }) : t('{count} ignorado(s): não são .xml', { count: ignored })}</span>
                   )}
                 </div>
                 <div className="gf-drop-hint">
                   {hasProject
-                    ? t('Abre sem mexer no projeto; depois você escolhe salvar no lugar ou importar.')
+                    ? t('XML e texturas do jogo. Você vê o que muda antes de confirmar.')
                     : t('Abre como arquivo avulso; depois você escolhe salvar no lugar ou importar para um projeto.')}
                 </div>
               </>
             ) : (
               <>
-                <div className="gf-drop-title">{t('Só arquivos .xml')}</div>
+                <div className="gf-drop-title">{hasProject ? t('Só arquivos .xml, .dds e .tga') : t('Só arquivos .xml')}</div>
                 <div className="gf-drop-hint">{t('Arraste os XMLs da interface do jogo (ex.: WorldMap2.xml).')}</div>
               </>
             )}

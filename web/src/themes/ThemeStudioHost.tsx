@@ -80,6 +80,7 @@ export default function ThemeStudioHost() {
   const maskDragRef = useRef<{ rect: DOMRect; startX: number; startY: number } | null>(null)
   const loadedRecipeForRoot = useRef<string | null>(null)
   const previewSeq = useRef(0)
+  const previewRunning = useRef<Promise<unknown>>(Promise.resolve())
   const narrow = cropMode && compare === 'split'
   const navigation = useNavigationStyle()
   const viewRef = useRef<{
@@ -261,9 +262,14 @@ export default function ThemeStudioHost() {
     const timer = window.setTimeout(() => {
       setPreviewLoading(true)
       setPreviewError(null)
-      void themeApi.preview(recipe, selectedAtlas, cropMode, narrow).then(
+      // Uma prévia por vez: arrastar a cor pula as intermediárias em vez de empilhar pedidos.
+      const ask = previewRunning.current.then(() =>
+        seq === previewSeq.current ? themeApi.preview(recipe, selectedAtlas, cropMode, narrow) : null,
+      )
+      previewRunning.current = ask.catch(() => null)
+      void ask.then(
         (result) => {
-          if (seq !== previewSeq.current) return
+          if (seq !== previewSeq.current || !result) return
           setPreview(result)
           setPreviewLoading(false)
         },

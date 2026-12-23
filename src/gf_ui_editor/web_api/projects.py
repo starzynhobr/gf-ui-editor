@@ -80,8 +80,11 @@ class ProjectsApi:
     def _on_xml_drop(self, event: dict) -> None:
         files = event.get("dataTransfer", {}).get("files", [])
         paths = [file.get("pywebviewFullPath") for file in files]
-        xmls = [path for path in paths if isinstance(path, str) and Path(path).suffix.lower() == ".xml"]
-        if xmls:
+        usable = [path for path in paths if isinstance(path, str) and Path(path).suffix.lower() in (".xml", ".dds", ".tga")]
+        xmls = [path for path in usable if Path(path).suffix.lower() == ".xml"]
+        if usable and self._project is not None and not all(self._project.contains(Path(path)) for path in usable):
+            self._emit("drop_files", usable)  # com projeto aberto, a pessoa escolhe entre pôr nele e só abrir
+        elif xmls:
             self._emit("drop_xml", xmls)
 
     def _on_closing(self) -> bool:

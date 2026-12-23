@@ -1,7 +1,7 @@
 // Fluxos das ferramentas do projeto (versões, puxar, limpar, UI oficial, erro do jogo,
 // exportar textos, cópias do F5), com os mesmos textos e a mesma ordem da clássica.
 import { api, errorText } from '../api'
-import { openXml, refreshShell, withProgress } from '../actions'
+import { openDroppedXmls, openXml, refreshShell, withProgress } from '../actions'
 import { t } from '../i18n'
 import { showStatus, useShell } from '../store'
 import { docState, insertOfficialControls, revert, selectElements, StoreUnavailable } from '../shell/doc'
@@ -11,6 +11,7 @@ import { chooseFromList } from '../ui/ChooseDialog'
 import { ask, confirm, message, prompt } from '../ui/dialogs'
 import { promptMultiline } from '../ui/MultilinePrompt'
 import { openExtrasDialog } from './ExtrasDialog'
+import { openDropDialog } from './DropDialog'
 import { openCleanupDialog } from './CleanupDialog'
 import { openUiCheckDialog } from './UiCheckDialog'
 import { openOfficialControlsDialog, openOfficialReferenceDialog } from './OfficialDialogs'
@@ -26,6 +27,31 @@ const isCurrent = (root: string) => same(useShell.getState().shell?.project?.roo
 async function projectFilesChanged(root: string, reopen: boolean): Promise<void> {
   const shell = await refreshShell()
   if (reopen && isCurrent(root) && shell.open_path) await revert().catch(() => undefined)
+}
+
+// ---- arquivos soltos na janela ---------------------------------------------------------------
+let dropping = false
+
+export async function dropFiles(paths: string[]): Promise<void> {
+  const project = useShell.getState().shell?.project
+  if (!project || dropping) return
+  dropping = true
+  try {
+    const items = await toolsApi.dropPlan(project.root, paths)
+    const choice = await openDropDialog(project.name, items)
+    if (choice === 'open') {
+      await openDroppedXmls(paths.filter((path) => /\.xml$/i.test(path)))
+      return
+    }
+    if (choice !== 'import' || !(await saveBeforeProjectAction())) return
+    const result = await withProgress(t('Colocando os arquivos no projeto…'), () => toolsApi.dropApply(project.root, paths))
+    await projectFilesChanged(project.root, true)
+    showStatus(t('{count} arquivo(s) no projeto: {files}. Clique em Enviar para o jogo para testar.', { count: result.files.length, files: result.files.slice(0, 4).join(', ') }), 10)
+  } catch (error) {
+    await message('error', t('Colocar no projeto'), errorText(error))
+  } finally {
+    dropping = false
+  }
 }
 
 // ---- versões --------------------------------------------------------------------------------

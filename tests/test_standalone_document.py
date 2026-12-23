@@ -104,8 +104,9 @@ def test_bridge_routes_drop_and_single_instance_preserves_project(files, monkeyp
         {"pywebviewFullPath": str(invalid)}, {"name": "no-path.xml"},
         {"pywebviewFullPath": str(path.parent / "local.dds")},
     ]}})
-    assert events == [("drop_xml", [str(path), str(other), str(invalid)])]
-    result = api.open_dropped_xmls(events[0][1])
+    # Com projeto aberto, a tela pergunta se os arquivos entram nele ou se os XMLs só abrem.
+    assert events == [("drop_files", [str(path), str(other), str(invalid), str(path.parent / "local.dds")])]
+    result = api.open_dropped_xmls([name for name in events[0][1] if name.endswith(".xml")])
     state = result["state"]
     assert state["project"]["root"] == str(project.root)
     assert state["open_path"] == str(other) and state["standalone_paths"] == [str(path), str(other)]

@@ -12,6 +12,16 @@ export interface VersionInfo {
   resolutions?: number
 }
 
+/** Arquivo solto na janela e o que ele faria no projeto. */
+export interface DropItem {
+  path: string
+  name: string
+  state: 'new' | 'replace' | 'same' | 'unreadable'
+  /** Tamanho da imagem ("1015x1014"); null em .xml. */
+  size: string | null
+  current_size: string | null
+}
+
 export interface PullCandidate {
   relative: string
   source: string
@@ -161,6 +171,8 @@ export const toolsApi = {
   uiCheckRecord: () => call<void>('ui_check_record'),
   uiCheckFix: (indexes: number[]) =>
     call<{ files: string[]; backup: string | null; open_affected: boolean }>('ui_check_fix', indexes),
+  dropPlan: (root: string, paths: string[]) => call<DropItem[]>('drop_plan', root, paths),
+  dropApply: (root: string, paths: string[]) => call<{ files: string[]; open_affected: boolean }>('drop_apply', root, paths),
   extrasList: () => call<GameExtra[]>('extras_list'),
   extrasChoose: (key: string) => call<{ cancelled?: true; size?: string; items?: GameExtra[] }>('extras_choose', key),
   extrasSaveCopy: (key: string) => call<string | null>('extras_save_copy', key),

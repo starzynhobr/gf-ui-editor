@@ -132,6 +132,7 @@ def run(
     watchdog.start()
     try:
         webview.start(debug=dev, gui="edgechromium" if sys.platform == "win32" else None)
+        startup.closed()
     finally:
         api._agent_stop()
         startup.finish()

@@ -65,6 +65,7 @@ class WebStartup:
         self._lock = Lock()
         self._pending = True
         self._timed_out = False
+        self._closed_before = bool((prefs.get("web_starting") or {}).get("closed"))
         prefs.set("web_starting", {"time": datetime.now(timezone.utc).isoformat(), "version": version})
 
     def ready(self) -> None:
@@ -80,6 +81,13 @@ class WebStartup:
             self._pending = False
             self._timed_out = True
             return True
+
+    def closed(self) -> None:
+        """A janela fechou sem erro. Antes de carregar, não é falha na primeira vez; em duas seguidas, a clássica abre."""
+        with self._lock:
+            if self._pending and not self._closed_before:
+                marker = self._prefs.get("web_starting") or {}
+                self._prefs.set("web_starting", {**marker, "retry": True, "closed": True})
 
     def finish(self) -> bool:
         """Encerra a tentativa e devolve se o timeout venceu a confirmação."""
