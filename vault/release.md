@@ -23,7 +23,7 @@ Detalhes que importam:
    - o bloco atual (`version`, `date`, `notes`) vai para o topo de `history`;
    - novo `version`, `date` (AAAA-MM-DD) e `notes` nos **quatro idiomas** (`pt_BR`, `en_US`, `es_ES`, `fr_FR`), em `new` / `improved` / `fixed`, cada item `["Título curto.", "Descrição."]`.
    - O app mostra as notas de todas as versões puladas, então o histórico não pode perder entradas.
-   - **Créditos:** passar os itens pendentes de [contribuicoes.md](contribuicoes.md) para o `contributors.json` (nas duas cópias) e marcar lá como feitos.
+   - **Créditos:** passar os itens pendentes de [contribuicoes.md](contribuicoes.md) para o `contributors.json` (nas duas cópias), somar 1 em `contributors_rev` no `app-manifest.json` (quem já baixou a lista só vê a nova se o número mudar) e marcar lá como feitos.
 3. **Traduções e testes:**
    ```powershell
    .\translations.ps1
