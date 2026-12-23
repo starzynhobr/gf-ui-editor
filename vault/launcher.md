@@ -33,3 +33,7 @@ UI\Bank.xml|27012|CE2F48EF|1829|0|
 ```
 
 Caminho | tamanho | **CRC32 do conteúdo oficial** | provável tamanho compactado | flag. O CRC confere com a cópia oficial guardada em `.official-ui/CE2F48EF.xml` (27.012 bytes). A lista muda a cada atualização do jogo; os textos de `data/Translate` estão em `GameDataFileListT.txt`.
+
+## Imagens fora da pasta UI
+
+Números de dano (`effect/texture`) e balões dos sprites (`elf/texture`) não são copiados pelo launcher. O projeto os guarda em `extras/<caminho no jogo>` e o `.zip` os leva em `<UI>/extras/`; só o editor os instala (`game_extras.py`). O catálogo ainda recusa subpastas em `ui/`, então o pacote do catálogo não os leva.

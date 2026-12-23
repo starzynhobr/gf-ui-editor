@@ -39,7 +39,7 @@ import tempfile
 from typing import TYPE_CHECKING
 import zipfile
 
-from . import game_layout
+from . import game_extras, game_layout
 from .xml_document import DocumentError, UIDocument
 
 if TYPE_CHECKING:
@@ -642,6 +642,8 @@ def export_zips(
                     done += 1
                     if progress is not None:
                         progress(done, total)
+                for relative, path in game_extras.files(project).items():
+                    archive.write(path, f"{name}/{relative}")
             os.replace(temporary, destination)
         except BaseException:
             Path(temporary).unlink(missing_ok=True)

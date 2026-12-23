@@ -122,6 +122,37 @@ def add(project: Project, key: str, source: Path) -> Path:
     return target
 
 
+def files(project: Project) -> dict[str, Path]:
+    """Os extras do projeto como vão no .zip: `extras/<caminho no jogo>` -> arquivo.
+
+    O launcher não os instala (copia para `UI/extras`, que o jogo não lê); o editor sim, ao importar.
+    """
+    found = {f"{FOLDER}/{key}": project.root / FOLDER / key for key in TEXTURES}
+    return {name: path for name, path in found.items() if path.is_file()}
+
+
+def adopt(project: Project, source_dir: Path) -> int:
+    """Traz os extras que vieram numa UI importada. Imagem inválida ou de outro tamanho fica de fora."""
+    count = 0
+    for key in TEXTURES:
+        source = source_dir / FOLDER / key
+        if not source.is_file():
+            continue
+        try:
+            if project.game_dir is not None:
+                add(project, key, source)
+            else:
+                with Image.open(source) as image:
+                    image.load()
+                target = project.root / FOLDER / key
+                target.parent.mkdir(parents=True, exist_ok=True)
+                _copy(source, target)
+        except (ValueError, OSError):
+            continue
+        count += 1
+    return count
+
+
 def remove(project: Project, key: str) -> None:
     (project.root / FOLDER / _checked(key)).unlink(missing_ok=True)
 

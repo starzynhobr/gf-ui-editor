@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import zipfile
 
 from PIL import Image
 import pytest
@@ -75,3 +76,17 @@ def test_extra_must_match_the_game_size_and_list(game: Path, tmp_path: Path) -> 
     with pytest.raises(ValueError):
         game_extras.add(mine, "effect/texture/../../x.dds", _png(tmp_path / "x.png", (1, 2, 3, 255)))
     assert not (mine.root / "extras").exists()
+
+
+def test_extras_travel_in_the_zip_and_come_back_on_import(game: Path, tmp_path: Path) -> None:
+    mine = _project(game, "Forja")
+    (mine.ui_dir / "T.xml").write_bytes(b"<Root_Node></Root_Node>")
+    game_extras.add(mine, KEY, _png(tmp_path / "novo.png", (255, 120, 0, 255)))
+    archive = mine.export_zip(tmp_path / "forja.zip")
+    with zipfile.ZipFile(archive, "a") as extra:
+        extra.writestr("Forja/extras/effect/texture/miss.dds", b"nada")  # imagem inválida: ignorada
+        extra.writestr("Forja/extras/effect/texture/outro.dds", b"nada")  # fora da lista: ignorado
+    copy = project_module.create_from_source("Recebida", archive, game, projects_root=project_module.PROJECTS_ROOT)
+    assert [path.as_posix() for path in copy.files()] == ["T.xml"]
+    assert (copy.root / "extras" / KEY).read_bytes() == (mine.root / "extras" / KEY).read_bytes()
+    assert set(game_extras.files(copy)) == {f"extras/{KEY}"}

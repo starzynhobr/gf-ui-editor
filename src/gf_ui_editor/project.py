@@ -93,6 +93,7 @@ def _ui_files(directory: Path, include_assets: bool = False) -> list[Path]:
             folder for folder in folders
             if not folder.startswith(".")
             and (include_assets or not top_level or folder.lower() not in GAME_ASSET_FOLDERS)
+            and not (top_level and folder.lower() == "extras")  # imagens de fora da UI (game_extras)
         ]
         for name in names:
             if name.startswith(".") or is_backup_file(name):
@@ -583,6 +584,8 @@ class Project:
 
     def export_zip(self, destination: Path, progress: Progress = None) -> Path:
         """Zip no formato dos presets oficiais: uma pasta raiz com os arquivos que diferem do oficial."""
+        from . import game_extras  # game_extras importa este módulo
+
         destination.parent.mkdir(parents=True, exist_ok=True)
         files, skipped = self.shipped_files()
         if not files:
@@ -592,6 +595,8 @@ class Project:
                 archive.write(self.resolve(relative), f"{self.custom_name}/{relative.as_posix()}")
                 if progress is not None:
                     progress(done, len(files))
+            for relative, path in game_extras.files(self).items():
+                archive.write(path, f"{self.custom_name}/{relative}")
         self.last_export = (len(files), skipped)
         return destination
 
@@ -922,11 +927,17 @@ def create_from_source(
     if not source.exists():
         raise FileNotFoundError(str(source))
 
+    from . import game_extras  # game_extras importa este módulo
+
     def create(source_dir: Path) -> Project:
-        return Project.create(
+        project = Project.create(
             name, source_dir, game_dir, projects_root=projects_root, progress=progress,
             include_assets=include_assets, publish_folder=publish_folder, light=light,
         )
+        # A pasta UI do jogo pode ter sobras de outra UI em UI/extras.
+        if game_dir is None or source_dir.resolve() != (game_dir / "UI").resolve():
+            game_extras.adopt(project, source_dir)
+        return project
 
     if source.is_file():
         with tempfile.TemporaryDirectory() as folder:
