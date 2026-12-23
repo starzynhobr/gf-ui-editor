@@ -24,7 +24,7 @@ import os
 from pathlib import Path
 import shutil
 
-from . import gamedata, storage, text_data
+from . import game_extras, gamedata, storage, text_data
 from .catalog_package import PackageContents, PackageError, folder_name
 from .project import GAME_ASSET_FOLDERS, MAP_FOLDER, Progress, Project, is_backup_file, replace_file
 
@@ -187,6 +187,25 @@ def _apply_ui(project: Project, contents: PackageContents, previous: list[str]) 
     return applied
 
 
+def _apply_extras(project: Project, contents: PackageContents, previous: dict[str, str]) -> dict[str, str]:
+    """Troca as imagens de fora da pasta UI da versão anterior pelas do pacote; devolve {nome: CRC}.
+
+    A que a pessoa mudou vai antes para `.history/`: as Versões só guardam a pasta `ui/`.
+    """
+    from .versions import _backup_project_file
+
+    for name in {*previous, *contents.extra_files}:
+        mine = game_extras.files(project).get(name)
+        if mine is None:
+            continue
+        if gamedata.file_crc(mine) != previous.get(name):
+            _backup_project_file(project, mine)
+        mine.unlink()
+    game_extras.adopt(project, contents.folder)
+    current = game_extras.files(project)
+    return {name: gamedata.file_crc(current[name]) for name in contents.extra_files if name in current}
+
+
 def _kit_edits(contents: PackageContents, game_dir: Path, language: str) -> tuple[dict[str, dict[str, text_data.TextEdit]], list[str]]:
     """Edições do kit sobre o jogo atual: mesmo número de colunas do registro do jogo."""
     edits: dict[str, dict[str, text_data.TextEdit]] = {}
@@ -229,7 +248,7 @@ def _apply_texts(project: Project, contents: PackageContents, previous: dict | N
     return warnings
 
 
-def _origin(contents: PackageContents, package: dict, applied: list[str]) -> dict:
+def _origin(contents: PackageContents, package: dict, applied: list[str], extras: dict[str, str]) -> dict:
     texts = contents.texts or {"files": {}}
     return {
         "package_id": package.get("id"),
@@ -241,6 +260,7 @@ def _origin(contents: PackageContents, package: dict, applied: list[str]) -> dic
         "author": package.get("author"),
         "installed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "files": applied,
+        "extras": extras,
         "texts": {name: sorted(records) for name, records in texts["files"].items()},
         "sent": bool(package.get("sent")),
     }
@@ -299,12 +319,13 @@ def install(
     project, missing = create_official_project(name, game_dir, projects_root, progress)
     try:
         applied = _apply_ui(project, contents, [])
+        extras = _apply_extras(project, contents, {})
         applied_lower = {item.lower() for item in applied}
         missing = [item for item in missing if item.lower() not in applied_lower]
         warnings = _apply_texts(project, contents, None)
         _settle(project, applied)
         storage.ProjectStore(project.root).save_settings_values(
-            {CATALOG_KEY: _origin(contents, {**package, "sent": send_to_game}, applied)}
+            {CATALOG_KEY: _origin(contents, {**package, "sent": send_to_game}, applied, extras)}
         )
     except BaseException:
         storage.close_all()
@@ -324,7 +345,9 @@ def local_changes(project: Project) -> list[str]:
     installed = {(name, record_id) for name, ids in (data.get("texts") or {}).items() for record_id in ids}
     for name, records in text_data.load_edits(project.root).items():
         changed += [f"{name} #{record_id}" for record_id in records if (name, record_id) not in installed]
-    return changed
+    ours = data.get("extras") or {}
+    now = {name: gamedata.file_crc(path) for name, path in game_extras.files(project).items()}
+    return changed + sorted(name for name in {*ours, *now} if ours.get(name) != now.get(name))
 
 
 def update(
@@ -354,11 +377,12 @@ def update(
         check_texts_language(contents.texts["language"], project.game_dir)
     backup = save_version(project, f"antes de atualizar para {contents.manifest['version']}")
     applied = _apply_ui(project, contents, list(data.get("files") or []))
+    extras = _apply_extras(project, contents, data.get("extras") or {})
     warnings = _apply_texts(project, contents, data.get("texts"))
     _settle(project, applied)
     sent = data.get("sent") if send_to_game is None else send_to_game
     storage.ProjectStore(project.root).save_settings_values(
-        {CATALOG_KEY: _origin(contents, {**package, "sent": sent}, applied)}
+        {CATALOG_KEY: _origin(contents, {**package, "sent": sent}, applied, extras)}
     )
     result = InstallResult(project, [], warnings, version_backup=backup)
     if sent:

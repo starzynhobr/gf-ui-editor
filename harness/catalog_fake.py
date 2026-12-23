@@ -125,6 +125,8 @@ class FakeCatalog:
         files = manifest.get("files", [])
         icons = [path[len(ICON_PREFIX):] for path in icon_paths(files, icons=True)]
         files = [entry for entry in files if not entry["path"].lower().startswith(ICON_PREFIX)]
+        extras = [entry["path"] for entry in files if entry["path"].startswith("extras/")]
+        files = [entry for entry in files if entry["path"] not in extras]
         texts_counts = {}
         if any(entry["path"] == "texts.json" for entry in files):
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -149,6 +151,7 @@ class FakeCatalog:
                 "dds": sum(entry["path"].lower().endswith(".dds") for entry in files),
                 "texts": sum(texts_counts.values()),
                 "icons": len(icons),
+                "extras": len(extras),
             },
             "stats": {"downloads": 0, "downloads_30d": 0, "likes": 0},
             "updated_at": extra.pop("updated_at", "2026-12-01T05:00:00Z"),
@@ -159,6 +162,7 @@ class FakeCatalog:
                 "dds": [entry["path"][3:] for entry in files if entry["path"].lower().endswith(".dds")],
                 "texts": texts_counts,
                 "icons": icons,
+                "extras": extras,
             },
             "game": {**manifest.get("game", {}), "built_at": None},
             "based_on": None,
@@ -376,6 +380,8 @@ class _Handler(BaseHTTPRequestHandler):
         if method == "GET" and not action:
             return self._json(200, fake.detail(package, self._user()))
         if method == "GET" and action == "download":
+            if package["files"]["extras"] and "extras" not in self.headers.get("X-Package-Features", ""):
+                return self._error(426, "update_editor", "Atualize o STZ GF UI para instalar esta UI.")
             if query.get("preview") != "1":
                 with fake.lock:
                     seen = fake.downloads.setdefault(package["id"], set())

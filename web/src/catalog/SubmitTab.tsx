@@ -181,7 +181,7 @@ function initialDraft(info: SubmitInfo) {
     info,
     form,
     coverFiles: info.cover_default ?? [],
-    partialFiles: [...info.xml, ...info.dds],
+    partialFiles: [...info.xml, ...info.dds, ...(info.extras ?? [])],
     sampleKeys: (info.text_samples ?? []).slice(0, SAMPLES_ON_COVER).map(sampleKey),
     iconKeys: icons.slice(0, ICONS_ON_COVER),
     cover: null,
@@ -356,7 +356,7 @@ function VariantOfField({ form, onChange }: { form: SubmitForm; onChange: (id: s
 /** Ajuste parcial: quais arquivos alterados vão no pacote. */
 function PartialFiles({ info, chosen }: { info: SubmitInfo; chosen: string[] }) {
   const t = useT()
-  const all = [...info.xml, ...info.dds]
+  const all = [...info.xml, ...info.dds, ...(info.extras ?? [])]
   return (
     <details className="gf-catalog-files gf-catalog-partial" open data-testid="catalog-partial-files">
       <summary>{t('Arquivos que vão no pacote ({chosen} de {total})', { chosen: chosen.length, total: all.length })}</summary>
@@ -551,6 +551,8 @@ export default function SubmitTab() {
   const noUi = form.type === 'texts' || iconsKind
   const shipXml = noUi ? [] : partial ? info.xml.filter((name) => partialFiles.includes(name)) : info.xml
   const shipDds = noUi ? [] : partial ? info.dds.filter((name) => partialFiles.includes(name)) : info.dds
+  const extras = info.extras ?? []
+  const shipExtras = noUi ? [] : partial ? extras.filter((name) => partialFiles.includes(name)) : extras
   const shipTexts = form.type === 'ui' || iconsKind ? 0 : info.texts
   const shipIcons = iconsKind ? (info.icons?.length ?? 0) : 0
   const problems: string[] = []
@@ -567,8 +569,8 @@ export default function SubmitTab() {
     problems.push(t('Esse pacote já tem a versão em {language}.', { language: languageName(form.language) }))
   }
   if (iconsKind && !shipIcons) problems.push(t('Nenhum ícone de skill do projeto difere do oficial (pasta ui/skillicon).'))
-  else if (!noUi && !info.xml.length && !info.dds.length) problems.push(t('Nada do projeto difere da UI oficial: não há o que enviar.'))
-  else if (partial && !shipXml.length && !shipDds.length && !shipTexts) problems.push(t('Marque pelo menos um arquivo para o ajuste parcial.'))
+  else if (!noUi && !info.xml.length && !info.dds.length && !(partial && extras.length)) problems.push(t('Nada do projeto difere da UI oficial: não há o que enviar.'))
+  else if (partial && !shipXml.length && !shipDds.length && !shipExtras.length && !shipTexts) problems.push(t('Marque pelo menos um arquivo para o ajuste parcial.'))
   if (!coverPayload) problems.push(t('Gerando a capa…'))
 
   const pickCover = async () => {
@@ -684,7 +686,7 @@ export default function SubmitTab() {
                 label={t('Tipo')}
                 options={[
                   { value: 'ui', label: typeLabel('ui'), disabled: !info.xml.length && !info.dds.length },
-                  { value: 'partial', label: typeLabel('partial'), disabled: !info.xml.length && !info.dds.length },
+                  { value: 'partial', label: typeLabel('partial'), disabled: !info.xml.length && !info.dds.length && !extras.length },
                   { value: 'texts', label: typeLabel('texts'), disabled: !info.texts },
                   { value: 'icons', label: typeLabel('icons'), disabled: !info.icons?.length },
                 ]}
@@ -754,6 +756,9 @@ export default function SubmitTab() {
                   dds: shipDds.length,
                   texts: shipTexts,
                 })}
+            {shipExtras.length > 0 && (
+              <div>{t('Vão junto {count} imagens fora da UI (números de dano, balões dos sprites).', { count: shipExtras.length })}</div>
+            )}
             {info.skipped.length > 0 && !noUi && (
               <div className="text-warning">
                 {t('Ficam de fora (o formato não leva subpastas nem outros tipos): {items}', { items: info.skipped.slice(0, 6).join(', ') })}

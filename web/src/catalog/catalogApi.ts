@@ -52,7 +52,7 @@ export interface PackageSummary {
   language: string | null
   version: string
   cover_url: string | null
-  changes: { xml: number; dds: number; texts: number; icons?: number }
+  changes: { xml: number; dds: number; texts: number; icons?: number; extras?: number }
   stats: { downloads: number; downloads_30d: number; likes: number }
   created_at?: string
   updated_at: string
@@ -74,7 +74,7 @@ export interface PackageDetail extends PackageSummary {
   description: string
   screenshots: string[]
   /** `icons`: nomes dentro de UI/skillicon (pacote de ícones). */
-  files: { xml: string[]; dds: string[]; texts: Record<string, number>; icons?: string[] }
+  files: { xml: string[]; dds: string[]; texts: Record<string, number>; icons?: string[]; extras?: string[] }
   game: { ui_list_crc: string | null; texts_list_crc: string | null; built_at?: string | null }
   based_on: { id: string; name: string } | null
   allows_derivatives: boolean
@@ -190,6 +190,8 @@ export interface SubmitInfo {
   xml: string[]
   dds: string[]
   skipped: string[]
+  /** Imagens fora da pasta UI (números de dano, balões dos sprites): `extras/…`. */
+  extras?: string[]
   texts: number
   text_sample: { file: string; id: string; fields: string[] } | null
   /** Registros por arquivo do kit (T_*.ini → quantidade). */

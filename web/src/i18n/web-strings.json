@@ -3933,5 +3933,15 @@
     "en_US": "Sprite balloon {number}",
     "es_ES": "Globo del sprite {number}",
     "fr_FR": "Bulle du sprite {number}"
+  },
+  "Esta UI precisa de uma versão mais nova do STZ GF UI. Atualize o editor para instalar.": {
+    "en_US": "This UI needs a newer version of STZ GF UI. Update the editor to install it.",
+    "es_ES": "Esta UI necesita una versión más nueva de STZ GF UI. Actualiza el editor para instalarla.",
+    "fr_FR": "Cette UI demande une version plus récente de STZ GF UI. Mettez l'éditeur à jour pour l'installer."
+  },
+  "Vão junto {count} imagens fora da UI (números de dano, balões dos sprites).": {
+    "en_US": "{count} images outside the UI go along (damage numbers, sprite balloons).",
+    "es_ES": "Van también {count} imágenes fuera de la UI (números de daño, globos de los sprites).",
+    "fr_FR": "{count} images hors de l'UI sont incluses (chiffres de dégâts, bulles des sprites)."
   }
 }

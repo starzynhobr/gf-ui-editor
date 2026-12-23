@@ -62,6 +62,8 @@ export function errorMessage(error: CatalogError): string {
       return t('Sem conexão com o catálogo. Confira a internet e tente de novo.')
     case 'not_found':
       return t('Este pacote não está mais no catálogo.')
+    case 'update_editor':
+      return t('Esta UI precisa de uma versão mais nova do STZ GF UI. Atualize o editor para instalar.')
     case 'game_required':
       return t('Escolha a pasta do jogo antes de instalar.')
     case 'language_mismatch':

@@ -494,6 +494,7 @@ function Detail({ id }: { id: string }) {
             {!state?.has_game && <div className="hint-warning">{t('Escolha a pasta do jogo antes de instalar.')}</div>}
             <FileList title={t('Janelas (XML)')} names={item.files.xml} />
             <FileList title={t('Texturas')} names={item.files.dds} />
+            {!!item.files.extras?.length && <FileList title={t('Imagens fora da UI')} names={item.files.extras.map((name) => name.slice(7))} />}
             {item.type !== 'texts' && (
               <FileList title={t('Textos')} names={Object.entries(item.files.texts).map(([name, count]) => `${name} · ${count}`)} />
             )}

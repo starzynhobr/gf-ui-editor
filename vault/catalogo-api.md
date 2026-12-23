@@ -95,6 +95,7 @@ Limites: 3 envios por conta por dia; pacote ≤ 50 MB; capa ≤ 1 MB; capturas �
 ```
 manifest.json
 ui/                 ← só arquivos que diferem do oficial (XML, DDS), nomes como na pasta UI
+extras/             ← imagens do jogo fora da pasta UI (dano, balões dos sprites); só ui/partial
 texts.json          ← só em type=texts (ou partial com textos)
 ```
 
@@ -121,6 +122,7 @@ texts.json          ← só em type=texts (ou partial com textos)
 
 Regras (o editor confere antes de enviar e ao instalar; o servidor confere o que der sem abrir o zip):
 - Só `manifest.json`, `texts.json` e `ui/*.xml`, `ui/*.dds` (sem subpastas em `ui/`). Nada de caminho absoluto, `..`, link, nome reservado do Windows, `:`.
+- `extras/<caminho no jogo>.dds`: só os nomes de `game_extras.TEXTURES` (a mesma lista em `server/catalog/src/extras.ts`), até 1 MB cada; ao instalar, só entra com o tamanho da imagem original. O editor que entende manda `X-Package-Features: extras`; sem o cabeçalho, o download de um pacote com `extras/` responde 426 `update_editor`.
 - Todo arquivo listado em `files` com sha256 e tamanho batendo; nada fora da lista.
 - Limites: ≤ 600 arquivos, ≤ 200 MB descompactado, DDS ≤ 4096 em cada lado e cabeçalho coerente com o tamanho.
 - XML sem `<!DOCTYPE>`/`<!ENTITY>`; regravado pelo escritor do editor.

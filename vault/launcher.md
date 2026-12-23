@@ -36,4 +36,4 @@ Caminho | tamanho | **CRC32 do conteúdo oficial** | provável tamanho compactad
 
 ## Imagens fora da pasta UI
 
-Números de dano (`effect/texture`) e balões dos sprites (`elf/texture`) não são copiados pelo launcher. O projeto os guarda em `extras/<caminho no jogo>` e o `.zip` os leva em `<UI>/extras/`; só o editor os instala (`game_extras.py`). O catálogo ainda recusa subpastas em `ui/`, então o pacote do catálogo não os leva.
+Números de dano (`effect/texture`) e balões dos sprites (`elf/texture`) não são copiados pelo launcher. O projeto os guarda em `extras/<caminho no jogo>` e o `.zip` os leva em `<UI>/extras/`; só o editor os instala (`game_extras.py`). O pacote do catálogo também os leva em `extras/` (ver [catalogo-api](catalogo-api.md)).

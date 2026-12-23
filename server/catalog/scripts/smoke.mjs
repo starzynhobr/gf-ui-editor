@@ -29,7 +29,8 @@ const manifest = {
   format: 1, name: "Teste Smoke", type: "ui", version: "1.0.0", summary: "Pacote de teste do smoke.", description: "", language: null,
   based_on: null, allows_derivatives: true, game: { ui_list_crc: "ABCDEF01", texts_list_crc: "12345678" },
   samples: [{ file: "T_Enchant.ini", id: "15270", before: "Antes", after: "Depois" }],
-  files: [{ path: "manifest.json", sha256: "0".repeat(64), size: 10 }, { path: "ui/BasicChar.xml", sha256: "a".repeat(64), size: 100 }],
+  files: [{ path: "manifest.json", sha256: "0".repeat(64), size: 10 }, { path: "ui/BasicChar.xml", sha256: "a".repeat(64), size: 100 },
+    { path: "extras/effect/texture/miss.dds", sha256: "e".repeat(64), size: 65664 }],
 };
 
 check("health", (await call("GET", "/v1/health")).status === 200);
@@ -39,6 +40,12 @@ check("nome reservado recusado", (await call("POST", "/v1/submissions", { token:
 
 check("pacote de ícones com XML recusado", (await call("POST", "/v1/submissions", { token: author, body: { terms_accepted: true, manifest: { ...manifest, type: "icons" } } })).status === 400);
 check("ícone fora de pacote de ícones recusado", (await call("POST", "/v1/submissions", { token: author, body: { terms_accepted: true, manifest: { ...manifest, files: [{ path: "ui/skillicon/E00001.dds", sha256: "c".repeat(64), size: 4224 }] } } })).status === 400);
+const extra = (path, size = 65664) => ({ path, sha256: "d".repeat(64), size });
+const refusesExtra = async (files, type = "ui") => (await call("POST", "/v1/submissions", { token: author, body: { terms_accepted: true, manifest: { ...manifest, type, files } } })).status === 400;
+check("imagem de fora desconhecida recusada", await refusesExtra([...manifest.files, extra("extras/effect/texture/outra.dds")]));
+check("imagem de fora em outra pasta recusada", await refusesExtra([...manifest.files, extra("extras/monster/texture/M90702.dds")]));
+check("imagem de fora grande demais recusada", await refusesExtra([...manifest.files, extra("extras/effect/texture/miss.dds", 3 * 1024 * 1024)]));
+check("imagem de fora em pacote de ícones recusada", await refusesExtra([extra("extras/effect/texture/miss.dds")], "icons"));
 check("sem aceitar os termos recusado", (await call("POST", "/v1/submissions", { token: author, body: { manifest, package_id: null } })).status === 400);
 // Formato do editor: manifesto espalhado no corpo + "upload" com tamanho/sha256.
 const created = await call("POST", "/v1/submissions", { token: author, body: {
@@ -93,7 +100,10 @@ check("detalhe", pd.status === 200 && pd.data.text_samples?.[0]?.after === "Depo
 check("capa pública", (await call("GET", `/v1/files/pkg/${pkg}/${sub}/cover.webp`)).status === 200);
 check("autor não curte o próprio", (await call("POST", `/v1/packages/${pkg}/like`, { token: author })).status === 403);
 check("curtir sem instalar recusado", (await call("POST", `/v1/packages/${pkg}/like`, { token: other })).status === 403);
-const dl = await call("GET", `/v1/packages/${pkg}/download`);
+const old = await call("GET", `/v1/packages/${pkg}/download`);
+check("editor antigo é avisado para atualizar", old.status === 426 && old.data.error?.code === "update_editor", JSON.stringify(old.data));
+check("detalhe lista as imagens de fora", pd.data.files.extras?.[0] === "extras/effect/texture/miss.dds" && pd.data.changes.extras === 1 && pd.data.changes.dds === 0);
+const dl = await call("GET", `/v1/packages/${pkg}/download`, { headers: { "x-package-features": "extras" } });
 check("download confere hash", dl.status === 200 && sha(Buffer.from(dl.data)) === sha(zip));
 const liked = (await call("POST", `/v1/packages/${pkg}/like`, { token: other })).data;
 check("curtir depois de instalar", liked.likes === 1 && liked.liked_by_me === true);

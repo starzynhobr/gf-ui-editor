@@ -30,6 +30,7 @@ import time
 from typing import Any
 
 from .. import (
+    game_extras,
     catalog_client as cc,
     catalog_icons as ck,
     catalog_install as ci,
@@ -765,6 +766,7 @@ class CatalogApi:
             "xml": xml,
             "dds": dds,
             "skipped": skipped,
+            "extras": list(game_extras.files(project)),
             "texts": sum(len(records) for records in texts["files"].values()) if texts else 0,
             "icons": icons,
             "icon_skills": {name: skill for name in icons if (skill := skill_icons.skill_name(skills, name))},

@@ -1,6 +1,7 @@
 // Envio de pacotes: criação da submissão, upload direto para o R2 pelo Worker, conclusão.
 
 import { requireUser } from "./auth";
+import { EXTRA_PATHS, MAX_EXTRA_SIZE } from "./extras";
 import { Env, HttpError, json, LANGUAGES, newId, nowIso, parseJsonColumn, publicUrl, readJson, sign, str, TYPES, User, verifySignature } from "./util";
 
 const DAILY_LIMIT = 3;
@@ -64,7 +65,7 @@ function validateManifest(raw: unknown, user: User) {
   for (const file of m.files) {
     if (!file || typeof file !== "object") throw new HttpError(400, "invalid", "Item de files inválido.");
     const { path, sha256, size } = file as Record<string, unknown>;
-    if (typeof path !== "string" || !FILE_PATH.test(path) || path.includes("..")) throw new HttpError(400, "invalid_path", `Caminho não permitido: ${String(path).slice(0, 80)}`);
+    if (typeof path !== "string" || !(FILE_PATH.test(path) || EXTRA_PATHS.has(path)) || path.includes("..")) throw new HttpError(400, "invalid_path", `Caminho não permitido: ${String(path).slice(0, 80)}`);
     const base = path.split("/").pop()!;
     if (RESERVED.test(base) || /[. ]$/.test(base)) throw new HttpError(400, "invalid_path", `Nome reservado: ${base}`);
     const lower = path.toLowerCase();
@@ -75,6 +76,11 @@ function validateManifest(raw: unknown, user: User) {
     // Ícones só em pacote de ícones, e pacote de ícones só com ícones.
     if (ICON_PATH.test(path) && type !== "icons") throw new HttpError(400, "invalid_path", "Ícones de skill só vão em pacote do tipo icons.");
     if (type === "icons" && path.startsWith("ui/") && !ICON_PATH.test(path)) throw new HttpError(400, "invalid_path", `Pacote de ícones só leva ui/skillicon/*.dds: ${path}`);
+    // Imagens de fora da pasta UI: só as da lista, pequenas, e só junto de uma UI.
+    if (EXTRA_PATHS.has(path)) {
+      if (type !== "ui" && type !== "partial") throw new HttpError(400, "invalid_path", `Só uma UI leva imagens de fora da pasta UI: ${path}`);
+      if (size > MAX_EXTRA_SIZE) throw new HttpError(400, "too_large", `Imagem grande demais: ${path}`);
+    }
     total += size;
   }
   if (total > 200 * 1024 * 1024) throw new HttpError(400, "too_large", "Pacote passa de 200 MB descompactado.");

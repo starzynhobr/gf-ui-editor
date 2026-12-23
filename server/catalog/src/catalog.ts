@@ -1,6 +1,7 @@
 // Rotas públicas e de usuário do catálogo (contrato: vault/catalogo-api.md).
 
 import { currentUser, requireUser } from "./auth";
+import { extraPaths, understandsExtras } from "./extras";
 import { Env, HttpError, installId, json, LANGUAGES, newId, nowIso, parseJsonColumn, publicUrl, readJson, str, TYPES, verifySignature } from "./util";
 
 const PAGE_SIZE = 24;
@@ -50,9 +51,10 @@ function changes(manifest: Manifest) {
   const xml = files.filter((f) => /^ui\/.+\.xml$/i.test(f.path)).map((f) => f.path.slice(3));
   const icons = files.filter((f) => /^ui\/skillicon\/.+\.dds$/i.test(f.path)).map((f) => f.path.slice(13));
   const dds = files.filter((f) => /^ui\/[^/]+\.dds$/i.test(f.path)).map((f) => f.path.slice(3));
+  const extras = extraPaths(files);
   const texts = manifest.texts ?? {};
   const textCount = Object.values(texts).reduce((sum, n) => sum + (Number.isFinite(n) ? n : 0), 0);
-  return { xml, dds, icons, texts, counts: { xml: xml.length, dds: dds.length, icons: icons.length, texts: textCount } };
+  return { xml, dds, icons, extras, texts, counts: { xml: xml.length, dds: dds.length, icons: icons.length, extras: extras.length, texts: textCount } };
 }
 
 function summary(row: Row, base: string) {
@@ -142,7 +144,7 @@ export async function packageDetail(request: Request, env: Env, id: string): Pro
     ...summary(row, base),
     description: row.description,
     screenshots: parseJsonColumn<string[]>(row.screenshot_keys, []).map((key) => fileUrl(base, key)),
-    files: { xml: change.xml, dds: change.dds, icons: change.icons, texts: change.texts },
+    files: { xml: change.xml, dds: change.dds, icons: change.icons, extras: change.extras, texts: change.texts },
     game: { ui_list_crc: manifest.game?.ui_list_crc ?? null, texts_list_crc: manifest.game?.texts_list_crc ?? null, built_at: manifest.built_at ?? null },
     text_samples: (manifest.samples ?? []).slice(0, 5).map((x) => ({ file: x.file, id: x.id, before: x.before ?? "", after: x.after })),
     based_on: basedOn,
@@ -157,6 +159,10 @@ export async function packageDetail(request: Request, env: Env, id: string): Pro
 
 export async function downloadPackage(request: Request, env: Env, id: string): Promise<Response> {
   const row = await activePackage(env, id);
+  // Editor antigo: recusa clara antes de contar o download (a mensagem aparece como está na tela dele).
+  if (!understandsExtras(request) && extraPaths(parseJsonColumn<Manifest>(row.manifest, {}).files ?? []).length > 0) {
+    throw new HttpError(426, "update_editor", "Atualize o STZ GF UI para instalar esta UI.");
+  }
   const object = await env.BUCKET.get(await packageKey(env, row.version_id));
   if (!object) throw new HttpError(404, "not_found", "Arquivo do pacote não encontrado.");
   const install = installId(request);

@@ -9,6 +9,8 @@ caminho, nada é extraído com `extractall`, e só sai daqui o que o editor ente
 - só `manifest.json`, `texts.json`, `ui/*.xml` e `ui/*.dds`, todos listados no manifesto
   com sha256 e tamanho; num pacote de ícones (`type=icons`), só `ui/skillicon/*.dds`
   (DDS pequenos, até 128×128), e ícone não entra em pacote de outro tipo;
+- imagens do jogo fora da pasta UI (`extras/…`): só os nomes de `game_extras.TEXTURES`, em
+  pacote de UI; ao instalar, só entram com o tamanho da original;
 - limites de quantidade, tamanho descompactado e razão de compressão (zip bomb),
   lidos em pedaços, sem confiar no tamanho declarado no cabeçalho do zip;
 - XML sem `<!DOCTYPE>`/`<!ENTITY>`, lido pelo `UIDocument` (Big5 que volta byte a
@@ -34,7 +36,7 @@ import struct
 import zipfile
 import zlib
 
-from . import __version__, text_data
+from . import __version__, game_extras, text_data
 from .project import Progress, Project
 
 FORMAT = 1
@@ -43,6 +45,8 @@ TEXTS = "texts.json"
 UI_FOLDER = "ui"
 ICON_FOLDER = "skillicon"  # UI/skillicon do jogo: ícones de habilidade (DDS 32×32)
 ICON_PREFIX = f"{UI_FOLDER}/{ICON_FOLDER}/"
+EXTRA_FILES = frozenset(f"{game_extras.FOLDER}/{key}" for key in game_extras.TEXTURES)
+MAX_EXTRA_SIZE = 1024 * 1024  # a maior do jogo tem 192 KB
 TYPES = ("ui", "texts", "partial", "icons")
 LANGUAGES = ("pt", "en", "es", "fr")
 
@@ -98,6 +102,7 @@ class PackageContents:
     folder: Path
     ui_files: list[str] = field(default_factory=list)  # nomes dentro de ui/, como no manifesto
     icon_files: list[str] = field(default_factory=list)  # nomes dentro de ui/skillicon/ (type=icons)
+    extra_files: list[str] = field(default_factory=list)  # imagens fora da pasta UI: `extras/…`
     texts: dict | None = None  # texts.json validado
 
     @property
@@ -132,11 +137,13 @@ def check_member_name(name: str) -> None:
 
 
 def _allowed(name: str) -> str:
-    """Tipo da entrada permitida ("manifest", "texts", "xml", "dds", "icon") ou recusa."""
+    """Tipo da entrada permitida ("manifest", "texts", "xml", "dds", "icon", "extra") ou recusa."""
     if name == MANIFEST:
         return "manifest"
     if name == TEXTS:
         return "texts"
+    if name in EXTRA_FILES:
+        return "extra"
     icon = _ICON_MEMBER.match(name)
     if icon is not None:
         if Path(icon[1]).suffix.lower() != ".dds":
@@ -243,6 +250,8 @@ def check_manifest(manifest: object) -> dict:
         if (kind == "icon") != (manifest["type"] == "icons"):
             # Pacote de ícones só leva ícones; ícone não vai em pacote de outro tipo (servidor igual).
             raise PackageError("bad_type", path)
+        if kind == "extra" and manifest["type"] not in ("ui", "partial"):
+            raise PackageError("bad_type", path)
         if path.lower() in seen:
             raise PackageError("duplicate", path)
         seen.add(path.lower())
@@ -277,6 +286,20 @@ def check_xml(name: str, raw: bytes) -> bytes:
     if rewritten != raw:  # o UIDocument já garante; fica explícito o que vai para o jogo
         raise PackageError("bad_xml", f"{name}: roundtrip")
     return rewritten
+
+
+_DESCRIPTION = re.compile(rb'\bDescription\s*=\s*"[^"<>]*"')
+_LOOSE_BRACKET = re.compile(rb">(\s*)>(?=\s*<)")
+
+
+def tidy_xml(raw: bytes) -> bytes:
+    """Limpa dois defeitos que a própria UI Violet traz e o jogo aceita, para toda UI feita sobre ela
+    poder ser publicada: `&` solto na descrição interna e `>` sobrando entre as tags.
+
+    O `&` vira `+`, não `&amp;`: nenhum XML do jogo usa entidades.
+    """
+    raw = _DESCRIPTION.sub(lambda match: match[0].replace(b"&", b"+"), raw)
+    return _LOOSE_BRACKET.sub(rb">\1", raw)
 
 
 _DDPF_FOURCC = 0x4
@@ -331,6 +354,12 @@ def check_dds(name: str, raw: bytes, *, max_side: int = MAX_DDS_SIDE) -> bytes:
     if data < first or data > max(chain, full):
         raise PackageError("bad_dds", f"{name}: size")
     return raw
+
+
+def check_extra(name: str, raw: bytes) -> bytes:
+    if len(raw) > MAX_EXTRA_SIZE:
+        raise PackageError("too_large", name)
+    return check_dds(name, raw)
 
 
 def check_text_value(value: object, where: str) -> str:
@@ -490,6 +519,9 @@ def validate_package(archive_path: Path, destination: Path, *, expected_sha256: 
             elif kind == "icon":
                 raw = check_dds(name, raw, max_side=MAX_ICON_SIDE)
                 contents.icon_files.append(name[len(ICON_PREFIX):])
+            elif kind == "extra":
+                raw = check_extra(name, raw)
+                contents.extra_files.append(name)
             else:
                 try:
                     data = json.loads(raw.decode("utf-8"))
@@ -516,7 +548,7 @@ def _check_type(kind: str, contents: PackageContents) -> None:
         raise PackageError("bad_type", kind)
     if kind == "texts" and (contents.ui_files or contents.texts is None):
         raise PackageError("bad_type", kind)
-    if kind in ("ui", "partial") and not contents.ui_files and contents.texts is None:
+    if kind in ("ui", "partial") and not contents.ui_files and contents.texts is None and not (kind == "partial" and contents.extra_files):
         raise PackageError("empty")
     if kind == "ui" and contents.texts is not None:
         raise PackageError("bad_type", kind)  # UI completa não leva kit de textos; use "partial"
@@ -544,6 +576,7 @@ class ExportResult:
     texts: int  # registros de texto no pacote
     skipped: list[str]  # arquivos alterados que o formato não leva (subpastas, .tga…)
     icons: list[str] = field(default_factory=list)  # type=icons: nomes dentro de ui/skillicon/
+    extras: list[str] = field(default_factory=list)  # imagens fora da pasta UI: `extras/…`
 
 
 def project_icon_folder(project: Project) -> Path | None:
@@ -691,10 +724,12 @@ def export_package(
             skipped.append(key)
     if kind == "texts":
         ui_files = []  # kit de textos: só texts.json
+    extras = game_extras.files(project) if kind in ("ui", "partial") else {}
     chosen = meta.get("files")
     if kind == "partial" and isinstance(chosen, list):
         wanted = {str(name).lower() for name in chosen}
         ui_files = [(key, source) for key, source in ui_files if key.lower() in wanted]
+        extras = {name: source for name, source in extras.items() if name.lower() in wanted}
     texts = project_texts(project, meta.get("language")) if include_texts and kind != "ui" else None
     if texts is not None and texts["language"] is None:
         raise PackageError("language_required", "texts")
@@ -703,8 +738,9 @@ def export_package(
         raw = source.read_bytes()
         name = f"{UI_FOLDER}/{key}"
         check_member_name(name)
-        raw = check_xml(name, raw) if key.lower().endswith(".xml") else check_dds(name, raw)
+        raw = check_xml(name, tidy_xml(raw)) if key.lower().endswith(".xml") else check_dds(name, raw)
         entries.append((name, raw))
+    entries += [(name, check_extra(name, source.read_bytes())) for name, source in extras.items()]
     if texts is not None:
         check_texts(texts, meta.get("language"))
         entries.append((TEXTS, json.dumps(texts, ensure_ascii=False, indent=1).encode("utf-8")))
@@ -717,7 +753,7 @@ def export_package(
             manifest["samples"] = samples
     _write_package(destination, manifest, entries)
     count = sum(len(records) for records in texts["files"].values()) if texts else 0
-    return ExportResult(destination, manifest, [key for key, _ in ui_files], count, skipped)
+    return ExportResult(destination, manifest, [key for key, _ in ui_files], count, skipped, extras=list(extras))
 
 
 def _manifest(project: Project, meta: dict, kind: str, entries: list[tuple[str, bytes]]) -> dict:

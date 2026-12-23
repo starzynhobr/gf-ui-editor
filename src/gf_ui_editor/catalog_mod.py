@@ -24,7 +24,7 @@ import threading
 
 from PIL import Image, ImageChops, ImageDraw
 
-from . import catalog_package as cp, gamedata, game_updates, project as project_module
+from . import catalog_package as cp, game_extras, gamedata, game_updates, project as project_module
 
 DIFF_THRESHOLD = 6
 UNUSED_MIN_PIXELS = 16
@@ -393,6 +393,11 @@ def _data_url(img: Image.Image | None) -> str | None:
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
+def _package_file(folder: Path, name: str) -> Path:
+    """`name` da revisão -> arquivo extraído: os de fora da pasta UI já vêm como `extras/…`."""
+    return folder / name if name in cp.EXTRA_FILES else folder / "ui" / name
+
+
 def _analyze_dds(
     name: str,
     new_path: Path,
@@ -490,13 +495,16 @@ def prepare_review(
         text_rows=_extract_text_rows(contents.texts),
     )
 
-    total_dds = len(dds_files)
+    total_dds = len(dds_files) + len(contents.extra_files)
     if progress is not None:
         progress(0, total_dds)
 
     tasks = [
         (name, folder / "ui" / name, _official_file(game_dir, official, name, projects_root), used_uvs.get(name.lower()) or [])
         for name in dds_files
+    ] + [
+        (name, _package_file(folder, name), game_extras.original(game_dir, name.split("/", 1)[1]) if game_dir is not None else None, [])
+        for name in sorted(contents.extra_files)
     ]
     if total_dds <= 1:
         for idx, (name, new_path, off_path, rects) in enumerate(tasks, 1):
@@ -527,7 +535,7 @@ def render_dds_review(session: ReviewSession, name: str) -> dict:
     if summary is None:
         raise ValueError(f"DDS não encontrado na revisão: {name}")
 
-    new_img = _load_rgba(session.folder / "ui" / name)
+    new_img = _load_rgba(_package_file(session.folder, name))
     off_img = _load_rgba(session.official_dds.get(name))
 
     if new_img is None:
