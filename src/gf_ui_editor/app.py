@@ -3752,7 +3752,7 @@ class EditorWindow(QMainWindow):
         sample = None
         if self.document is not None and self._sample_visible():
             # Nick, nível e HP/MP vêm dos dados do jogador, não do XML nem do T_TextIndex.
-            sample = player_sample.sample_text(self.document.path.name, element.window_id)
+            sample = player_sample.element_sample(self.document.path.name, element)
         text = text_preview.element_text(element, self.text_mode, self._game_labels, sample)
         if text is text_preview.SHORT:
             return self.tr("Texto")
@@ -3861,7 +3861,7 @@ class EditorWindow(QMainWindow):
             for element in document.elements:
                 if not element.visible:
                     continue
-                sample = player_sample.sample_text(name, element.window_id) if self._sample_visible() else None
+                sample = player_sample.element_sample(name, element) if self._sample_visible() else None
                 text = text_preview.layer_text(element, labels, sample)
                 layer.add_control(
                     QRectF(element.x, element.y, element.width, element.height),

@@ -258,7 +258,7 @@ def test_background_is_painted_only_where_the_drawing_changed(game: Path, tmp_pa
 
 def test_check_paints_the_background_of_a_new_layout(game: Path, tmp_path: Path) -> None:
     ground = '<Style ParentNode="1" CtrlType="268435456" />\n<BaseWndProperty WindowID="2" WindowLeft="0" WindowTop="0" WindowHeight="200" WindowWidth="200" Visible="1">\n<BackGroundMap BGmap="fundo.dds"><NorUV NorUVLeft="0" NorUVTop="0" NorUVWidth="200" NorUVHeight="200" /></BackGroundMap></BaseWndProperty>\n'
-    new_field = _control(500, TEXT, 110, 62, (0, 0, 0, 0))
+    new_field = "".join(_control(500 + i, TEXT, 110 + i, 62, (0, 0, 0, 0)) for i in range(30))
     _apply(game, "violet", [ground, *SHARED, new_field])
     family_base.capture(game)
     theme = project_module.PROJECTS_ROOT / family_base.THEME_BASE
@@ -271,6 +271,9 @@ def test_check_paints_the_background_of_a_new_layout(game: Path, tmp_path: Path)
     assert not [item for item in ui_health.check(project).issues if item.kind == "old_background"]  # planta antiga inteira
 
     staged = tmp_path / "staged.xml"
+    staged.write_bytes(_window([ground, *SHARED, _control(500, TEXT, 110, 62, (0, 0, 0, 0))]))
+    project.write_from("T.xml", staged)
+    assert not [item for item in ui_health.check(project).issues if item.kind == "old_background"]  # um controle só: arte do autor fica
     staged.write_bytes(_window([ground, *SHARED, new_field]))
     project.write_from("T.xml", staged)
     found = [item for item in ui_health.check(project).issues if item.kind == "old_background"]
@@ -340,3 +343,50 @@ def test_painting_a_gradient_does_not_leave_streaks() -> None:
     art[30], painted[30] = DARK, WHITE  # borda de verdade: contrasta na arte
     result = repaint._without_streaks(art, painted, np.zeros((40, 40), bool))
     assert (result[20] == BLACK).all() and (result[30] == WHITE).all()
+    art[31:, :, :3] = np.linspace(14, 40, 9).astype(np.uint8)[:, None, None]
+    art[30] = (0, 0, 0, 255)  # e o degradê encosta nela quase preto
+    art[31, :, :3] = 14
+    painted[31:33] = (206, 206, 206, 255)  # faixa clara logo abaixo da borda
+    result = repaint._without_streaks(art, painted, np.zeros((40, 40), bool))
+    assert (result[30] == WHITE).all() and (result[31:] == BLACK).all()
+
+
+def test_controls_the_game_dropped_mark_the_window_as_old(game: Path, tmp_path: Path) -> None:
+    slot = "536870912"
+    _apply(game, "violet", [*SHARED, NEW_BUTTON])
+    family_base.capture(game)
+    labels = [_control(800 + i, TEXT, 10, 15 * i, (0, 0, 0, 0)) for i in range(9)]
+    author = _project(game, _ui(tmp_path, [*SHARED, NEW_BUTTON, *labels]))
+    assert not [item for item in ui_health.check(author).issues if item.kind == "old_layout"]  # textos do autor
+
+    ui = _ui(tmp_path, [*SHARED, NEW_BUTTON, *labels, _control(900, slot, 60, 60, (0, 0, 32, 32))], "antiga")
+    _dds(ui / "main.dds", np.full((100, 100, 4), 200, np.uint8))
+    project = Project.create("Antiga", ui, game, projects_root=project_module.PROJECTS_ROOT, include_assets=True)
+    issue = next(item for item in ui_health.check(project).issues if item.kind == "old_layout")
+    assert "900" in issue.ids and issue.fixable
+    ui_health.fix(project, [issue])
+    assert b'WindowID="900"' not in project.resolve("T.xml").read_bytes()
+
+
+def test_almost_black_pixels_do_not_dot_the_border():
+    art = np.full((5, 12, 4), (83, 35, 133, 255), np.uint8)
+    art[2] = (0, 0, 0, 255)
+    art[2, [3, 4, 8]] = (11, 10, 8, 255)
+    painted = np.full((5, 12, 4), (0, 0, 0, 255), np.uint8)
+    painted[2] = (255, 255, 255, 255)
+    painted[2, [3, 4, 8]] = (8, 8, 8, 255)
+    result = repaint._without_streaks(art, painted, np.zeros((5, 12), bool))
+    assert (result[2] == 255).all() and (result[[0, 1, 3, 4], :, :3] == 0).all()
+
+
+def test_guide_cleanup_keeps_small_green_icons():
+    pixels = np.zeros((60, 80, 4), np.uint8)
+    green = (*ui_health.GUIDE, 255)
+    pixels[10, 5:40] = green  # linha-guia
+    pixels[10, 50:53] = green  # a mesma linha, cortada por um desenho
+    pixels[20:55, 70] = green
+    pixels[30:33, 10:13] = green  # miolo de um cadeado
+    pixels[36:52, 20:36] = green  # ícone cheio
+    guides = ui_health._guides(pixels)
+    assert guides[10, 5:40].all() and guides[10, 50:53].all() and guides[20:55, 70].all()
+    assert not guides[30:33, 10:13].any() and not guides[36:52, 20:36].any()

@@ -12,9 +12,19 @@ Fonte no GrandFantasia.exe:
 
 Os preços e o dinheiro também vêm do código, sempre em três textos: ouro, prata e bronze.
 O número termina no WindowLeft do controle (TextAlign 2) e fica centralizado no WindowTop.
+
+Nos campos em que o jogador digita o dinheiro o texto começa na esquerda. No correio
+(CMailSendWnd, FUN_0076ebb0) o ouro aceita 6 dígitos e até 999999; prata e bronze, 2 e até 99.
+Se o texto não cabe na largura, o CEdit rola (FUN_00a18e20) e esconde os primeiros dígitos:
+o valor continua inteiro, mas só o fim aparece.
 """
 
 from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .xml_document import UIElement
 
 NICK_MAX_LENGTH = 12
 SAMPLE_NICK = "StarzynhoBR3"  # 12 caracteres: o maior nick que a criação de personagem aceita
@@ -73,7 +83,15 @@ _COINS: dict[str, tuple[tuple[int, int, int], ...]] = {
     "strengthen.xml": ((3010, 3020, 3030),),
     "transport.xml": ((3070, 3050, 3060),),
 }
-for _name, _coin_rows in _COINS.items():
+# Campos de digitar o dinheiro, na mesma ordem.
+_COIN_FIELDS: dict[str, tuple[tuple[int, int, int], ...]] = {
+    "auctionsell.xml": ((6110, 6111, 6112),),
+    "elfbet.xml": ((5101, 5102, 5103),),
+    "mailsend.xml": ((3200, 3201, 3202),),
+    "tradeui.xml": ((5002, 5003, 5004), (5102, 5103, 5104)),
+}
+DIGIT_WIDTH = 6  # Arial 8 do jogo
+for _name, _coin_rows in (*_COINS.items(), *_COIN_FIELDS.items()):
     SAMPLE_TEXTS.setdefault(_name, {}).update(
         (str(window_id), text) for row in _coin_rows for window_id, text in zip(row, SAMPLE_COINS)
     )
@@ -94,6 +112,20 @@ SAMPLE_ICONS: dict[str, dict[str, tuple[str, tuple[int, int, int, int]]]] = {
 
 def sample_text(xml_name: str, window_id: str) -> str:
     return SAMPLE_TEXTS.get(xml_name.lower(), {}).get(window_id, "")
+
+
+def field_text(text: str, width: int, outline: bool = False) -> str:
+    """O que aparece num campo de digitar: o jogo rola o texto e mostra só o fim que cabe."""
+    room = max(width, 0) // (DIGIT_WIDTH + outline)
+    return text[-room:] if room else ""
+
+
+def element_sample(xml_name: str, element: UIElement) -> str:
+    """Amostra do controle como o jogo a mostra, já cortada nos campos de digitar."""
+    text = sample_text(xml_name, element.window_id)
+    if text and element.kind == "text_field" and text.isdigit():
+        return field_text(text, element.width, element.text_props.get("FontStyle") == "1")
+    return text
 
 
 def sample_icon(xml_name: str, window_id: str) -> tuple[str, tuple[int, int, int, int]] | None:

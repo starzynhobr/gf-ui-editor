@@ -3583,5 +3583,55 @@
     "en_US": "Checking the result…",
     "es_ES": "Comprobando el resultado…",
     "fr_FR": "Vérification du résultat…"
+  },
+  "Fundo das janelas": {
+    "en_US": "Window background",
+    "es_ES": "Fondo de las ventanas",
+    "fr_FR": "Fond des fenêtres"
+  },
+  "Cor lisa": {
+    "en_US": "Solid color",
+    "es_ES": "Color liso",
+    "fr_FR": "Couleur unie"
+  },
+  "Degradê": {
+    "en_US": "Gradient",
+    "es_ES": "Degradado",
+    "fr_FR": "Dégradé"
+  },
+  "Cor {n} do degradê": {
+    "en_US": "Gradient color {n}",
+    "es_ES": "Color {n} del degradado",
+    "fr_FR": "Couleur {n} du dégradé"
+  },
+  "Usar 2 cores": {
+    "en_US": "Use 2 colors",
+    "es_ES": "Usar 2 colores",
+    "fr_FR": "Utiliser 2 couleurs"
+  },
+  "Usar 3 cores": {
+    "en_US": "Use 3 colors",
+    "es_ES": "Usar 3 colores",
+    "fr_FR": "Utiliser 3 couleurs"
+  },
+  "Diagonal": {
+    "en_US": "Diagonal",
+    "es_ES": "Diagonal",
+    "fr_FR": "Diagonale"
+  },
+  "Horizontal": {
+    "en_US": "Horizontal",
+    "es_ES": "Horizontal",
+    "fr_FR": "Horizontal"
+  },
+  "Vertical": {
+    "en_US": "Vertical",
+    "es_ES": "Vertical",
+    "fr_FR": "Vertical"
+  },
+  "Contorno colorido": {
+    "en_US": "Colored outline",
+    "es_ES": "Contorno de color",
+    "fr_FR": "Contour coloré"
   }
 }

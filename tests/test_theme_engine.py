@@ -667,3 +667,90 @@ def test_light_readability_overlay_darkens_buscador_only_on_light_mode() -> None
     assert np.array_equal(rgba_light[305, 600], np.array([245, 249, 252, 255], dtype=np.uint8))
     # No modo escuro não altera nada.
     assert np.array_equal(rgba_dark[306, 600], np.array([245, 249, 252, 255], dtype=np.uint8))
+
+
+# --- UIs da família da UI Violet -------------------------------------------------------------
+
+VIOLET = {"fundo": (82, 42, 130), "barra": (48, 0, 110), "slot": (36, 0, 92), "linha": (0, 0, 0)}
+AUTHOR = {"fundo": (20, 24, 22), "barra": (2, 2, 2), "slot": (60, 66, 64), "linha": (240, 240, 240)}
+
+
+def _family_window(colors: dict[str, tuple[int, int, int]]) -> np.ndarray:
+    art = np.zeros((200, 300, 4), np.uint8)
+    art[..., 3] = 255
+    art[..., :3] = colors["linha"]
+    art[2:22, 2:298, :3] = colors["barra"]
+    art[24:198, 2:298, :3] = colors["fundo"]
+    art[60:100, 40:80, :3] = colors["slot"]
+    art[120:130, 40:50, :3] = (200, 205, 210)  # moeda de prata, igual nas duas
+    return art
+
+
+def _family_styler(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, colors: dict, simple: dict):
+    from gf_ui_editor import theme_family
+
+    base = tmp_path / "violet"
+    base.mkdir()
+    header = theme_engine.make_bgra32_dds_header(300, 200)
+    theme_engine.write_dds_bgra(base / "uiobj02.dds", header, _family_window(VIOLET), compress_large=False)
+    monkeypatch.setattr(theme_engine, "modern_base_dir", lambda: base)
+    mine = _family_window(colors)
+    recipe = theme_engine.derive_theme_from_simple({"finish": "flat", **simple})
+    return theme_family.FamilyStyler(recipe, lambda name: mine if name == "uiobj02.dds" else None, None), mine, recipe
+
+
+def test_family_recolor_changes_black_ui_and_keeps_coin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    simple = {"base": "current", "mode": "light", "surface": "#FDF6F8", "accent": "#DC3D76", "trim": "#F0CCD9"}
+    styler, mine, _recipe = _family_styler(tmp_path, monkeypatch, AUTHOR, simple)
+    monkeypatch.setattr(type(styler), "flat", True)
+    after = styler.recolor("uiobj02.dds", mine)
+    assert after is not None
+    assert after[150, 200, :3].min() > 150  # o fundo preto ficou claro
+    assert not np.array_equal(after[12, 150, :3], mine[12, 150, :3])
+    assert np.array_equal(after[125, 45], mine[125, 45])
+    assert np.array_equal(after[..., 3], mine[..., 3])
+
+
+def test_family_paints_pieces_when_colors_say_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    simple = {"base": "current", "mode": "dark", "surface": "#181D22", "accent": "#10A352", "trim": ""}
+    styler, mine, _recipe = _family_styler(tmp_path, monkeypatch, AUTHOR, simple)
+    monkeypatch.setattr(type(styler), "flat", False)
+    ramp = np.linspace(0, 200, 296).astype(np.uint8)
+    mine[24:198, 2:298, 0] = np.maximum(mine[24:198, 2:298, 0], ramp)
+    mine[120:130, 40:50, :3] = (200, 205, 210)
+    after = styler.recolor("uiobj02.dds", mine)
+    assert after is not None
+    assert np.abs(after[150, 20, :3].astype(int) - after[150, 280, :3]).max() <= 2  # o degradê antigo saiu
+
+
+def test_family_refuses_another_drawing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    simple = {"base": "current", "mode": "dark", "surface": "#181D22", "accent": "#10A352", "trim": ""}
+    styler, mine, _recipe = _family_styler(tmp_path, monkeypatch, AUTHOR, simple)
+    monkeypatch.setattr(type(styler), "flat", False)
+    assert styler.recolor("uiobj02.dds", np.full_like(mine, 90)) is None
+
+
+def test_fill_crosses_the_window_and_spares_the_slot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    simple = {
+        "base": "modern", "mode": "dark", "surface": "#5A2A45", "accent": "#C94F6D", "trim": "",
+        "fill": {"stops": ["#B8963E", "#1F2A45"], "direction": "horizontal"},
+    }
+    styler, _mine, recipe = _family_styler(tmp_path, monkeypatch, VIOLET, simple)
+    styler.__dict__["_crops"] = {"uiobj02.dds": [((0, 0, 300, 200), (0, 0, 300, 200))]}
+    flat, _stats = theme_engine.apply_theme(_family_window(VIOLET), recipe)
+    after = styler.fill("uiobj02.dds", flat)
+    left, right = after[150, 10, :3].astype(int), after[150, 290, :3].astype(int)
+    assert left[0] > right[0] + 40
+    assert np.array_equal(after[80, 60], flat[80, 60])
+    assert np.array_equal(after[125, 45], flat[125, 45])
+
+
+@pytest.mark.parametrize("raw", [None, {}, {"stops": ["#FFFFFF"]}, {"stops": ["#FFFFFF", "xyz"]}, {"stops": "abc"}])
+def test_invalid_fill_is_a_solid_color(raw: object) -> None:
+    assert "fill" not in theme_engine.derive_theme_from_simple({"base": "modern", "fill": raw})
+
+
+def test_every_preset_recipe_is_valid() -> None:
+    for preset in theme_engine.PRESETS:
+        theme_engine.validate_recipe_json(preset["recipe"])
+        assert len(preset["swatches"]) == 3

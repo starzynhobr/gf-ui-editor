@@ -39,6 +39,20 @@ def test_coins_are_shown_with_the_widest_value() -> None:
     assert [player_sample.sample_text("Transport.xml", window_id) for window_id in ("3070", "3050", "3060")] == ["999999", "99", "99"]
 
 
+def test_typed_money_shows_only_the_digits_that_fit() -> None:
+    from gf_ui_editor import player_sample
+
+    def shown(window_id: str, width: int, kind: str = "text_field") -> str:
+        element = _element(window_id, width=width)
+        element.kind = kind
+        return player_sample.element_sample("MailSend.xml", element)
+
+    assert shown("3200", 31) == "99999"  # largura das UIs antigas
+    assert shown("3200", 35) == "99999" and shown("3200", 36) == "999999"
+    assert shown("3201", 13) == "99" and shown("3200", 0) == ""
+    assert shown("3100", 0, "text") == "999999"  # texto comum não corta
+
+
 def test_off_and_xml_modes() -> None:
     assert text_preview.element_text(_element(text="Olá"), "off", {}) == ""
     assert text_preview.element_text(_element(text="Olá"), "xml", {}) == "Olá"

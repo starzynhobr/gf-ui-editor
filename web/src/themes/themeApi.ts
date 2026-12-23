@@ -10,6 +10,14 @@ export type ThemeBaseSource = 'official_cache' | 'project_backup' | 'project' | 
 export type ThemeMaskRect = [number, number, number, number]
 export type ThemeMasksMap = Record<string, ThemeMaskRect[]>
 
+export type ThemeFillDirection = 'diagonal' | 'horizontal' | 'vertical'
+
+/** Degradê que atravessa a janela inteira. */
+export interface ThemeFill {
+  stops: string[]
+  direction: ThemeFillDirection
+}
+
 export interface ThemeSimple {
   name: string
   base: ThemeBase
@@ -23,6 +31,8 @@ export interface ThemeSimple {
   mp_color: string
   xml_font_sync: boolean
   brightness?: number
+  fill?: ThemeFill | null
+  outline?: string
   protected_masks?: ThemeMasksMap
   bevel_highlight_strength?: number
   bevel_shadow_strength?: number

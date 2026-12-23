@@ -7,7 +7,7 @@ from pathlib import Path
 from threading import Lock, Thread
 import time
 
-from .. import game_updates, project as project_module, theme_engine
+from .. import game_updates, project as project_module, theme_engine, theme_family
 
 
 def _base_summary(info: dict) -> dict:
@@ -47,6 +47,21 @@ class ThemeStudioApi:
             self._theme_uv_cache = (key, uv_map)
             return uv_map
         return cache[1]
+
+    def _theme_styler(self, recipe: dict, files: dict[str, Path], xml_dir: Path | None) -> theme_family.FamilyStyler | None:
+        """Pintor da família da UI Violet; None quando a base ou a receita não usam ele."""
+        current = recipe.get("base_type") == "neutral_preserve"
+        if recipe.get("base_type") == "official_ornate" or not (current or recipe.get("fill")):
+            return None
+        if not theme_engine._dir_has_xmls(theme_engine.modern_base_dir()):
+            return None
+        styler = theme_family.FamilyStyler(recipe, lambda name: theme_family._read(files.get(name)), xml_dir)
+        key = str(xml_dir), tuple(sorted((name, path.stat().st_mtime_ns) for name, path in files.items()))
+        known = getattr(self, "_theme_family", None)
+        if known is not None and known[0] == key:  # só a receita mudou: o que se aprendeu da UI continua valendo
+            styler.adopt(known[1])
+        self._theme_family = key, styler
+        return styler
 
     def _theme_base_key(self, recipe_or_base: dict | str | None) -> str:
         if isinstance(recipe_or_base, str):
@@ -192,6 +207,9 @@ class ThemeStudioApi:
         started = time.perf_counter()
         before_png, after_png, width, height = theme_engine.render_preview_png(
             source, validated, xml_uv_map=uv_map, atlas_key=chosen_key, max_dim=0, crop=bool(crop),
+            styler=self._theme_styler(
+                validated, files, project.ui_dir if base_key == "current" and project is not None else theme_engine.modern_base_dir()
+            ),
         )
         return {
             "ready": True,

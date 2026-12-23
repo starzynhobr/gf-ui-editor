@@ -17,10 +17,11 @@ import tempfile
 
 import numpy as np
 
-from . import family_base, game_updates, gamedata, missing_windows, project as project_module, repaint, theme_engine
+from . import family_base, game_updates, gamedata, gradient, missing_windows, project as project_module, repaint, theme_engine
 from .xml_document import DocumentError, UIDocument
 
 GUIDE = (0, 255, 33)  # cor das linhas-guia das texturas da família da UI Violet
+_GUIDE_ICON = 20
 SHIFT = 3  # maior desalinhamento procurado, em pixels
 FIXABLE = ("guide_lines", "wrong_type", "shifted")
 ORDER = ("broken_xml", "old_layout", "old_background", "wrong_type", "missing_texture", "outside_texture", "outside_window", "shifted", "guide_lines", "missing_window")
@@ -34,6 +35,10 @@ _HUD = {"menu.xml", "basicchar.xml", "radar.xml", "target.xml"}
 # Botões sobrepostos de propósito: abas do chat, entrada e escolha de personagem.
 _STACKED = {"channel.xml", "channelgroup.xml", "loginwnd.xml", "selectcharacterwnd.xml"}
 _TRUST = 0.8  # abaixo disso a pintura não sai no estilo da UI (degradê, foto)
+_SLOT = "536870912"
+_FUNCTIONAL = _BUTTONS | {"33554432", _SLOT}  # texto e slot; imagem pode ser enfeite do autor
+_OBSOLETE = 8
+_NEW_LAYOUT = 0.25  # parte dos controles que mudou de lugar para a janela contar como de outra planta
 _OVERFLOW = 2  # sobra de 1 ou 2 pixels na borda da textura não aparece
 _SKIP_STATES = {"offset", "foreground", "thumb"}
 
@@ -138,10 +143,36 @@ def _pixels(path: Path) -> np.ndarray | None:
     return decoded[1] if decoded is not None else None
 
 
+def _long_strokes(mask: np.ndarray) -> np.ndarray:
+    """Pixels marcados que estão num traço horizontal comprido."""
+    padded = np.zeros((mask.shape[0], mask.shape[1] + 2), np.int8)
+    padded[:, 1:-1] = mask
+    steps = np.diff(padded, axis=1).ravel()
+    lengths = np.flatnonzero(steps == -1) - np.flatnonzero(steps == 1)
+    result = np.zeros(mask.shape, bool)
+    result[mask] = np.repeat(lengths > _GUIDE_ICON, lengths)
+    return result
+
+
 def _guides(pixels: np.ndarray) -> np.ndarray:
-    return (
-        (pixels[..., 0] == GUIDE[0]) & (pixels[..., 1] == GUIDE[1]) & (pixels[..., 2] == GUIDE[2]) & (pixels[..., 3] > 0)
-    )
+    """Linhas-guia esquecidas, em verde puro. O verde que faz parte de um desenho fica."""
+    red, tone, blue = (pixels[..., channel].astype(np.int16) for channel in range(3))
+    solid = pixels[..., 3] > 0
+    green = (red == GUIDE[0]) & (tone == GUIDE[1]) & (blue == GUIDE[2]) & solid
+    if not green.any():
+        return green
+    # brilho de ícone, botão ou barra: encosta em outro tom de verde
+    art = np.pad((tone > red + 60) & (tone > blue + 60) & ~green & solid, 1)
+    up, down, left, right = art[:-2, 1:-1], art[2:, 1:-1], art[1:-1, :-2], art[1:-1, 2:]
+    across, upright = _long_strokes(green), _long_strokes(green.T).T
+    beside = np.where(across, up & down, np.where(upright, left & right, up | down | left | right))
+    # seta ou miolo de ícone: pequeno e cheio, enquanto uma linha ou canto só tem o contorno
+    _, labels, stats = theme_engine.connected_components_4(green)
+    boxes = np.array(stats)
+    width, height, area = boxes[:, 2], boxes[:, 3], boxes[:, 4]
+    drawing = (np.maximum(width, height) <= _GUIDE_ICON) & (area > width + height)
+    drawing[0] = False
+    return green & ~beside & ~drawing[labels]
 
 
 def _edges(pixels: np.ndarray) -> np.ndarray:
@@ -222,11 +253,54 @@ class _Checker:
         self._pairs: dict[str, tuple[np.ndarray, np.ndarray] | None] = {}
         self.painter = repaint.Painter(self.art_pair)
         self.reliability: float | None = None
+        self.gradient: gradient.GradientPainter | None = None  # só quando a pintura lisa não serve e esta serve
         self.sizes: dict[str, tuple[int, int] | None] = {}
         art = project_module.PROJECTS_ROOT / family_base.THEME_BASE
         self.reference_art = (
             {path.name.lower(): path for path in art.glob("*.dds")} if self.family.folder is not None and art.is_dir() else {}
         )
+
+    def can_paint(self) -> bool:
+        """Se dá para pintar no estilo da UI: cor lisa primeiro, degradê se ela não acertar."""
+        if self.reliability is None:
+            self.reliability = self.painter.reliability()
+            if self.reliability < missing_windows.RELIABLE and self.reference_art:
+                painter = gradient.GradientPainter(self.art_pair, self._drawn_windows)
+                score = painter.reliability()
+                if score >= missing_windows.RELIABLE:
+                    self.reliability, self.gradient = score, painter
+        return self.reliability >= missing_windows.RELIABLE
+
+    def _drawn_windows(self) -> list[gradient.Window]:
+        """O fundo de cada janela da base, recortado do tamanho em que aparece."""
+        found = []
+        for path in sorted(self.family.folder.glob("*.xml")) if self.family.folder is not None else ():
+            grounds = [
+                control for control in _controls(path.read_bytes().decode(UIDocument.encoding, "replace"))
+                if control.visible and control.states and control.states[0][2:] == control.rect[2:]
+                and control.rect[2] >= 150 and control.rect[3] >= 120 and min(control.states[0][:2]) >= 0
+                and control.texture.lower().endswith(".dds") and not control.texture.lower().startswith(("slot", "map"))
+            ]
+            if grounds:
+                ground = max(grounds, key=lambda control: control.rect[2] * control.rect[3])
+                found.append(gradient.Window(path.stem, ground.texture.lower(), ground.states[0]))
+        return found
+
+    def ground(self, relative: str, control: _Control, prediction: repaint.Prediction) -> np.ndarray | None:
+        """O fundo novo da janela no estilo da UI, ou None se não dá para confiar."""
+        pair = self.art_pair(control.texture.lower())
+        if pair is None:
+            return None
+        left, top, width, height = control.states[0]
+        area = slice(top, top + height), slice(left, left + width)
+        if prediction.trust >= _TRUST:
+            pixels = pair[1][area].copy()
+            pixels[prediction.changed] = prediction.pixels[prediction.changed]
+            return pixels
+        if not self.can_paint() or self.gradient is None:
+            return None
+        window = missing_windows.window_box(_controls(self.project.resolve(relative).read_bytes().decode(UIDocument.encoding, "replace")))
+        return self.gradient.paint_crop(pair[0][area], missing_windows.box_in(control.rect, window))
 
     def size(self, texture: str) -> tuple[int, int] | None:
         if texture not in self.sizes:
@@ -315,14 +389,16 @@ class _Checker:
             if control.visible and not control.is_root
             and (control.window_id not in before or max(abs(a - b) for a, b in zip(control.rect, before[control.window_id])) > 3)
         ]
-        if not before or not moved:
+        # Um ou outro controle importado não muda a planta: trocar o fundo só apagaria a arte do autor.
+        if not before or len(moved) < _NEW_LAYOUT * len(controls):
             return []
         found = []
         for control in placed:
             known = base[control.window_id]
             texture = control.texture.lower()
             if (
-                control.style != "268435456" or not control.visible or not control.states or not known.states
+                not (control.is_root or control.style == "268435456") or not control.visible
+                or not control.states or not known.states
                 or texture != known.texture.lower() or control.states[0] != known.states[0]
                 or min(control.states[0][2:]) < 90 or texture.startswith(("map", "slot"))
             ):
@@ -452,11 +528,24 @@ class _Checker:
                 if not on_panel and not (known is not None and _gap(known, reference_root) > 0):
                     outside_window.append(control.window_id)
         overlapping = self._old_layout(relative, controls) if self.family.folder is not None else []
+        if not overlapping and reference and official and Path(relative).name.lower() not in _STACKED:
+            # texto, slot e botão que o jogo não tem mais: ninguém os esconde e ficam por cima da janela
+            gone = [
+                control for control in controls
+                if control.visible and control.style in _FUNCTIONAL and control.window_id not in reference
+                and control.window_id not in official
+            ]
+            # texto extra costuma ser do autor; slot só existe quando o jogo põe algo nele
+            if len(gone) >= _OBSOLETE and any(control.style == _SLOT for control in gone):
+                overlapping = [control.window_id for control in gone]
         if overlapping:
-            issues.append(Issue("old_layout", relative, overlapping, replaceable=self._can_replace(relative)))
+            issues.append(Issue("old_layout", relative, overlapping, replaceable=self._can_replace(relative) or (
+                Path(relative).name.lower() not in _HUD and missing_windows.can_import(self, relative)
+            )))
         for control, prediction in self.old_backgrounds(relative, controls):
             issues.append(Issue(
-                "old_background", relative, [control.window_id], control.texture.lower(), paintable=prediction.trust >= _TRUST
+                "old_background", relative, [control.window_id], control.texture.lower(),
+                paintable=prediction.trust >= _TRUST or (self.can_paint() and self.gradient is not None),
             ))
         if wrong:
             issues.append(Issue("wrong_type", relative, wrong))
@@ -551,6 +640,23 @@ def _use_texture(text: str, window_id: str, texture: str) -> str:
     return text[:control.start] + block[:tag.start()] + fixed + block[tag.end():] + text[control.end:]
 
 
+def _move_patches(text: str, ground_id: str, texture: str) -> str:
+    """Retalho que repete um pedaço do fundo passa a recortar o fundo novo, no mesmo ponto."""
+    ground = next(control for control in _controls(text) if control.window_id == ground_id)
+    left, top = ground.rect[0], ground.rect[1]
+    offset = ground.states[0][0] - left, ground.states[0][1] - top
+    patches = [
+        control for control in _controls(text)
+        if control.window_id != ground_id and control.texture.lower() == ground.texture.lower() and len(control.states) == 1
+        and control.states[0][2:] == control.rect[2:] and _gap(control, ground.rect) <= 0
+        and min(control.rect[2:]) > 0 and (control.states[0][0] - control.rect[0], control.states[0][1] - control.rect[1])
+        in (offset, (-left, -top))  # na base, o da loja ficou como se o fundo começasse no canto da textura
+    ]
+    for patch in patches:
+        text = _fix_shift(_use_texture(text, patch.window_id, texture), patch.window_id, patch.rect[0] - left, patch.rect[1] - top)
+    return text
+
+
 def _fix_shift(text: str, window_id: str, dx: int, dy: int) -> str:
     control = next(item for item in _controls(text) if item.window_id == window_id)
     block = text[control.start:control.end]
@@ -593,12 +699,17 @@ def fix(
             changed.append(relative)
 
     replaced: set[str] = set()
+    repainted: set[str] = set()
     for issue in sorted(issues, key=lambda issue: ORDER.index(issue.kind)):
         if not (issue.paintable or issue.kind == "guide_lines"):
             step()
-        if issue.file in replaced:
+        if issue.file in replaced | repainted:
             continue  # a janela inteira já veio da base
         if issue.kind == "old_layout" and issue.replaceable and checker.family.folder is not None:
+            if not checker._can_replace(issue.file):  # falta arte: pinta como numa janela nova
+                changed.extend(missing_windows.import_windows(checker, [issue.file], replace=True))
+                repainted.add(issue.file)
+                continue
             project.write_from(issue.file, checker.family.folder / issue.file)
             replaced.add(issue.file)
             changed.append(issue.file)
@@ -637,18 +748,16 @@ def fix(
     missing = [issue.file for issue in issues if issue.kind == "missing_window" and issue.paintable]
     if missing:
         changed.extend(missing_windows.import_windows(checker, missing, step))
-    painted = replaced | {issue.file for issue in issues if issue.kind == "old_background" and issue.paintable}
+    painted = replaced | repainted | {issue.file for issue in issues if issue.kind == "old_background" and issue.paintable}
     for relative in sorted(painted):
-        if relative not in replaced:
+        if relative not in replaced | repainted:
             step()
         text = project.resolve(relative).read_bytes().decode(UIDocument.encoding, "replace")
         for control, prediction in checker.old_backgrounds(relative, _controls(text)):
-            pair = checker.art_pair(control.texture.lower())
-            if prediction.trust < _TRUST or pair is None:
+            pixels = checker.ground(relative, control, prediction)
+            if pixels is None:
                 continue
-            left, top, width, height = control.states[0]
-            pixels = pair[1][top:top + height, left:left + width].copy()
-            pixels[prediction.changed] = prediction.pixels[prediction.changed]
+            height, width = pixels.shape[:2]
             # .dds próprio: outras janelas recortam a mesma textura
             name = f"bg-{Path(relative).stem.lower()}-{control.window_id}.dds"
             with tempfile.TemporaryDirectory() as folder:
@@ -657,7 +766,7 @@ def fix(
                     staged, theme_engine.make_bgra32_dds_header(width, height), pixels, compress_large=False
                 )
                 project.write_from(name, staged)
-            edit(relative, lambda text, i=control.window_id, name=name: _use_texture(text, i, name))
+            edit(relative, lambda text, i=control.window_id, name=name: _use_texture(_move_patches(text, i, name), i, name))
             changed.append(name)
     # Por último: as medidas acima leem as texturas como estavam.
     guides = {issue.texture for issue in issues if issue.kind == "guide_lines"}

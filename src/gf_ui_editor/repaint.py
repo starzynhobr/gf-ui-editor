@@ -123,11 +123,56 @@ def _pictures(art: Pixels) -> np.ndarray:
         count = sum(np.roll(np.roll(around, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1))[1:-1, 1:-1]
         photo = photo | (count >= 5)
     icon = _distinct(keys, gray) > _PHOTO_GRAYS
-    return ((spread(photo) & drawn) | (spread(icon) & gray))[:height, :width]
+    # a cor de fundo do tema em volta do desenho é pintada como o resto
+    common, count = np.unique(keys[drawn & purple], return_counts=True)
+    ground = np.isin(keys, common[count > 0.01 * max(int(drawn.sum()), 1)]) & purple
+    return ((spread(photo) & drawn & ~ground) | (spread(icon) & gray))[:height, :width]
+
+
+def _majority(art: Pixels, pixels: Pixels, kept: np.ndarray, reach: int = 5) -> Pixels:
+    """Tons quase iguais ao longo da linha viram uma cor só: a que mais aparece em volta."""
+    # borda da Violet é preto puro: não muda nem dá palpite sobre o degradê que encosta nela
+    kept = kept | ((art[..., :3].max(2) <= 8) & (art[..., 3] > 0))
+    source, painted = art.astype(np.int16), pixels.astype(np.int16)
+    step_art = np.abs(np.diff(source, axis=1)).max(2)
+    step_new = np.abs(np.diff(painted, axis=1)).max(2)
+    broken = (step_art <= 24) & (step_new > 60)
+    unsure = np.zeros(kept.shape, bool)
+    unsure[:, 1:] |= broken
+    unsure[:, :-1] |= broken
+    unsure &= ~kept & (art[..., 3] > 0)
+    rows, columns = np.nonzero(unsure)
+    if not rows.size:
+        return pixels
+    offsets = np.arange(-reach, reach + 1)
+    around = np.clip(columns[:, None] + offsets, 0, art.shape[1] - 1)
+    result, keys = np.array(pixels, order="C"), _keys(pixels)
+    for part in np.array_split(np.arange(rows.size), max(1, rows.size // 100000)):
+        r, c, near = rows[part], columns[part], around[part]
+        colors = keys[r[:, None], near]
+        alike = (np.abs(source[r[:, None], near] - source[r, c][:, None]).max(2) <= 24) & ~kept[r[:, None], near]
+        votes = ((colors[:, :, None] == colors[:, None, :]) & alike[:, None, :]).sum(2) * alike
+        result[r, c] = pixels[r, near[np.arange(len(part)), votes.argmax(1)]]
+    return result
+
+
+def _whole_borders(art: Pixels, pixels: Pixels, kept: np.ndarray) -> Pixels:
+    """Borda preta da Violet com pixels quase pretos no meio: todos levam a cor da borda, sem pontilhado."""
+    light, solid = art[..., :3].max(2), art[..., 3] > 250
+    black = (light <= 2) & solid
+    almost = (light > 2) & (light <= 16) & (light - art[..., :3].min(2) <= 4) & solid & ~kept
+    result = pixels.copy()
+    for step in (1, 2, 3):
+        for left, right in ((slice(None, -step), slice(step, None)), (slice(step, None), slice(None, -step))):
+            near = almost[:, left] & black[:, right]
+            result[:, left][near] = pixels[:, right][near]
+            almost[:, left] &= ~near
+    return result
 
 
 def _without_streaks(art: Pixels, pixels: Pixels, kept: np.ndarray) -> Pixels:
     """Tira risco que a troca de cores criou no meio de um degradê: na arte os vizinhos são quase iguais."""
+    pixels = _whole_borders(art, pixels, kept)
     result = pixels.copy()
     source, painted = art.astype(np.int16), pixels.astype(np.int16)
     for thick in (1, 2):
@@ -138,7 +183,10 @@ def _without_streaks(art: Pixels, pixels: Pixels, kept: np.ndarray) -> Pixels:
             odd = (np.abs(painted[middle] - painted[above]).max(2) > 90) & (np.abs(painted[middle] - painted[below]).max(2) > 90)
             bad = smooth & odd & ~kept[middle] & (source[middle][..., 3] > 0)
             result[middle][bad] = pixels[above][bad]
-    return result
+    result = _majority(art, result, kept)
+    for _ in range(3):  # faixa clara de 2 ou 3 linhas entre a borda e o degradê do título
+        result = _majority(art.swapaxes(0, 1), result.swapaxes(0, 1), kept.T, 7).swapaxes(0, 1)
+    return np.ascontiguousarray(result)
 
 
 class Painter:
@@ -156,7 +204,7 @@ class Painter:
         tables = [self._table(name) for name in _POOL]
         return np.concatenate([source for source, _ in tables]), np.concatenate([target for _, target in tables])
 
-    def paint(self, texture: str, art: Pixels, table: tuple[np.ndarray, np.ndarray] | None = None) -> tuple[Pixels, np.ndarray]:
+    def paint(self, texture: str, art: Pixels, table: tuple[np.ndarray, np.ndarray] | None = None, *, keep_vivid: bool = False) -> tuple[Pixels, np.ndarray]:
         """Arte da Violet nas cores da UI, e onde a cor é conhecida (o resto usa a mais próxima)."""
         keys, inverse = np.unique(_keys(art), return_inverse=True)
         result, known = keys.copy(), np.zeros(len(keys), bool)
@@ -166,6 +214,8 @@ class Painter:
         tables = [(own, np.ones(len(keys), bool)), *((self._table(name), np.ones(len(keys), bool)) for name in _POOL if name != texture)]
         if table is not None:
             tables = [(table, tables[0][1]), (own, ~vivid), *tables[1:]]
+        if keep_vivid:  # ícone colorido só muda se a UI mudou os dela na textura principal
+            tables = [(self._table("main.dds"), vivid), *((pair, allowed & ~vivid) for pair, allowed in tables)]
         for (source, target), allowed in tables:
             if not source.size:
                 continue
@@ -199,7 +249,7 @@ class Painter:
         kept = _pictures(art)
         flat = art.copy()
         flat[kept] = 0
-        pixels, _known = self.paint(texture, flat)
+        pixels, _known = self.paint(texture, flat, keep_vivid=True)
         pixels[kept] = art[kept]
         return _without_streaks(art, pixels, kept)
 
@@ -235,7 +285,7 @@ class Painter:
         wrong = (distance > _DIFFERENT) & known
         for y in range(blocks.shape[0]):
             for x in range(blocks.shape[1]):
-                blocks[y, x] = wrong[y * BLOCK:(y + 1) * BLOCK, x * BLOCK:(x + 1) * BLOCK].mean() > 0.12
+                blocks[y, x] = wrong[y * BLOCK:(y + 1) * BLOCK, x * BLOCK:(x + 1) * BLOCK].mean() > 0.05  # uma linha de 1 pixel já conta
         same = known & ~np.repeat(np.repeat(blocks, BLOCK, 0), BLOCK, 1)[:height, :width] & (art[..., 3] > 0)
         trust = float((distance[same] <= 24).sum()) / max(int(same.sum()), 1) * float(known.mean())
         changed = np.repeat(np.repeat(_whole_pieces(blocks), BLOCK, 0), BLOCK, 1)[:height, :width]

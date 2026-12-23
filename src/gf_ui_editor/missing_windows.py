@@ -15,23 +15,38 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from . import game_updates, theme_engine
+from . import game_updates, gradient, theme_engine
 from .xml_document import UIDocument
 
 if TYPE_CHECKING:
     from .ui_health import _Checker, _Control
 
-_RELIABLE = 0.5  # UI de cor lisa passa de 0,55; degradê fica abaixo de 0,2
+RELIABLE = 0.5  # acerto mínimo do pintor nas janelas que a UI já tem
 _IMAGE = "268435456"
 _HIGHLIGHT = "vl-destaque.dds"
 # Na própria UI Violet a arte destas não casa com os controles: precisam ser desenhadas.
 _BROKEN_IN_BASE = {"autoelflotterygosetting.xml", "commondlgj.xml", "contractwnd.xml"}
 
 
+def layout(checker: "_Checker", relative: str) -> str | None:
+    """Planta da janela. A arte vem da UI Violet, e em alguns arquivos a UI Black recorta de outro lugar:
+    vale a da Violet sempre que ela tem os mesmos controles."""
+    from . import family_base, project as project_module
+    from .ui_health import _controls
+
+    text = game_updates.reference_text(checker.family.folder, relative)
+    path = project_module.PROJECTS_ROOT / family_base.THEME_BASE / relative
+    if text and path.is_file():
+        violet = path.read_bytes().decode(UIDocument.encoding, "replace")
+        if {control.window_id for control in _controls(violet)} == {control.window_id for control in _controls(text)}:
+            return violet
+    return text
+
+
 def textures(checker: "_Checker", relative: str) -> set[str]:
     from .ui_health import _controls
 
-    text = game_updates.reference_text(checker.family.folder, relative) or ""
+    text = layout(checker, relative) or ""
     return {
         control.texture.lower() for control in _controls(text)
         if control.states and control.texture.lower().endswith(".dds") and not control.texture.lower().startswith("slot")
@@ -41,9 +56,34 @@ def textures(checker: "_Checker", relative: str) -> set[str]:
 def can_import(checker: "_Checker", relative: str) -> bool:
     if Path(relative).name.lower() in _BROKEN_IN_BASE:
         return False
-    if checker.reliability is None:
-        checker.reliability = checker.painter.reliability()
-    return checker.reliability >= _RELIABLE and all(name in checker.reference_art for name in textures(checker, relative))
+    return checker.can_paint() and all(name in checker.reference_art for name in textures(checker, relative))
+
+
+def window_box(controls: list["_Control"]) -> tuple[int, int, int, int]:
+    """Área da janela; em algumas a raiz é só um ponto e quem dá o tamanho é o fundo."""
+    root = controls[0].rect
+    return root if min(root[2:]) > 40 else max((control.rect for control in controls), key=lambda rect: rect[2] * rect[3])
+
+
+def box_in(rect: tuple[int, int, int, int], window: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+    return rect[0] - window[0], rect[1] - window[1], window[2], window[3]
+
+
+def _place(checker: "_Checker", files: list[str]) -> None:
+    """Conta ao pintor de degradê onde cada recorte aparece na janela."""
+    from .ui_health import _controls
+
+    if checker.gradient is None:
+        return
+    for relative in files:
+        controls = _controls(layout(checker, relative) or "")
+        if not controls:
+            continue
+        window = window_box(controls)
+        for control in controls:
+            checker.gradient.place(
+                control.texture.lower(), [gradient.Placement(state, box_in(control.rect, window)) for state in control.states]
+            )
 
 
 def _swap(text: str, window_id: str, texture: str) -> str:
@@ -83,8 +123,25 @@ def _leaks(checker: "_Checker", control: "_Control", below: list["_Control"]) ->
     return False
 
 
-def import_windows(checker: "_Checker", files: list[str], step: Callable[[], None] = lambda: None) -> list[str]:
-    from .ui_health import _pixels, _controls, _use_texture
+def _covers_frame(checker: "_Checker", control: "_Control", below: list["_Control"]) -> bool:
+    """Retalho do próprio fundo posto no mesmo lugar: está ali para tampar a sobra de uma lista."""
+    pair = checker.art_pair(control.texture.lower())
+    if pair is None or control.is_root:
+        return False
+    left, top, width, height = control.states[0]
+    art, mine = _crop(pair[0], control.states[0]), _crop(pair[1], control.states[0])
+    if art is None or mine is None or art[..., 3].min() < 250 or mine[..., 3].min() >= 250:
+        return False
+    return any(
+        other.texture.lower() == control.texture.lower()
+        and (left - control.rect[0], top - control.rect[1])
+        == (other.states[0][0] - other.rect[0], other.states[0][1] - other.rect[1])
+        for other in below
+    )
+
+
+def import_windows(checker: "_Checker", files: list[str], step: Callable[[], None] = lambda: None, *, replace: bool = False) -> list[str]:
+    from .ui_health import _controls, _guides, _pixels, _use_texture
 
     project, changed = checker.project, []
 
@@ -107,13 +164,20 @@ def import_windows(checker: "_Checker", files: list[str], step: Callable[[], Non
         art = _pixels(checker.reference_art[texture])
         if art is None:
             return False
-        write_texture(name, checker.painter.paint_all(texture, art))
+        if checker.gradient is None:
+            write_texture(name, checker.painter.paint_all(texture, art))
+            return True
+        # uma pintura anterior também serve outras janelas: só mudam os recortes destas
+        before = project.ui_dir / name
+        write_texture(name, checker.gradient.paint_all(texture, art, _pixels(before) if before.is_file() else None))
         return True
 
+    checker.can_paint()  # escolhe o pintor
+    _place(checker, files)
     for relative in files:
         step()
-        text = game_updates.reference_text(checker.family.folder, relative)
-        if not text or project.resolve(relative).is_file():
+        text = layout(checker, relative)
+        if not text or (project.resolve(relative).is_file() and not replace):
             continue
         below: list["_Control"] = []
         for control in _controls(text):
@@ -135,15 +199,16 @@ def import_windows(checker: "_Checker", files: list[str], step: Callable[[], Non
                 if paint(texture, f"vl-{texture}"):
                     text = _swap(text, control.window_id, f"vl-{texture}")
                 continue
-            if control.style != _IMAGE or not control.visible:
+            if not (control.is_root or control.style == _IMAGE) or not control.visible:
                 continue
             pair = checker.art_pair(texture)
-            if pair is not None and _leaks(checker, control, below):
+            if pair is not None and (_leaks(checker, control, below) or _covers_frame(checker, control, below)):
                 panel = _crop(pair[1], control.states[0]).copy()
                 panel[..., 3] = 255
+                panel[_guides(pair[1])[top:top + height, left:left + width]] = 0
                 write_texture(name, panel)
                 text = _use_texture(text, control.window_id, name)
-            elif pair is not None and min(width, height) >= 90:
+            elif pair is not None and checker.gradient is None and min(width, height) >= 90:
                 prediction = checker.painter.compare(texture, control.states[0])
                 if prediction is not None and prediction.changed.any() and prediction.trust >= 0.8:
                     pixels = _crop(pair[1], control.states[0]).copy()

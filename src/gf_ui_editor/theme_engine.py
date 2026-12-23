@@ -7,6 +7,8 @@ repetidamente sem degradar as texturas, e grava um checkpoint em ``Versões`` an
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 from dataclasses import dataclass, field
 import io
@@ -1539,8 +1541,41 @@ def _make_bar_stops(mid_hex: str) -> list:
     ]
 
 
+if TYPE_CHECKING:
+    from .theme_family import FamilyStyler
+
+FILL_DIRECTIONS = ("diagonal", "horizontal", "vertical")
+
+
+def fill_setting(raw: object) -> dict | None:
+    """Degradê pedido na tela, já conferido; None para cor lisa."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("stops"), list) or not 2 <= len(raw["stops"]) <= 5:
+        return None
+    stops = [_normalize_hex(color, "") for color in raw["stops"]]
+    if not all(stops):
+        return None
+    return {"stops": stops, "direction": raw.get("direction") if raw.get("direction") in FILL_DIRECTIONS else FILL_DIRECTIONS[0]}
+
+
 def derive_theme_from_simple(simple: dict) -> dict:
     """Gera uma receita completa de tema a partir de poucos controles visuais."""
+    recipe = _derive_palette(simple)
+    if recipe["base_type"] == "official_ornate":
+        return recipe
+    if recipe["base_type"] == "neutral_preserve":  # UI da família da Violet usa a paleta moderna
+        recipe["family"] = _derive_palette({**simple, "base": "modern"})
+    outline = _normalize_hex(simple.get("outline"), "") if simple.get("outline") else ""
+    if outline:
+        for part in (recipe, recipe.get("family")):
+            if part is not None and "main_surface" in part["palette"]:
+                part["palette"].update(outline_tint=outline, recolor_black_outline=True)
+    fill = fill_setting(simple.get("fill"))
+    if fill is not None:
+        recipe["fill"] = fill
+    return recipe
+
+
+def _derive_palette(simple: dict) -> dict:
     name = str(simple.get("name") or "Tema personalizado").strip()
     raw_base = simple.get("base")
     base = raw_base if raw_base in ("official", "current") else "modern"
@@ -1816,7 +1851,7 @@ def derive_theme_from_simple(simple: dict) -> dict:
 def _preset_entry(
     preset_id: str, name: str, base: str, mode: str,
     surface: str, accent: str, trim: str, finish: str,
-    recipe_override: dict | None = None,
+    recipe_override: dict | None = None, extra: dict | None = None,
 ) -> dict:
     simple = {
         "name": name,
@@ -1830,6 +1865,7 @@ def _preset_entry(
         "hp_color": "#D92E47",
         "mp_color": "#1B68DB",
         "xml_font_sync": True,
+        **(extra or {}),
     }
     recipe = derive_theme_from_simple(simple)
     if recipe_override:
@@ -1842,7 +1878,7 @@ def _preset_entry(
         "name": name,
         "base": base,
         "mode": mode,
-        "swatches": [surface, accent, trim or accent],
+        "swatches": (simple["fill"]["stops"] if simple.get("fill") else [surface, accent, trim or accent])[:3],
         "simple": simple,
         "recipe": recipe,
     }
@@ -1952,6 +1988,9 @@ PRESETS: list[dict] = [
             "xml_font_sync": {"enabled": True, "light_bg_ink_hex": "#2B1B12", "skip_top_max": 24, "strategy": "outline_white"},
         },
     ),
+    _preset_entry("sunset", "Sunset", "modern", "dark", "#5A2A45", "#C94F6D", "", "flat", extra={"fill": {"stops": ["#B8963E", "#A33A4A", "#1F2A45"], "direction": "diagonal"}}),
+    _preset_entry("aurora", "Aurora", "modern", "dark", "#16323A", "#2FBF9B", "", "flat", extra={"fill": {"stops": ["#0F5C57", "#1C3F6B", "#3B2464"], "direction": "diagonal"}}),
+    _preset_entry("ink", "Ink", "modern", "dark", "#0A0B0D", "#3A3D44", "#0A0B0D", "flat", extra={"outline": "#FFFFFF"}),
     _preset_entry(
         "classic_obsidian", "Classic Obsidian", "official", "dark", "#1A1D28", "#A68652", "#D2B378", "flat",
         recipe_override={
@@ -2406,6 +2445,23 @@ def _apply_light_readability_overlays(atlas_key: str, rgba: np.ndarray, theme: d
             rgba[y, x, 3] = 190
 
 
+def paint_with_family(
+    key: str, rgba: np.ndarray, recipe: dict, styler: "FamilyStyler", protected: np.ndarray | None, semantics: DdsUvSemantics | None = None,
+) -> np.ndarray:
+    """Uma textura com o tema, usando o que se sabe da família da UI Violet."""
+    if recipe.get("base_type") == "neutral_preserve":
+        painted = styler.recolor(key, rgba)
+        if painted is None:
+            painted, _stats = apply_theme_neutral_preserve(rgba, recipe, extra_protected=protected)
+    else:
+        painted, _stats = apply_theme(rgba, recipe, semantics, extra_protected=protected)
+        _apply_light_readability_overlays(key, painted, recipe)
+    painted = styler.fill(key, painted)
+    if protected is not None:
+        painted[protected] = rgba[protected]
+    return painted
+
+
 def render_preview_png(
     source_dds: Path,
     recipe: dict,
@@ -2414,6 +2470,7 @@ def render_preview_png(
     atlas_key: str | None = None,
     max_dim: int = 840,
     crop: bool = True,
+    styler: "FamilyStyler | None" = None,
 ) -> tuple[bytes, bytes, int, int]:
     """Processa o DDS em memória e devolve (before_png, after_png, width, height)."""
     decoded = read_dds_any(source_dds)
@@ -2423,6 +2480,13 @@ def render_preview_png(
     full_h, full_w = rgba.shape[:2]
     key = (atlas_key or source_dds.name).lower()
     sem = xml_uv_map.get(key) if xml_uv_map else None
+    if styler is not None:
+        if crop:
+            styler.limit = 540, 1080
+            rgba = np.ascontiguousarray(rgba[:540, :1080])
+            sem = _crop_semantics(sem, rgba.shape[1], rgba.shape[0])
+        after_rgba = paint_with_family(key, rgba, recipe, styler, _manual_mask(rgba.shape[:2], recipe, key), sem)
+        return _encode_png(rgba, max_dim), _encode_png(after_rgba, max_dim), rgba.shape[1], rgba.shape[0]
 
     if crop and (full_w > 1080 or full_h > 560):
         cw = min(full_w, 1080)
@@ -2501,6 +2565,15 @@ def apply_theme_to_project(
             and (wanted is None or p.name.lower() in wanted)
         ]
 
+    styler = None
+    if base_type != "official_ornate" and (recipe.get("fill") or base_type == "neutral_preserve") and _dir_has_xmls(modern_base_dir()):
+        from .theme_family import FamilyStyler, _read
+
+        sources = {target.name.lower(): source for target, source in pairs}
+        styler = FamilyStyler(recipe, lambda name: _read(sources.get(name)), ui_dir)
+        if base_type == "neutral_preserve" and wanted is not None:
+            styler.source = lambda name: _read(sources.get(name) or ui_dir / name)
+
     total = len(pairs)
     processed: list[str] = []
     for index, (p_ui, src_path) in enumerate(pairs, 1):
@@ -2531,12 +2604,15 @@ def apply_theme_to_project(
         elif base_type == "neutral_preserve":
             s_max = float(prof.get("neutral_sat_max", 0.32))
             n_pct = float((op & (sat <= s_max)).sum()) * 100.0 / op_n
-            if n_pct < float(prof.get("min_neutral_pct", 25.0)):
+            if styler is None and n_pct < float(prof.get("min_neutral_pct", 25.0)):
                 continue
             p_orig = dds_bak_dir / p_ui.name
             if not p_orig.exists() and p_ui.is_file():
                 shutil.copy2(p_ui, p_orig)
-            new_rgba, _stats = apply_theme_neutral_preserve(rgba, recipe, extra_protected=extra_prot)
+            if styler is not None:
+                new_rgba = paint_with_family(low, rgba, recipe, styler, extra_prot)
+            else:
+                new_rgba, _stats = apply_theme_neutral_preserve(rgba, recipe, extra_protected=extra_prot)
         else:
             hmin = float(prof.get("violet_hue_min_deg", 225))
             hmax = float(prof.get("violet_hue_max_deg", 315))
@@ -2547,8 +2623,11 @@ def apply_theme_to_project(
             p_orig = dds_bak_dir / p_ui.name
             if not p_orig.exists() and p_ui.is_file():
                 shutil.copy2(p_ui, p_orig)
-            new_rgba, _stats = apply_theme(rgba, recipe, uv_map.get(low), extra_protected=extra_prot)
-            _apply_light_readability_overlays(low, new_rgba, recipe)
+            if styler is not None:
+                new_rgba = paint_with_family(low, rgba, recipe, styler, extra_prot, uv_map.get(low))
+            else:
+                new_rgba, _stats = apply_theme(rgba, recipe, uv_map.get(low), extra_protected=extra_prot)
+                _apply_light_readability_overlays(low, new_rgba, recipe)
 
         write_dds_bgra(p_ui, header, new_rgba, compress_large=True)
         processed.append(p_ui.name)

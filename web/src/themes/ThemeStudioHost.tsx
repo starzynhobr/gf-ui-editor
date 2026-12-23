@@ -22,6 +22,8 @@ import {
   type ThemeBase,
   type ThemeBaseSource,
   type ThemeDoneEvent,
+  type ThemeFill,
+  type ThemeFillDirection,
   type ThemeFinish,
   type ThemeHpMode,
   type ThemeMaskRect,
@@ -453,6 +455,10 @@ export default function ThemeStudioHost() {
     })
   }
 
+  const updateFill = (patch: Partial<ThemeFill>) => {
+    if (simple.fill) updateSimple({ fill: { ...simple.fill, ...patch } })
+  }
+
   const pickPreset = (preset: ThemePreset) => {
     const masks = simple.protected_masks
     if (simple.base === 'current') {
@@ -634,7 +640,13 @@ export default function ThemeStudioHost() {
         simple: {
           ...simple,
           name: parsed.name || simple.name,
-          base: parsed.base_type === 'official_ornate' ? 'official' : 'modern',
+          base:
+            parsed.base_type === 'official_ornate'
+              ? 'official'
+              : parsed.base_type === 'neutral_preserve'
+                ? 'current'
+                : 'modern',
+          fill: (parsed as { fill?: ThemeFill }).fill ?? null,
           mode: parsed.mode === 'light' ? 'light' : 'dark',
         },
         recipe: parsed,
@@ -861,6 +873,99 @@ export default function ThemeStudioHost() {
                   )}
                 </div>
               </div>
+
+              {simple.base !== 'official' && (
+                <div className="gf-ts-section">
+                  <span className="gf-ts-label">{t('Fundo das janelas')}</span>
+                  <div className="gf-ts-seg gf-ts-seg-2">
+                    <button className={simple.fill ? '' : 'is-active'} onClick={() => updateSimple({ fill: null })}>
+                      {t('Cor lisa')}
+                    </button>
+                    <button
+                      className={simple.fill ? 'is-active' : ''}
+                      onClick={() => {
+                        if (!simple.fill) {
+                          updateSimple({ fill: { stops: [simple.accent, simple.surface], direction: 'diagonal' } })
+                        }
+                      }}
+                    >
+                      {t('Degradê')}
+                    </button>
+                  </div>
+                  {simple.fill && (
+                    <>
+                      <div className="gf-ts-color-row">
+                        <div className="gf-ts-color-input">
+                          {simple.fill.stops.map((color, index) => (
+                            <input
+                              key={index}
+                              type="color"
+                              value={color}
+                              aria-label={t('Cor {n} do degradê', { n: index + 1 })}
+                              onChange={(e) =>
+                                updateFill({
+                                  stops: (simple.fill?.stops ?? []).map((old, i) =>
+                                    i === index ? e.target.value.toUpperCase() : old,
+                                  ),
+                                })
+                              }
+                            />
+                          ))}
+                        </div>
+                        <button
+                          className="btn text-[12px]"
+                          onClick={() => {
+                            const stops = simple.fill?.stops ?? []
+                            updateFill({ stops: stops.length > 2 ? stops.slice(0, 2) : [...stops, simple.surface] })
+                          }}
+                        >
+                          {simple.fill.stops.length > 2 ? t('Usar 2 cores') : t('Usar 3 cores')}
+                        </button>
+                      </div>
+                      <div className="gf-ts-seg gf-ts-seg-3">
+                        {(
+                          [
+                            ['diagonal', t('Diagonal')],
+                            ['horizontal', t('Horizontal')],
+                            ['vertical', t('Vertical')],
+                          ] as [ThemeFillDirection, string][]
+                        ).map(([val, label]) => (
+                          <button
+                            key={val}
+                            className={simple.fill?.direction === val ? 'is-active' : ''}
+                            onClick={() => updateFill({ direction: val })}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  <div className="gf-ts-color-row">
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(simple.outline)}
+                        onChange={(e) => updateSimple({ outline: e.target.checked ? '#FFFFFF' : '' })}
+                      />
+                      {t('Contorno colorido')}
+                    </label>
+                    {simple.outline ? (
+                      <div className="gf-ts-color-input">
+                        <span className="gf-ts-hex">{simple.outline}</span>
+                        <input
+                          type="color"
+                          value={simple.outline}
+                          aria-label={t('Contorno colorido')}
+                          onChange={(e) => updateSimple({ outline: e.target.value.toUpperCase() })}
+                        />
+                      </div>
+                    ) : (
+                      <span className="text-[11.5px] text-muted">{t('Automática')}</span>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {simple.base === 'modern' && (
                 <div className="gf-ts-section">

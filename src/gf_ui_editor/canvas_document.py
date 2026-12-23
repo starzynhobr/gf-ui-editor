@@ -38,7 +38,7 @@ def _uv(rect: UVRect | None) -> tuple[int, int, int, int] | None:
 
 
 def _element(document: UIDocument, element: UIElement, name: str, labels: dict[str, str]) -> dict:
-    sample = player_sample.sample_text(name, element.window_id)
+    sample = player_sample.element_sample(name, element)
     texts = {}
     for mode in TEXT_MODES:
         value = text_preview.element_text(element, mode, labels)
