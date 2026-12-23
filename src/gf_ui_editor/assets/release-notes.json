@@ -1,185 +1,351 @@
 {
-  "version": "0.9.1-beta.2",
+  "version": "0.9.1-beta.3",
   "date": "2026-12-22",
   "notes": {
     "pt_BR": {
       "new": [
         [
-          "Verificar UI.",
-          "No menu do projeto, encontra defeitos que normalmente só aparecem no jogo: botões fora da janela, recortes fora da textura, linhas-guia verdes, controles de tipo errado, fundos desalinhados e janelas que faltam. Corrige o que é seguro, com backup em Versões, e abre o controle no que precisa de ajuste à mão."
+          "Janelas que faltam, já pintadas.",
+          "O Verificar UI traz para UIs antigas as janelas que o jogo ganhou depois, pintadas nas cores da própria UI, lisas ou em degradê. O que não dá para pintar com segurança fica na lista para fazer à mão. Precisa da base UI Violet guardada no Estúdio de Temas."
         ],
         [
-          "Selecionar iguais.",
-          "Seleciona o mesmo controle em todas as linhas de uma lista, para mover tudo junto. Com vários selecionados, X e Y no painel também andam juntos."
+          "Pendentes no topo da lista.",
+          "Os arquivos com controles importados ou com algo para ajustar à mão aparecem primeiro. Ao clicar, o arquivo abre com esses controles selecionados."
         ],
         [
-          "Dinheiro e preços no canvas.",
-          "Os textos de ouro, prata e bronze de 25 janelas, como inventário, loja e casa de leilão, mostram 999999 e 99 na posição em que o jogo escreve. Ligue ou desligue em Personagem."
+          "Degradê e contorno no Estúdio de Temas.",
+          "Novos temas podem ter um degradê de 2 ou 3 cores atravessando a janela e um contorno colorido. Há três novos prontos: Sunset, Aurora e Ink."
         ]
       ],
       "improved": [
         [
-          "Correção de UIs antigas com a UI Violet ou a UI Black como base.",
-          "Em UIs feitas a partir delas, os controles que faltam vêm da própria UI Violet ou UI Black, no lugar e com a textura certos, e mais controles exigidos pelo jogo são encontrados. Para guardar a base, abra o editor com uma das duas aplicada pelo launcher."
+          "Tema sobre o projeto atual.",
+          "O Estúdio de Temas agora recolore UIs pretas, de cor viva ou em degradê feitas a partir da UI Violet, em vez de deixá-las quase iguais."
         ],
         [
-          "Estados do botão no painel e no atlas.",
-          "Os recortes Normal, Mouse sobre, Pressionado e Desativado são editados direto no painel e aparecem juntos no atlas, cada um de uma cor. O atlas avisa quando falta clicar em Aplicar, e Igualar tamanhos acerta os recortes e o botão."
+          "Verificar UI encontra mais.",
+          "Reconhece janelas com a planta ou o fundo antigos e arquivos XML com atributos colados, e mostra um contador enquanto verifica e corrige."
         ],
         [
-          "Clique em controles sobrepostos.",
-          "Textos vazios que cobrem uma linha inteira não ganham mais o clique do ícone ou número que está embaixo. Alt+clique passa para o controle seguinte."
+          "Dinheiro nos campos de digitar.",
+          "Correio, Troca, venda do leilão e Aposta de Sprites mostram 999999 e 99 também onde o jogador digita, cortados como no jogo quando o campo é estreito. A faixa clara do leilão também ganhou os números."
         ]
       ],
       "fixed": [
         [
-          "Erro ao digitar no painel.",
-          "Apertar Enter em um campo de posição ou tamanho não mostra mais a mensagem \"O elemento mudou desde o início da edição\"."
+          "Setas depois de usar o painel.",
+          "Depois de Selecionar iguais, Igualar tamanhos ou Enter em um campo, as setas do teclado voltam a mover a seleção."
         ],
         [
-          "Acentos nos arquivos do jogo.",
-          "A correção automática não para mais quando um controle da UI de referência tem um texto que o formato do jogo não consegue gravar."
-        ],
-        [
-          "Texturas em uso.",
-          "O editor não mantém mais a textura aberta depois de desenhar o canvas, o que podia causar \"Acesso negado\" ao corrigir ou restaurar uma UI."
+          "Ícones verdes com buracos.",
+          "Ao limpar as linhas-guia verdes, o Verificar UI não apaga mais partes de ícones verdes pequenos. Se isso aconteceu na beta 2, restaure a textura em Versões e corrija de novo."
         ]
       ]
     },
     "en_US": {
       "new": [
         [
-          "Check UI.",
-          "In the project menu, it finds problems that usually only show up in the game: buttons outside the window, crops outside the texture, green guide lines, wrong control types, misaligned backgrounds and missing windows. It fixes what is safe, with a backup in Versions, and opens the control when something needs manual work."
+          "Missing windows, already painted.",
+          "Check UI brings the windows the game gained later into older UIs, painted in the UI's own colors, solid or gradient. What cannot be painted safely stays on the list to do by hand. It needs the UI Violet base stored in the Theme Studio."
         ],
         [
-          "Select matching.",
-          "Selects the same control in every row of a list so you can move them together. With several selected, X and Y in the panel also move them together."
+          "Pending files at the top of the list.",
+          "Files with imported controls or something to adjust by hand appear first. Clicking one opens it with those controls selected."
         ],
         [
-          "Money and prices on the canvas.",
-          "Gold, silver and bronze texts in 25 windows, such as the inventory, shop and auction house, show 999999 and 99 where the game writes them. Turn them on or off with Character."
+          "Gradient and outline in the Theme Studio.",
+          "New themes can have a gradient of 2 or 3 colors across the window and a colored outline. There are three new presets: Sunset, Aurora and Ink."
         ]
       ],
       "improved": [
         [
-          "Older UIs are repaired using UI Violet or UI Black as the base.",
-          "For UIs built from them, missing controls now come from UI Violet or UI Black itself, with the right position and texture, and more controls required by the game are found. To store the base, open the editor with one of the two applied by the launcher."
+          "Themes on the current project.",
+          "The Theme Studio now recolors black, vivid or gradient UIs built from UI Violet, instead of leaving them almost unchanged."
         ],
         [
-          "Button states in the panel and atlas.",
-          "The Normal, Hover, Pressed and Disabled crops can be edited in the panel and appear together in the atlas, each in its own color. The atlas tells you when you still need to click Apply, and Match sizes evens out the crops and the button."
+          "Check UI finds more.",
+          "It recognizes windows with an old layout or background and XML files with glued attributes, and shows a counter while checking and fixing."
         ],
         [
-          "Clicking overlapping controls.",
-          "Empty texts that cover a whole row no longer take the click from the icon or number underneath. Alt+click moves to the next control."
+          "Money in typing fields.",
+          "Mail, Trade, auction selling and Sprite Bet also show 999999 and 99 where the player types, cut as in the game when the field is too narrow. The light rows of the auction also have the numbers now."
         ]
       ],
       "fixed": [
         [
-          "Error when typing in the panel.",
-          "Pressing Enter in a position or size field no longer shows the message saying the element changed since the edit started."
+          "Arrow keys after using the panel.",
+          "After Select matching, Match sizes or Enter in a field, the arrow keys move the selection again."
         ],
         [
-          "Accents in game files.",
-          "Automatic repair no longer stops when a control in the reference UI has text that the game's format cannot store."
-        ],
-        [
-          "Textures in use.",
-          "The editor no longer keeps a texture open after drawing the canvas, which could cause an \"Access denied\" error when repairing or restoring a UI."
+          "Green icons with holes.",
+          "When cleaning green guide lines, Check UI no longer erases parts of small green icons. If that happened in beta 2, restore the texture in Versions and fix it again."
         ]
       ]
     },
     "es_ES": {
       "new": [
         [
-          "Comprobar UI.",
-          "En el menú del proyecto, encuentra defectos que normalmente solo aparecen en el juego: botones fuera de la ventana, recortes fuera de la textura, líneas guía verdes, controles de tipo incorrecto, fondos desalineados y ventanas que faltan. Corrige lo que es seguro, con copia en Versiones, y abre el control cuando hace falta un ajuste a mano."
+          "Ventanas que faltan, ya pintadas.",
+          "Comprobar UI trae a las UI antiguas las ventanas que el juego ganó después, pintadas con los colores de la propia UI, lisos o en degradado. Lo que no se puede pintar con seguridad queda en la lista para hacerlo a mano. Necesita la base UI Violet guardada en el Estudio de Temas."
         ],
         [
-          "Seleccionar iguales.",
-          "Selecciona el mismo control en todas las filas de una lista para moverlo todo junto. Con varios seleccionados, X e Y en el panel también se mueven juntos."
+          "Pendientes al inicio de la lista.",
+          "Los archivos con controles importados o con algo que ajustar a mano aparecen primero. Al hacer clic, el archivo se abre con esos controles seleccionados."
         ],
         [
-          "Dinero y precios en el lienzo.",
-          "Los textos de oro, plata y bronce de 25 ventanas, como inventario, tienda y casa de subastas, muestran 999999 y 99 donde el juego los escribe. Actívalos o desactívalos en Personaje."
+          "Degradado y contorno en el Estudio de Temas.",
+          "Los temas nuevos pueden tener un degradado de 2 o 3 colores que cruza la ventana y un contorno de color. Hay tres nuevos listos: Sunset, Aurora e Ink."
         ]
       ],
       "improved": [
         [
-          "Corrección de UIs antiguas con UI Violet o UI Black como base.",
-          "En UIs hechas a partir de ellas, los controles que faltan vienen de la propia UI Violet o UI Black, con la posición y la textura correctas, y se encuentran más controles exigidos por el juego. Para guardar la base, abre el editor con una de las dos aplicada por el lanzador."
+          "Tema sobre el proyecto actual.",
+          "El Estudio de Temas ahora recolorea UI negras, de color vivo o en degradado hechas a partir de UI Violet, en lugar de dejarlas casi iguales."
         ],
         [
-          "Estados del botón en el panel y el atlas.",
-          "Los recortes Normal, Ratón encima, Pulsado y Desactivado se editan en el panel y aparecen juntos en el atlas, cada uno de un color. El atlas avisa cuando falta hacer clic en Aplicar, e Igualar tamaños ajusta los recortes y el botón."
+          "Comprobar UI encuentra más.",
+          "Reconoce ventanas con la distribución o el fondo antiguos y archivos XML con atributos pegados, y muestra un contador mientras comprueba y corrige."
         ],
         [
-          "Clic en controles superpuestos.",
-          "Los textos vacíos que cubren una fila entera ya no se quedan con el clic del icono o número que está debajo. Alt+clic pasa al siguiente control."
+          "Dinero en los campos de escritura.",
+          "Correo, Intercambio, venta de la subasta y Apuesta de Sprites también muestran 999999 y 99 donde escribe el jugador, cortados como en el juego cuando el campo es estrecho. Las filas claras de la subasta también tienen los números."
         ]
       ],
       "fixed": [
         [
-          "Error al escribir en el panel.",
-          "Pulsar Enter en un campo de posición o tamaño ya no muestra el mensaje de que el elemento cambió desde el inicio de la edición."
+          "Flechas después de usar el panel.",
+          "Después de Seleccionar iguales, Igualar tamaños o Enter en un campo, las flechas del teclado vuelven a mover la selección."
         ],
         [
-          "Acentos en los archivos del juego.",
-          "La corrección automática ya no se detiene cuando un control de la UI de referencia tiene un texto que el formato del juego no puede guardar."
-        ],
-        [
-          "Texturas en uso.",
-          "El editor ya no mantiene la textura abierta después de dibujar el lienzo, lo que podía causar \"Acceso denegado\" al corregir o restaurar una UI."
+          "Iconos verdes con huecos.",
+          "Al limpiar las líneas guía verdes, Comprobar UI ya no borra partes de iconos verdes pequeños. Si pasó en la beta 2, restaura la textura en Versiones y corrige de nuevo."
         ]
       ]
     },
     "fr_FR": {
       "new": [
         [
-          "Vérifier l'UI.",
-          "Dans le menu du projet, trouve les défauts qui n'apparaissent d'habitude qu'en jeu : boutons hors de la fenêtre, découpes hors de la texture, lignes de repère vertes, contrôles du mauvais type, fonds décalés et fenêtres manquantes. Corrige ce qui est sûr, avec sauvegarde dans Versions, et ouvre le contrôle quand un ajustement manuel est nécessaire."
+          "Fenêtres manquantes, déjà peintes.",
+          "La vérification de l'UI apporte aux anciennes UI les fenêtres ajoutées plus tard au jeu, peintes aux couleurs de l'UI, unies ou en dégradé. Ce qui ne peut pas être peint sans risque reste dans la liste, à faire à la main. Il faut la base UI Violet enregistrée dans le Studio de thèmes."
         ],
         [
-          "Sélectionner les identiques.",
-          "Sélectionne le même contrôle dans toutes les lignes d'une liste pour tout déplacer ensemble. Avec plusieurs contrôles sélectionnés, X et Y du panneau les déplacent aussi ensemble."
+          "Fichiers en attente en haut de la liste.",
+          "Les fichiers avec des contrôles importés ou un réglage à faire à la main apparaissent en premier. Un clic ouvre le fichier avec ces contrôles sélectionnés."
         ],
         [
-          "Argent et prix sur le canevas.",
-          "Les textes d'or, d'argent et de bronze de 25 fenêtres, comme l'inventaire, la boutique et l'hôtel des ventes, affichent 999999 et 99 là où le jeu les écrit. Activez-les ou non avec Personnage."
+          "Dégradé et contour dans le Studio de thèmes.",
+          "Les nouveaux thèmes peuvent avoir un dégradé de 2 ou 3 couleurs qui traverse la fenêtre et un contour coloré. Trois nouveaux préréglages : Sunset, Aurora et Ink."
         ]
       ],
       "improved": [
         [
-          "Réparation des anciennes UIs avec l'UI Violet ou l'UI Black comme base.",
-          "Pour les UIs créées à partir d'elles, les contrôles manquants viennent de l'UI Violet ou de l'UI Black, avec la bonne position et la bonne texture, et davantage de contrôles exigés par le jeu sont trouvés. Pour enregistrer la base, ouvrez l'éditeur avec l'une des deux appliquée par le launcher."
+          "Thème sur le projet actuel.",
+          "Le Studio de thèmes recolore maintenant les UI noires, vives ou en dégradé créées à partir de l'UI Violet, au lieu de les laisser presque inchangées."
         ],
         [
-          "États du bouton dans le panneau et l'atlas.",
-          "Les découpes Normal, Survol, Enfoncé et Désactivé se modifient dans le panneau et apparaissent ensemble dans l'atlas, chacune avec sa couleur. L'atlas signale quand il reste à cliquer sur Appliquer, et Égaliser les tailles ajuste les découpes et le bouton."
+          "La vérification de l'UI trouve plus de défauts.",
+          "Elle reconnaît les fenêtres à l'ancienne disposition ou à l'ancien fond et les fichiers XML aux attributs collés, et affiche un compteur pendant la vérification et la correction."
         ],
         [
-          "Clic sur des contrôles superposés.",
-          "Les textes vides qui couvrent une ligne entière ne prennent plus le clic de l'icône ou du nombre situé dessous. Alt+clic passe au contrôle suivant."
+          "Argent dans les champs de saisie.",
+          "Le courrier, l'échange, la vente aux enchères et le pari de Sprites affichent aussi 999999 et 99 là où le joueur écrit, coupés comme dans le jeu si le champ est trop étroit. Les lignes claires des enchères ont aussi les nombres."
         ]
       ],
       "fixed": [
         [
-          "Erreur lors de la saisie dans le panneau.",
-          "Appuyer sur Entrée dans un champ de position ou de taille n'affiche plus le message indiquant que l'élément a changé depuis le début de la modification."
+          "Flèches après l'usage du panneau.",
+          "Après la sélection des éléments identiques, l'égalisation des tailles ou Entrée dans un champ, les flèches du clavier déplacent de nouveau la sélection."
         ],
         [
-          "Accents dans les fichiers du jeu.",
-          "La réparation automatique ne s'arrête plus quand un contrôle de l'UI de référence contient un texte que le format du jeu ne peut pas enregistrer."
-        ],
-        [
-          "Textures en cours d'utilisation.",
-          "L'éditeur ne garde plus la texture ouverte après avoir dessiné le canevas, ce qui pouvait provoquer « Accès refusé » lors de la réparation ou de la restauration d'une UI."
+          "Icônes vertes trouées.",
+          "En nettoyant les lignes de guidage vertes, la vérification de l'UI n'efface plus de parties des petites icônes vertes. Si c'est arrivé dans la bêta 2, restaurez la texture dans Versions et corrigez à nouveau."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.1-beta.2",
+      "date": "2026-12-22",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Verificar UI.",
+              "No menu do projeto, encontra defeitos que normalmente só aparecem no jogo: botões fora da janela, recortes fora da textura, linhas-guia verdes, controles de tipo errado, fundos desalinhados e janelas que faltam. Corrige o que é seguro, com backup em Versões, e abre o controle no que precisa de ajuste à mão."
+            ],
+            [
+              "Selecionar iguais.",
+              "Seleciona o mesmo controle em todas as linhas de uma lista, para mover tudo junto. Com vários selecionados, X e Y no painel também andam juntos."
+            ],
+            [
+              "Dinheiro e preços no canvas.",
+              "Os textos de ouro, prata e bronze de 25 janelas, como inventário, loja e casa de leilão, mostram 999999 e 99 na posição em que o jogo escreve. Ligue ou desligue em Personagem."
+            ]
+          ],
+          "improved": [
+            [
+              "Correção de UIs antigas com a UI Violet ou a UI Black como base.",
+              "Em UIs feitas a partir delas, os controles que faltam vêm da própria UI Violet ou UI Black, no lugar e com a textura certos, e mais controles exigidos pelo jogo são encontrados. Para guardar a base, abra o editor com uma das duas aplicada pelo launcher."
+            ],
+            [
+              "Estados do botão no painel e no atlas.",
+              "Os recortes Normal, Mouse sobre, Pressionado e Desativado são editados direto no painel e aparecem juntos no atlas, cada um de uma cor. O atlas avisa quando falta clicar em Aplicar, e Igualar tamanhos acerta os recortes e o botão."
+            ],
+            [
+              "Clique em controles sobrepostos.",
+              "Textos vazios que cobrem uma linha inteira não ganham mais o clique do ícone ou número que está embaixo. Alt+clique passa para o controle seguinte."
+            ]
+          ],
+          "fixed": [
+            [
+              "Erro ao digitar no painel.",
+              "Apertar Enter em um campo de posição ou tamanho não mostra mais a mensagem \"O elemento mudou desde o início da edição\"."
+            ],
+            [
+              "Acentos nos arquivos do jogo.",
+              "A correção automática não para mais quando um controle da UI de referência tem um texto que o formato do jogo não consegue gravar."
+            ],
+            [
+              "Texturas em uso.",
+              "O editor não mantém mais a textura aberta depois de desenhar o canvas, o que podia causar \"Acesso negado\" ao corrigir ou restaurar uma UI."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "Check UI.",
+              "In the project menu, it finds problems that usually only show up in the game: buttons outside the window, crops outside the texture, green guide lines, wrong control types, misaligned backgrounds and missing windows. It fixes what is safe, with a backup in Versions, and opens the control when something needs manual work."
+            ],
+            [
+              "Select matching.",
+              "Selects the same control in every row of a list so you can move them together. With several selected, X and Y in the panel also move them together."
+            ],
+            [
+              "Money and prices on the canvas.",
+              "Gold, silver and bronze texts in 25 windows, such as the inventory, shop and auction house, show 999999 and 99 where the game writes them. Turn them on or off with Character."
+            ]
+          ],
+          "improved": [
+            [
+              "Older UIs are repaired using UI Violet or UI Black as the base.",
+              "For UIs built from them, missing controls now come from UI Violet or UI Black itself, with the right position and texture, and more controls required by the game are found. To store the base, open the editor with one of the two applied by the launcher."
+            ],
+            [
+              "Button states in the panel and atlas.",
+              "The Normal, Hover, Pressed and Disabled crops can be edited in the panel and appear together in the atlas, each in its own color. The atlas tells you when you still need to click Apply, and Match sizes evens out the crops and the button."
+            ],
+            [
+              "Clicking overlapping controls.",
+              "Empty texts that cover a whole row no longer take the click from the icon or number underneath. Alt+click moves to the next control."
+            ]
+          ],
+          "fixed": [
+            [
+              "Error when typing in the panel.",
+              "Pressing Enter in a position or size field no longer shows the message saying the element changed since the edit started."
+            ],
+            [
+              "Accents in game files.",
+              "Automatic repair no longer stops when a control in the reference UI has text that the game's format cannot store."
+            ],
+            [
+              "Textures in use.",
+              "The editor no longer keeps a texture open after drawing the canvas, which could cause an \"Access denied\" error when repairing or restoring a UI."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Comprobar UI.",
+              "En el menú del proyecto, encuentra defectos que normalmente solo aparecen en el juego: botones fuera de la ventana, recortes fuera de la textura, líneas guía verdes, controles de tipo incorrecto, fondos desalineados y ventanas que faltan. Corrige lo que es seguro, con copia en Versiones, y abre el control cuando hace falta un ajuste a mano."
+            ],
+            [
+              "Seleccionar iguales.",
+              "Selecciona el mismo control en todas las filas de una lista para moverlo todo junto. Con varios seleccionados, X e Y en el panel también se mueven juntos."
+            ],
+            [
+              "Dinero y precios en el lienzo.",
+              "Los textos de oro, plata y bronce de 25 ventanas, como inventario, tienda y casa de subastas, muestran 999999 y 99 donde el juego los escribe. Actívalos o desactívalos en Personaje."
+            ]
+          ],
+          "improved": [
+            [
+              "Corrección de UIs antiguas con UI Violet o UI Black como base.",
+              "En UIs hechas a partir de ellas, los controles que faltan vienen de la propia UI Violet o UI Black, con la posición y la textura correctas, y se encuentran más controles exigidos por el juego. Para guardar la base, abre el editor con una de las dos aplicada por el lanzador."
+            ],
+            [
+              "Estados del botón en el panel y el atlas.",
+              "Los recortes Normal, Ratón encima, Pulsado y Desactivado se editan en el panel y aparecen juntos en el atlas, cada uno de un color. El atlas avisa cuando falta hacer clic en Aplicar, e Igualar tamaños ajusta los recortes y el botón."
+            ],
+            [
+              "Clic en controles superpuestos.",
+              "Los textos vacíos que cubren una fila entera ya no se quedan con el clic del icono o número que está debajo. Alt+clic pasa al siguiente control."
+            ]
+          ],
+          "fixed": [
+            [
+              "Error al escribir en el panel.",
+              "Pulsar Enter en un campo de posición o tamaño ya no muestra el mensaje de que el elemento cambió desde el inicio de la edición."
+            ],
+            [
+              "Acentos en los archivos del juego.",
+              "La corrección automática ya no se detiene cuando un control de la UI de referencia tiene un texto que el formato del juego no puede guardar."
+            ],
+            [
+              "Texturas en uso.",
+              "El editor ya no mantiene la textura abierta después de dibujar el lienzo, lo que podía causar \"Acceso denegado\" al corregir o restaurar una UI."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Vérifier l'UI.",
+              "Dans le menu du projet, trouve les défauts qui n'apparaissent d'habitude qu'en jeu : boutons hors de la fenêtre, découpes hors de la texture, lignes de repère vertes, contrôles du mauvais type, fonds décalés et fenêtres manquantes. Corrige ce qui est sûr, avec sauvegarde dans Versions, et ouvre le contrôle quand un ajustement manuel est nécessaire."
+            ],
+            [
+              "Sélectionner les identiques.",
+              "Sélectionne le même contrôle dans toutes les lignes d'une liste pour tout déplacer ensemble. Avec plusieurs contrôles sélectionnés, X et Y du panneau les déplacent aussi ensemble."
+            ],
+            [
+              "Argent et prix sur le canevas.",
+              "Les textes d'or, d'argent et de bronze de 25 fenêtres, comme l'inventaire, la boutique et l'hôtel des ventes, affichent 999999 et 99 là où le jeu les écrit. Activez-les ou non avec Personnage."
+            ]
+          ],
+          "improved": [
+            [
+              "Réparation des anciennes UIs avec l'UI Violet ou l'UI Black comme base.",
+              "Pour les UIs créées à partir d'elles, les contrôles manquants viennent de l'UI Violet ou de l'UI Black, avec la bonne position et la bonne texture, et davantage de contrôles exigés par le jeu sont trouvés. Pour enregistrer la base, ouvrez l'éditeur avec l'une des deux appliquée par le launcher."
+            ],
+            [
+              "États du bouton dans le panneau et l'atlas.",
+              "Les découpes Normal, Survol, Enfoncé et Désactivé se modifient dans le panneau et apparaissent ensemble dans l'atlas, chacune avec sa couleur. L'atlas signale quand il reste à cliquer sur Appliquer, et Égaliser les tailles ajuste les découpes et le bouton."
+            ],
+            [
+              "Clic sur des contrôles superposés.",
+              "Les textes vides qui couvrent une ligne entière ne prennent plus le clic de l'icône ou du nombre situé dessous. Alt+clic passe au contrôle suivant."
+            ]
+          ],
+          "fixed": [
+            [
+              "Erreur lors de la saisie dans le panneau.",
+              "Appuyer sur Entrée dans un champ de position ou de taille n'affiche plus le message indiquant que l'élément a changé depuis le début de la modification."
+            ],
+            [
+              "Accents dans les fichiers du jeu.",
+              "La réparation automatique ne s'arrête plus quand un contrôle de l'UI de référence contient un texte que le format du jeu ne peut pas enregistrer."
+            ],
+            [
+              "Textures en cours d'utilisation.",
+              "L'éditeur ne garde plus la texture ouverte après avoir dessiné le canevas, ce qui pouvait provoquer « Accès refusé » lors de la réparation ou de la restauration d'une UI."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.1-beta.1",
       "date": "2026-12-22",
