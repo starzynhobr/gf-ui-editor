@@ -1,137 +1,399 @@
 {
-  "version": "0.9.1-beta.4",
-  "date": "2026-12-22",
+  "version": "0.9.1",
+  "date": "2026-12-23",
   "notes": {
     "pt_BR": {
       "new": [
         [
-          "UI oficial baixada sozinha.",
-          "O editor busca no site do jogo a UI Padrão e a UI Violet que usa como referência. Não é mais preciso trocar de UI no launcher para corrigir uma UI antiga nem para usar o Estúdio de Temas. Nada muda na pasta do jogo. Desligue junto com Verificar ao iniciar."
+          "Consertar UI.",
+          "Um botão na barra de cima encontra e corrige o que quebra em UIs antigas: controles que o jogo exige, botões fora do lugar, recortes errados, linhas-guia verdes e erros no XML que podem derrubar o jogo. Mostra tudo antes e guarda uma cópia em Versões."
+        ],
+        [
+          "Janelas que faltam, já pintadas.",
+          "UIs antigas feitas a partir da UI Violet ganham as janelas que o jogo recebeu depois, nas cores da própria UI, lisas ou em degradê. O que precisa de ajuste à mão aparece em Pendentes, no topo da lista."
+        ],
+        [
+          "Imagens fora da UI.",
+          "Números de dano, crítico, MISS e balões dos sprites agora fazem parte do projeto e vão no Enviar para o jogo, no .zip e no catálogo. O editor guarda as originais e as devolve quando você envia uma UI que não usa essas imagens."
+        ],
+        [
+          "Suas UIs publicadas e projetos fixados.",
+          "A tela inicial mostra o que você publicou no catálogo, com capa, versão e downloads, e baixa de volta uma UI sem projeto. O alfinete mantém no topo os projetos em que você mais trabalha."
+        ],
+        [
+          "Degradê e contorno no Estúdio de Temas.",
+          "Temas com degradê de 2 ou 3 cores e contorno colorido, três novos prontos (Sunset, Aurora e Ink) e recolorir de verdade UIs pretas, vivas ou em degradê feitas a partir da UI Violet."
+        ],
+        [
+          "Selecionar iguais e dinheiro no canvas.",
+          "Selecione o mesmo controle em todas as linhas de uma lista e mova tudo junto. Ouro, prata e bronze aparecem com 999999 e 99 na posição em que o jogo escreve."
         ]
       ],
       "improved": [
         [
-          "Corrigir em uma rodada.",
-          "O Verificar UI limpa também as texturas que acabou de criar, então não é preciso clicar em Corrigir de novo."
+          "UI oficial baixada sozinha.",
+          "O editor busca no site do jogo as UIs que usa como referência. Não é mais preciso trocar de UI no launcher."
         ],
         [
-          "Aviso mais rápido em UIs novas no editor.",
-          "Na primeira vez que uma UI é aberta, o que falta nela aparece em segundos, sem esperar a cópia das texturas do jogo."
+          "Estados do botão no painel e no atlas.",
+          "Normal, Mouse sobre, Pressionado e Desativado são editados no painel e aparecem juntos no atlas, cada um de uma cor."
         ],
         [
-          "Controle antigo no lugar de um novo.",
-          "O Verificar UI percebe quando um controle antigo ficou no lugar de um importado, como o título do Território, e o move quando é seguro."
+          "Clique em controles sobrepostos.",
+          "Textos vazios não ganham mais o clique do que está embaixo. Alt+clique passa para o controle seguinte."
+        ],
+        [
+          "Menu do projeto mais curto.",
+          "As opções foram separadas por assunto, e o que se usa pouco ficou em Mais ferramentas."
         ]
       ],
       "fixed": [
         [
-          "Base trocada no Estúdio de Temas.",
-          "Com uma UI arroxeada aplicada no jogo, a base Moderna podia ser substituída por ela. Agora só a UI Violet verdadeira é aceita, e uma cópia trocada é baixada de novo."
+          "Erro ao apertar Enter no painel.",
+          "Mudar posição ou tamanho não mostra mais \"O elemento mudou desde o início da edição\"."
+        ],
+        [
+          "Publicar UIs feitas a partir da UI Violet.",
+          "Dois defeitos que vêm nos arquivos dela não impedem mais o envio ao catálogo."
+        ],
+        [
+          "Detalhes do ícone VIP.",
+          "O Consertar UI faz os detalhes aparecerem ao passar o mouse."
         ],
         [
           "Excluir projeto não leva mais a UI do jogo.",
-          "A opção de apagar também a UI que está no jogo vem desmarcada e avisa que ela some do launcher."
+          "Apagar também a UI que está no jogo agora é uma opção que vem desmarcada."
         ]
       ]
     },
     "en_US": {
       "new": [
         [
-          "Official UI downloaded automatically.",
-          "The editor gets the standard UI and UI Violet it uses as references from the game's site. You no longer need to switch UIs in the launcher to repair an older UI or use the Theme Studio. Nothing changes in the game folder. It is turned off together with the check on startup."
+          "Repair UI.",
+          "A button in the top bar finds and fixes what breaks in old UIs: controls the game requires, misplaced buttons, wrong crops, green guide lines and XML errors that can crash the game. It shows everything first and keeps a copy in Versions."
+        ],
+        [
+          "Missing windows, already painted.",
+          "Old UIs based on UI Violet get the windows the game added later, in the UI's own colors, flat or gradient. What needs manual work shows up in Pending, at the top of the list."
+        ],
+        [
+          "Images outside the UI.",
+          "Damage numbers, critical, MISS and sprite balloons are now part of the project and go along with Send to game, the .zip and the catalog. The editor keeps the originals and brings them back when you send a UI that does not use these images."
+        ],
+        [
+          "Your published UIs and pinned projects.",
+          "The home screen shows what you published in the catalog, with cover, version and downloads, and downloads a UI back when its project is gone. The pin keeps the projects you work on most at the top."
+        ],
+        [
+          "Gradient and outline in Theme Studio.",
+          "Themes with 2 or 3 color gradients and a colored outline, three new presets (Sunset, Aurora and Ink), and proper recoloring of black, vivid or gradient UIs based on UI Violet."
+        ],
+        [
+          "Select matching and money on the canvas.",
+          "Select the same control in every row of a list and move them together. Gold, silver and bronze show 999999 and 99 where the game writes them."
         ]
       ],
       "improved": [
         [
-          "Fix in a single pass.",
-          "Check UI also cleans the textures it has just created, so you no longer need to click Fix again."
+          "Official UI downloaded automatically.",
+          "The editor gets the UIs it uses as reference from the game's site. Switching UIs in the launcher is no longer needed."
         ],
         [
-          "Faster notice for UIs new to the editor.",
-          "The first time a UI is opened, what it is missing shows up in seconds, without waiting for the game textures to be copied."
+          "Button states in the panel and atlas.",
+          "Normal, Hover, Pressed and Disabled are edited in the panel and shown together in the atlas, each in its own color."
         ],
         [
-          "Old control in the place of a new one.",
-          "Check UI notices when an old control stayed where an imported one goes, such as the Territory title, and moves it when that is safe."
+          "Clicking overlapping controls.",
+          "Empty texts no longer take the click from what is underneath. Alt+click moves to the next control."
+        ],
+        [
+          "Shorter project menu.",
+          "Options are grouped by subject, and the rarely used ones moved to More tools."
         ]
       ],
       "fixed": [
         [
-          "Replaced base in the Theme Studio.",
-          "With a purple UI applied in the game, the Modern base could be replaced by it. Now only the real UI Violet is accepted, and a replaced copy is downloaded again."
+          "Error when pressing Enter in the panel.",
+          "Changing position or size no longer shows \"The element changed since editing started\"."
         ],
         [
-          "Deleting a project no longer takes the UI in the game.",
-          "The option to also delete the UI in the game is now unchecked and says that it disappears from the launcher."
+          "Publishing UIs based on UI Violet.",
+          "Two defects that come in its files no longer block submitting to the catalog."
+        ],
+        [
+          "VIP icon details.",
+          "Repair UI makes the details show up on hover."
+        ],
+        [
+          "Deleting a project no longer removes the UI from the game.",
+          "Also deleting the UI that is in the game is now an option, unticked by default."
         ]
       ]
     },
     "es_ES": {
       "new": [
         [
-          "UI oficial descargada automáticamente.",
-          "El editor obtiene del sitio del juego la UI estándar y la UI Violet que usa como referencia. Ya no hace falta cambiar de UI en el lanzador para corregir una UI antigua ni para usar el Estudio de Temas. Nada cambia en la carpeta del juego. Se desactiva junto con la comprobación al iniciar."
+          "Reparar UI.",
+          "Un botón en la barra superior encuentra y corrige lo que se rompe en UIs antiguas: controles que el juego exige, botones fuera de lugar, recortes erróneos, líneas guía verdes y errores en el XML que pueden cerrar el juego. Lo muestra todo antes y guarda una copia en Versiones."
+        ],
+        [
+          "Ventanas que faltan, ya pintadas.",
+          "Las UIs antiguas hechas a partir de la UI Violet reciben las ventanas que el juego añadió después, con los colores de la propia UI, lisos o en degradado. Lo que necesita ajuste a mano aparece en Pendientes, arriba en la lista."
+        ],
+        [
+          "Imágenes fuera de la UI.",
+          "Números de daño, crítico, MISS y globos de los sprites ahora forman parte del proyecto y van en Enviar al juego, en el .zip y en el catálogo. El editor guarda las originales y las devuelve cuando envías una UI que no usa esas imágenes."
+        ],
+        [
+          "Tus UIs publicadas y proyectos fijados.",
+          "La pantalla de inicio muestra lo que publicaste en el catálogo, con portada, versión y descargas, y vuelve a descargar una UI sin proyecto. El alfiler mantiene arriba los proyectos en los que más trabajas."
+        ],
+        [
+          "Degradado y contorno en el Estudio de Temas.",
+          "Temas con degradado de 2 o 3 colores y contorno de color, tres nuevos listos (Sunset, Aurora e Ink) y recoloreado real de UIs negras, vivas o en degradado hechas a partir de la UI Violet."
+        ],
+        [
+          "Seleccionar iguales y dinero en el lienzo.",
+          "Selecciona el mismo control en todas las filas de una lista y muévelo todo junto. Oro, plata y bronce aparecen con 999999 y 99 donde el juego los escribe."
         ]
       ],
       "improved": [
         [
-          "Corregir en una sola vez.",
-          "Comprobar UI también limpia las texturas que acaba de crear, así que no hace falta volver a hacer clic en Corregir."
+          "UI oficial descargada automáticamente.",
+          "El editor busca en el sitio del juego las UIs que usa como referencia. Ya no hace falta cambiar de UI en el launcher."
         ],
         [
-          "Aviso más rápido en UIs nuevas en el editor.",
-          "La primera vez que se abre una UI, lo que le falta aparece en segundos, sin esperar la copia de las texturas del juego."
+          "Estados del botón en el panel y en el atlas.",
+          "Normal, Ratón encima, Pulsado y Desactivado se editan en el panel y aparecen juntos en el atlas, cada uno de un color."
         ],
         [
-          "Control antiguo en el lugar de uno nuevo.",
-          "Comprobar UI detecta cuando un control antiguo quedó en el lugar de uno importado, como el título de Territorio, y lo mueve cuando es seguro."
+          "Clic en controles superpuestos.",
+          "Los textos vacíos ya no se llevan el clic de lo que está debajo. Alt+clic pasa al control siguiente."
+        ],
+        [
+          "Menú del proyecto más corto.",
+          "Las opciones se agrupan por tema, y lo que se usa poco está en Más herramientas."
         ]
       ],
       "fixed": [
         [
-          "Base cambiada en el Estudio de Temas.",
-          "Con una UI morada aplicada en el juego, la base Moderna podía ser reemplazada por ella. Ahora solo se acepta la UI Violet verdadera, y una copia cambiada se descarga de nuevo."
+          "Error al pulsar Enter en el panel.",
+          "Cambiar posición o tamaño ya no muestra \"El elemento cambió desde el inicio de la edición\"."
         ],
         [
-          "Eliminar un proyecto ya no se lleva la UI del juego.",
-          "La opción de borrar también la UI que está en el juego viene desmarcada y avisa de que desaparece del lanzador."
+          "Publicar UIs hechas a partir de la UI Violet.",
+          "Dos defectos que vienen en sus archivos ya no impiden el envío al catálogo."
+        ],
+        [
+          "Detalles del icono VIP.",
+          "Reparar UI hace que los detalles aparezcan al pasar el ratón."
+        ],
+        [
+          "Eliminar un proyecto ya no borra la UI del juego.",
+          "Borrar también la UI que está en el juego es ahora una opción que viene desmarcada."
         ]
       ]
     },
     "fr_FR": {
       "new": [
         [
-          "UI officielle téléchargée automatiquement.",
-          "L'éditeur récupère sur le site du jeu l'UI standard et l'UI Violet qui lui servent de référence. Il n'est plus nécessaire de changer d'UI dans le launcher pour corriger une ancienne UI ou utiliser le Studio de thèmes. Rien ne change dans le dossier du jeu. Se désactive avec la vérification au démarrage."
+          "Réparer l'UI.",
+          "Un bouton dans la barre du haut trouve et corrige ce qui casse dans les anciennes UI : contrôles exigés par le jeu, boutons mal placés, découpes erronées, lignes-guides vertes et erreurs XML pouvant faire planter le jeu. Tout est montré avant, et une copie est gardée dans Versions."
+        ],
+        [
+          "Fenêtres manquantes, déjà peintes.",
+          "Les anciennes UI basées sur l'UI Violet reçoivent les fenêtres ajoutées ensuite par le jeu, aux couleurs de l'UI, unies ou en dégradé. Ce qui demande une retouche à la main apparaît dans En attente, en haut de la liste."
+        ],
+        [
+          "Images hors de l'UI.",
+          "Chiffres de dégâts, critique, MISS et bulles des sprites font maintenant partie du projet et partent avec l'envoi au jeu, le .zip et le catalogue. L'éditeur garde les originales et les remet quand vous envoyez une UI qui n'utilise pas ces images."
+        ],
+        [
+          "Vos UI publiées et projets épinglés.",
+          "L'écran d'accueil montre ce que vous avez publié dans le catalogue, avec couverture, version et téléchargements, et retélécharge une UI sans projet. L'épingle garde en haut les projets sur lesquels vous travaillez le plus."
+        ],
+        [
+          "Dégradé et contour dans le Studio de thèmes.",
+          "Thèmes avec dégradé de 2 ou 3 couleurs et contour coloré, trois nouveaux prêts à l'emploi (Sunset, Aurora et Ink), et une vraie recoloration des UI noires, vives ou en dégradé basées sur l'UI Violet."
+        ],
+        [
+          "Sélectionner les identiques et argent sur le canevas.",
+          "Sélectionnez le même contrôle dans toutes les lignes d'une liste et déplacez le tout. L'or, l'argent et le bronze affichent 999999 et 99 là où le jeu les écrit."
         ]
       ],
       "improved": [
         [
-          "Correction en une seule fois.",
-          "La vérification de l'UI nettoie aussi les textures qu'elle vient de créer : plus besoin de relancer la correction."
+          "UI officielle téléchargée automatiquement.",
+          "L'éditeur récupère sur le site du jeu les UI qui lui servent de référence. Plus besoin de changer d'UI dans le launcher."
         ],
         [
-          "Avis plus rapide pour les UI nouvelles dans l'éditeur.",
-          "À la première ouverture d'une UI, ce qui lui manque s'affiche en quelques secondes, sans attendre la copie des textures du jeu."
+          "États du bouton dans le panneau et l'atlas.",
+          "Normal, Survol, Appuyé et Désactivé se modifient dans le panneau et s'affichent ensemble dans l'atlas, chacun d'une couleur."
         ],
         [
-          "Ancien contrôle à la place d'un nouveau.",
-          "La vérification de l'UI repère un ancien contrôle resté à la place d'un contrôle importé, comme le titre de Territoire, et le déplace quand c'est sûr."
+          "Clic sur les contrôles superposés.",
+          "Les textes vides ne prennent plus le clic de ce qui est dessous. Alt+clic passe au contrôle suivant."
+        ],
+        [
+          "Menu du projet plus court.",
+          "Les options sont regroupées par sujet, et celles peu utilisées sont dans Plus d'outils."
         ]
       ],
       "fixed": [
         [
-          "Base remplacée dans le Studio de thèmes.",
-          "Avec une UI violette appliquée dans le jeu, la base Moderne pouvait être remplacée par celle-ci. Seule la vraie UI Violet est désormais acceptée, et une copie remplacée est téléchargée à nouveau."
+          "Erreur en appuyant sur Entrée dans le panneau.",
+          "Changer la position ou la taille n'affiche plus « L'élément a changé depuis le début de la modification »."
         ],
         [
-          "Supprimer un projet n'emporte plus l'UI du jeu.",
-          "L'option qui supprime aussi l'UI présente dans le jeu est décochée par défaut et prévient qu'elle disparaît du launcher."
+          "Publier des UI basées sur l'UI Violet.",
+          "Deux défauts présents dans ses fichiers n'empêchent plus l'envoi au catalogue."
+        ],
+        [
+          "Détails de l'icône VIP.",
+          "Réparer l'UI fait apparaître les détails au survol."
+        ],
+        [
+          "Supprimer un projet n'efface plus l'UI du jeu.",
+          "Effacer aussi l'UI présente dans le jeu est maintenant une option, décochée par défaut."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.1-beta.4",
+      "date": "2026-12-22",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "UI oficial baixada sozinha.",
+              "O editor busca no site do jogo a UI Padrão e a UI Violet que usa como referência. Não é mais preciso trocar de UI no launcher para corrigir uma UI antiga nem para usar o Estúdio de Temas. Nada muda na pasta do jogo. Desligue junto com Verificar ao iniciar."
+            ]
+          ],
+          "improved": [
+            [
+              "Corrigir em uma rodada.",
+              "O Verificar UI limpa também as texturas que acabou de criar, então não é preciso clicar em Corrigir de novo."
+            ],
+            [
+              "Aviso mais rápido em UIs novas no editor.",
+              "Na primeira vez que uma UI é aberta, o que falta nela aparece em segundos, sem esperar a cópia das texturas do jogo."
+            ],
+            [
+              "Controle antigo no lugar de um novo.",
+              "O Verificar UI percebe quando um controle antigo ficou no lugar de um importado, como o título do Território, e o move quando é seguro."
+            ]
+          ],
+          "fixed": [
+            [
+              "Base trocada no Estúdio de Temas.",
+              "Com uma UI arroxeada aplicada no jogo, a base Moderna podia ser substituída por ela. Agora só a UI Violet verdadeira é aceita, e uma cópia trocada é baixada de novo."
+            ],
+            [
+              "Excluir projeto não leva mais a UI do jogo.",
+              "A opção de apagar também a UI que está no jogo vem desmarcada e avisa que ela some do launcher."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "Official UI downloaded automatically.",
+              "The editor gets the standard UI and UI Violet it uses as references from the game's site. You no longer need to switch UIs in the launcher to repair an older UI or use the Theme Studio. Nothing changes in the game folder. It is turned off together with the check on startup."
+            ]
+          ],
+          "improved": [
+            [
+              "Fix in a single pass.",
+              "Check UI also cleans the textures it has just created, so you no longer need to click Fix again."
+            ],
+            [
+              "Faster notice for UIs new to the editor.",
+              "The first time a UI is opened, what it is missing shows up in seconds, without waiting for the game textures to be copied."
+            ],
+            [
+              "Old control in the place of a new one.",
+              "Check UI notices when an old control stayed where an imported one goes, such as the Territory title, and moves it when that is safe."
+            ]
+          ],
+          "fixed": [
+            [
+              "Replaced base in the Theme Studio.",
+              "With a purple UI applied in the game, the Modern base could be replaced by it. Now only the real UI Violet is accepted, and a replaced copy is downloaded again."
+            ],
+            [
+              "Deleting a project no longer takes the UI in the game.",
+              "The option to also delete the UI in the game is now unchecked and says that it disappears from the launcher."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "UI oficial descargada automáticamente.",
+              "El editor obtiene del sitio del juego la UI estándar y la UI Violet que usa como referencia. Ya no hace falta cambiar de UI en el lanzador para corregir una UI antigua ni para usar el Estudio de Temas. Nada cambia en la carpeta del juego. Se desactiva junto con la comprobación al iniciar."
+            ]
+          ],
+          "improved": [
+            [
+              "Corregir en una sola vez.",
+              "Comprobar UI también limpia las texturas que acaba de crear, así que no hace falta volver a hacer clic en Corregir."
+            ],
+            [
+              "Aviso más rápido en UIs nuevas en el editor.",
+              "La primera vez que se abre una UI, lo que le falta aparece en segundos, sin esperar la copia de las texturas del juego."
+            ],
+            [
+              "Control antiguo en el lugar de uno nuevo.",
+              "Comprobar UI detecta cuando un control antiguo quedó en el lugar de uno importado, como el título de Territorio, y lo mueve cuando es seguro."
+            ]
+          ],
+          "fixed": [
+            [
+              "Base cambiada en el Estudio de Temas.",
+              "Con una UI morada aplicada en el juego, la base Moderna podía ser reemplazada por ella. Ahora solo se acepta la UI Violet verdadera, y una copia cambiada se descarga de nuevo."
+            ],
+            [
+              "Eliminar un proyecto ya no se lleva la UI del juego.",
+              "La opción de borrar también la UI que está en el juego viene desmarcada y avisa de que desaparece del lanzador."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "UI officielle téléchargée automatiquement.",
+              "L'éditeur récupère sur le site du jeu l'UI standard et l'UI Violet qui lui servent de référence. Il n'est plus nécessaire de changer d'UI dans le launcher pour corriger une ancienne UI ou utiliser le Studio de thèmes. Rien ne change dans le dossier du jeu. Se désactive avec la vérification au démarrage."
+            ]
+          ],
+          "improved": [
+            [
+              "Correction en une seule fois.",
+              "La vérification de l'UI nettoie aussi les textures qu'elle vient de créer : plus besoin de relancer la correction."
+            ],
+            [
+              "Avis plus rapide pour les UI nouvelles dans l'éditeur.",
+              "À la première ouverture d'une UI, ce qui lui manque s'affiche en quelques secondes, sans attendre la copie des textures du jeu."
+            ],
+            [
+              "Ancien contrôle à la place d'un nouveau.",
+              "La vérification de l'UI repère un ancien contrôle resté à la place d'un contrôle importé, comme le titre de Territoire, et le déplace quand c'est sûr."
+            ]
+          ],
+          "fixed": [
+            [
+              "Base remplacée dans le Studio de thèmes.",
+              "Avec une UI violette appliquée dans le jeu, la base Moderne pouvait être remplacée par celle-ci. Seule la vraie UI Violet est désormais acceptée, et une copie remplacée est téléchargée à nouveau."
+            ],
+            [
+              "Supprimer un projet n'emporte plus l'UI du jeu.",
+              "L'option qui supprime aussi l'UI présente dans le jeu est décochée par défaut et prévient qu'elle disparaît du launcher."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.1-beta.3",
       "date": "2026-12-22",

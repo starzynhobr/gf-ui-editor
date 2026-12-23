@@ -16,7 +16,7 @@ Quem sugeriu, testou ou achou cada coisa. Anotar na hora em que chega; antes de 
 
 Até a 0.7.0: Rosthy, Wisin e Harlem. O detalhe de cada um está no `contributors.json`.
 
-Wisin e Mahito também ajudaram muito com Testes/QA e com UIs próprias. No `contributors.json` desde 23/12/2026 (sai na próxima versão publicada):
+Wisin e Mahito também ajudaram muito com Testes/QA e com UIs próprias. No `contributors.json` desde 23/12/2026 (saiu na 0.9.1):
 
 | Pessoa | Tipo | O que foi | Versão | No cartão |
 |---|---|---|---|---|
