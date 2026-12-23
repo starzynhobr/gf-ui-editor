@@ -21,7 +21,7 @@ Revisão: **01/12/2026**. Fonte única para o editor (interface, Claude 2) e o s
   "name": "STZ-UI",
   "type": "ui" | "texts" | "partial",
   "badges": ["official" | "approved" | "tested"],
-  "author": {"id": "usr_…", "name": "StarzynhoBR", "avatar_url": "https://cdn.discordapp.com/…" | null},
+  "author": {"id": "usr_…", "name": "StarzynhoBR", "avatar_url": null},
   "summary": "Barra de HP e personagem reorganizadas…",   // ≤ 200 chars
   "language": "pt" | "en" | "es" | "fr" | null,           // obrigatório em type=texts
   "version": "1.2.0",                                     // versão aprovada atual

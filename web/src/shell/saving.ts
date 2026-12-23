@@ -62,12 +62,12 @@ export async function saveDocument(): Promise<boolean> {
   const shell = await refreshShell()
   const inProject = Boolean(shell.project && state.path.replace(/\//g, '\\').toLowerCase()
     .startsWith(`${shell.project.ui_dir.replace(/\//g, '\\').toLowerCase()}\\`))
-  if (inProject && shell.publish_on_save && shell.project?.game_dir) {
+  if (inProject && shell.publish_on_save && shell.project?.game_dir && !shell.project.other_client) {
     await publishToGame(true)
     return !docState().dirty
   }
   showStatus(
-    inProject ? t('Salvo no projeto. O jogo só recebe as mudanças com Enviar para o jogo (F5).') : t('As alterações foram salvas.'),
+    inProject && !shell.project?.other_client ? t('Salvo no projeto. O jogo só recebe as mudanças com Enviar para o jogo (F5).') : t('As alterações foram salvas.'),
     10,
   )
   return !docState().dirty

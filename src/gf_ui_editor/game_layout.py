@@ -345,6 +345,14 @@ def looks_like_game_dir(path: Path | None) -> bool:
     return path is not None and ((path / "client.ini").is_file() or (path / "Launcher.ini").is_file())
 
 
+def is_other_client(path: Path | None) -> bool:
+    """Cliente de Grand Fantasia que não é o Violet: o launcher dele não lê UICustom, e enviar
+    trocaria os arquivos oficiais da pasta UI."""
+    if path is None or not ((path / "client.ini").is_file() or (path / "GrandFantasia.exe").is_file()):
+        return False
+    return not (path / "Launcher.ini").is_file() and not (path / "Violet.dll").is_file()
+
+
 def normalize_game_dir(path: Path) -> Path:
     """Quem escolhe a pasta UI (ou UICustom) no lugar da raiz do jogo recebe a raiz."""
     if not looks_like_game_dir(path) and looks_like_game_dir(path.parent):

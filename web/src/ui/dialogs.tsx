@@ -17,6 +17,8 @@ interface AskSpec {
   type: 'ask'
   title: string
   text: string
+  /** Destaque acima do texto, para o que a pessoa não pode deixar de ler. */
+  notice?: ReactNode
   detail?: string
   tone: Tone
   choices: Choice[]
@@ -196,6 +198,11 @@ function AskDialog({ spec }: { spec: AskSpec & { id: number } }) {
       <div className="flex gap-3">
         <Icon name={icon} size={22} className={`mt-0.5 ${color}`} />
         <div className="min-w-0 flex-1 space-y-2">
+          {spec.notice && (
+            <div data-testid="ask-notice" className="rounded-lg border border-[#8b5cf6]/50 bg-[#7c4ce0]/15 px-3 py-2.5 leading-relaxed text-text">
+              {spec.notice}
+            </div>
+          )}
           <div className="whitespace-pre-wrap text-text">{spec.text}</div>
           {spec.detail && <div className="whitespace-pre-wrap text-muted">{spec.detail}</div>}
           {spec.check && (

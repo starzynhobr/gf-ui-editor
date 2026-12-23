@@ -17,7 +17,7 @@ import time
 from typing import Any, Callable
 import zipfile
 
-from .. import __version__, desktop, element_tree, file_list, game_updates, home, new_project, publishing, release_notes, remote_manifest, storage, textures
+from .. import __version__, desktop, element_tree, file_list, game_layout, game_updates, home, new_project, publishing, release_notes, remote_manifest, storage, textures
 from ..preferences import UI_LANGUAGES, UI_MODES, MemoryStore, Preferences
 from ..standalone_document import StandaloneTextures
 from ..xml_document import DocumentError, UIDocument
@@ -167,6 +167,7 @@ class ProjectsApi:
             "light": project.light,
             "game_dir": str(project.game_dir) if project.game_dir is not None else None,
             "publish_dir": str(project.game_dir / "UICustom" / project.custom_name) if project.game_dir is not None else None,
+            "other_client": game_layout.is_other_client(project.game_dir),
         }
 
     def _pending(self) -> int:

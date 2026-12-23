@@ -4178,5 +4178,25 @@
     "en_US": "I left {count} file(s) out: a UI only needs .xml and .dds. Do not open those files unless you know what they are.",
     "es_ES": "Dejé fuera {count} archivo(s): una UI solo necesita .xml y .dds. No abras esos archivos si no sabes qué son.",
     "fr_FR": "{count} fichier(s) laissé(s) de côté : une UI n’a besoin que de .xml et .dds. N’ouvrez pas ces fichiers si vous ne savez pas ce que c’est."
+  },
+  "Feito para o {game}. Não use em UIs de outros servidores: ele pode colocar controles que o jogo não conhece.": {
+    "en_US": "Made for {game}. Do not use it on UIs from other servers: it may add controls that game does not know.",
+    "es_ES": "Hecho para {game}. No lo uses en UIs de otros servidores: puede añadir controles que ese juego no conoce.",
+    "fr_FR": "Conçu pour {game}. Ne l’utilisez pas sur des UI d’autres serveurs : il peut ajouter des contrôles que ce jeu ne connaît pas."
+  },
+  "Testado no {game}": {
+    "en_US": "Tested on {game}",
+    "es_ES": "Probado en {game}",
+    "fr_FR": "Testé sur {game}"
+  },
+  "Em outros servidores, a UI criada pode ter controles que o jogo não conhece.": {
+    "en_US": "On other servers, the created UI may have controls that game does not know.",
+    "es_ES": "En otros servidores, la UI creada puede tener controles que ese juego no conoce.",
+    "fr_FR": "Sur d’autres serveurs, l’UI créée peut contenir des contrôles que ce jeu ne connaît pas."
+  },
+  "O envio direto funciona só no Grand Fantasia Violet, que tem a pasta UICustom. Para este jogo, exporte a UI e copie os arquivos à mão, com uma cópia da pasta UI original guardada.": {
+    "en_US": "Direct sending only works on Grand Fantasia Violet, which has the UICustom folder. For this game, export the UI and copy the files by hand, keeping a copy of the original UI folder.",
+    "es_ES": "El envío directo solo funciona en Grand Fantasia Violet, que tiene la carpeta UICustom. Para este juego, exporta la UI y copia los archivos a mano, guardando una copia de la carpeta UI original.",
+    "fr_FR": "L’envoi direct ne fonctionne que sur Grand Fantasia Violet, qui possède le dossier UICustom. Pour ce jeu, exportez l’UI et copiez les fichiers à la main, en gardant une copie du dossier UI d’origine."
   }
 }

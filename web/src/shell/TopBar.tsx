@@ -28,6 +28,8 @@ export default function TopBar() {
   const titleFile = fileName && standalone ? `${fileName} (${t('Arquivo avulso')})` : fileName
   const pending = shell?.pending ?? 0
   const canPublish = Boolean(project?.game_dir)
+  // Fora do Violet não há UICustom: exportar passa a ser o caminho em destaque.
+  const exportOnly = Boolean(project?.other_client)
   const dirty = useDocState((state) => state.dirty)
   const canUndo = useDocState((state) => state.canUndo)
   const canRedo = useDocState((state) => state.canRedo)
@@ -187,7 +189,7 @@ export default function TopBar() {
       </button>
       <div className="flex">
         <button
-          className="btn h-8 rounded-r-none"
+          className={`btn h-8 rounded-r-none ${exportOnly ? 'btn-primary' : ''}`}
           disabled={!project}
           title={project ? undefined : t('Exportar a UI precisa de um projeto aberto.')}
           onClick={() => void exportZip()}
@@ -197,7 +199,7 @@ export default function TopBar() {
           {t('Exportar UI (.zip)…')}
         </button>
         <button
-          className="btn h-8 w-7 rounded-l-none border-l-0 px-0"
+          className={`btn h-8 w-7 rounded-l-none border-l-0 px-0 ${exportOnly ? 'btn-primary' : ''}`}
           disabled={!project}
           aria-label={t('Mais opções de exportar')}
           title={t('Mais opções de exportar')}
@@ -212,25 +214,27 @@ export default function TopBar() {
           <Icon name="chevron-down" size={14} />
         </button>
       </div>
-      <button
-        className="btn btn-primary ml-1 h-8"
-        disabled={!canPublish}
-        data-testid="publish"
-        title={
-          pending
-            ? t('{count} arquivo(s) salvos no projeto ainda não estão no jogo. F5 envia.', { count: pending })
-            : t('Publica o projeto em UICustom e na pasta UI do jogo e o seleciona no launcher (F5)')
-        }
-        onClick={() => void publishToGame()}
-      >
-        <Icon name="send" size={16} />
-        {t('Enviar para o jogo')}
-        {pending > 0 && (
-          <span className="rounded-full bg-white/20 px-1.5 font-mono text-[11px]" data-testid="publish-count">
-            {pending}
-          </span>
-        )}
-      </button>
+      {!exportOnly && (
+        <button
+          className="btn btn-primary ml-1 h-8"
+          disabled={!canPublish}
+          data-testid="publish"
+          title={
+            pending
+              ? t('{count} arquivo(s) salvos no projeto ainda não estão no jogo. F5 envia.', { count: pending })
+              : t('Publica o projeto em UICustom e na pasta UI do jogo e o seleciona no launcher (F5)')
+          }
+          onClick={() => void publishToGame()}
+        >
+          <Icon name="send" size={16} />
+          {t('Enviar para o jogo')}
+          {pending > 0 && (
+            <span className="rounded-full bg-white/20 px-1.5 font-mono text-[11px]" data-testid="publish-count">
+              {pending}
+            </span>
+          )}
+        </button>
+      )}
     </header>
   )
 }

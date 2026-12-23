@@ -565,3 +565,20 @@ def test_copy_if_different_replaces_read_only_target(tmp_path: Path) -> None:
     finally:
         if target.exists():
             os.chmod(target, target.stat().st_mode | stat.S_IWRITE)
+
+
+def test_other_client_is_never_overwritten(tmp_path: Path) -> None:
+    """O launcher de outro GF não lê UICustom, e a pasta UI dele tem os arquivos oficiais."""
+    game = _game(tmp_path)
+    project = Project.create("minha", game / "UI", game, projects_root=tmp_path / "projects")
+    (project.ui_dir / "Radar.xml").write_text("<b/>", encoding="utf-8")
+    (game / "Launcher.ini").unlink()
+    (game / "client.ini").write_text("", encoding="utf-8")
+    before = (game / "UI" / "Radar.xml").read_bytes()
+    with pytest.raises(OSError, match="Violet"):
+        project.publish()
+    assert (game / "UI" / "Radar.xml").read_bytes() == before
+    assert not (game / "UICustom").exists()
+    (game / "Violet.dll").write_bytes(b"")  # Violet recém-instalado, ainda sem Launcher.ini
+    project.publish()
+    assert (game / "UI" / "Radar.xml").read_bytes() != before

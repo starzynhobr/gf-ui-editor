@@ -14,6 +14,7 @@ import { useNavigationStyle } from '../canvas/navigationStyle'
 import { wheelAction } from '../canvas/wheel'
 import { useT } from '../i18n'
 import { showStatus, useShell } from '../store'
+import { GameText } from '../ui/GameNotice'
 import { Icon } from '../ui/Icon'
 import { confirm, message, prompt } from '../ui/dialogs'
 import { closeThemeStudio, useThemeStudio } from './index'
@@ -709,6 +710,13 @@ export default function ThemeStudioHost() {
               {sourceLabel(baseStatus.source)}
             </span>
           )}
+          <span
+            className="text-[12px] text-muted"
+            data-testid="theme-studio-game"
+            title={t('Em outros servidores, a UI criada pode ter controles que o jogo não conhece.')}
+          >
+            <GameText text={t('Testado no {game}')} />
+          </span>
           <div className="flex-1" />
           <button
             className="icon-button"

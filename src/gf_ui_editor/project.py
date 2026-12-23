@@ -29,7 +29,7 @@ import tempfile
 import zipfile
 
 from . import gamedata, storage
-from .game_layout import normalize_game_dir
+from .game_layout import is_other_client, normalize_game_dir
 
 PROJECTS_ROOT = Path.home() / "Documents" / "GF UI Projects"
 CHANGES_TTL = 2.0
@@ -614,6 +614,8 @@ class Project:
         self.invalidate_changes()
         if self.game_dir is None:
             raise ValueError("Projeto sem pasta do jogo.")
+        if is_other_client(self.game_dir):  # OSError: quem envia já mostra a mensagem
+            raise OSError("O envio direto funciona só no Grand Fantasia Violet. Use Exportar UI (.zip).")
         custom_dir = self.game_dir / "UICustom" / self.custom_name
         files = self.files(refresh=True)
         shipped, skipped = self.shipped_files()

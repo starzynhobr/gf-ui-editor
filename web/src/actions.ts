@@ -232,6 +232,16 @@ let publishing = false
 export async function publishToGame(quiet = false): Promise<void> {
   const shell = useShell.getState().shell
   if (!shell?.project?.game_dir || publishing || useShell.getState().progress) return
+  if (shell.project.other_client) {
+    if (quiet) return
+    const yes = await confirm(
+      t('Enviar para o jogo'),
+      t('O envio direto funciona só no Grand Fantasia Violet, que tem a pasta UICustom. Para este jogo, exporte a UI e copie os arquivos à mão, com uma cópia da pasta UI original guardada.'),
+      { no: t('Cancelar'), yes: t('Exportar UI (.zip)…') },
+    )
+    if (yes) await exportZip()
+    return
+  }
   publishing = true
   try {
     if (!quiet && !(await saveBeforeProjectAction())) return

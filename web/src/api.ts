@@ -9,6 +9,8 @@ export interface ProjectInfo {
   light?: boolean
   game_dir: string | null
   publish_dir: string | null
+  /** Cliente que não é o Violet: não há envio direto, só exportar. */
+  other_client?: boolean
 }
 
 export interface ShellState {

@@ -9,7 +9,7 @@ const PAGE_SIZE = 24;
 interface Row {
   id: string; slug: string; name: string; type: string; language: string | null; badges: string; status: string;
   family: string; variant_count: number;
-  author_id: string; author_name: string; author_avatar: string | null;
+  author_id: string; author_name: string;
   version_id: string; version: string; summary: string; description: string; manifest: string;
   sha256: string; size: number; cover_key: string; screenshot_keys: string; updated_at: string;
   downloads: number; downloads_30d: number; likes: number;
@@ -18,7 +18,7 @@ interface Row {
 const SELECT = `
   SELECT p.id, p.slug, p.type, p.language, p.badges, p.status, p.author_id, p.updated_at, COALESCE(p.family, p.id) AS family,
          (SELECT COUNT(*) FROM packages f WHERE COALESCE(f.family, f.id) = COALESCE(p.family, p.id) AND f.status = 'active') AS variant_count,
-         u.name AS author_name, u.avatar_url AS author_avatar,
+         u.name AS author_name,
          v.id AS version_id, v.version, v.name, v.summary, v.description, v.manifest, v.sha256, v.size,
          v.cover_key, v.screenshot_keys,
          (SELECT COUNT(*) FROM installs i WHERE i.package_id = p.id) AS downloads,
@@ -65,7 +65,7 @@ function summary(row: Row, base: string) {
     name: row.name,
     type: row.type,
     badges: parseJsonColumn<string[]>(row.badges, []),
-    author: { id: row.author_id, name: row.author_name, avatar_url: row.author_avatar },
+    author: { id: row.author_id, name: row.author_name, avatar_url: null },
     summary: row.summary,
     language: row.language,
     version: row.version,

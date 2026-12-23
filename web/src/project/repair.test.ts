@@ -63,7 +63,7 @@ it('cancelar o aviso não verifica nem muda nada', async () => {
   vi.mocked(ask).mockResolvedValue({ choice: null, checked: true })
   await openUiCheck()
   expect(tools.uiCheck).not.toHaveBeenCalled()
-  expect(useUi.getState().flags.repair_notice_seen).toBeUndefined()
+  expect(useUi.getState().flags.repair_notice_game_seen).toBeUndefined()
 })
 
 it('o aviso aparece toda vez até a pessoa marcar para não mostrar', async () => {

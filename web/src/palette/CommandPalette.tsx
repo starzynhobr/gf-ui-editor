@@ -154,7 +154,7 @@ function Palette() {
 
             <Command.Group heading={t('Comandos')}>
               {/* Só o que dá para fazer agora: um comando que não roda não aparece (em vez de apagado). */}
-              {project?.game_dir && (
+              {project?.game_dir && !project.other_client && (
                 <Item value="cmd:publish" keywords={[t('Enviar para o jogo'), 'F5']} icon="send" hint="F5"
                   onSelect={() => run(() => publishToGame())}>
                   {t('Enviar para o jogo')}

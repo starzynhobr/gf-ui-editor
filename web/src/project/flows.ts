@@ -1,5 +1,6 @@
 // Fluxos das ferramentas do projeto (versões, puxar, limpar, UI oficial, erro do jogo,
 // exportar textos, cópias do F5), com os mesmos textos e a mesma ordem da clássica.
+import { createElement } from 'react'
 import { api, errorText } from '../api'
 import { openDroppedXmls, openXml, publishToGame, refreshShell, withProgress } from '../actions'
 import { t } from '../i18n'
@@ -9,6 +10,7 @@ import { confirmDiscard, saveBeforeProjectAction } from '../shell/saving'
 import { setFlag, useUi } from '../shell/uiState'
 import { chooseFromList } from '../ui/ChooseDialog'
 import { ask, confirm, message, prompt } from '../ui/dialogs'
+import { GameText } from '../ui/GameNotice'
 import { promptMultiline } from '../ui/MultilinePrompt'
 import { openExtrasDialog } from './ExtrasDialog'
 import { openDropDialog } from './DropDialog'
@@ -325,13 +327,15 @@ export async function openControls(path: string, ids: string[], page?: 'elements
 }
 
 // ---- verificar a UI -------------------------------------------------------------------------------
-const REPAIR_NOTICE_FLAG = 'repair_notice_seen'
+// Nome novo na 0.9.7: quem já tinha dispensado o aviso vê uma vez para qual jogo o conserto serve.
+const REPAIR_NOTICE_FLAG = 'repair_notice_game_seen'
 
 /** Explica para que serve antes de verificar; some depois que a pessoa marca a caixa. */
 async function acceptRepairNotice(): Promise<boolean> {
   if (useUi.getState().flags[REPAIR_NOTICE_FLAG]) return true
   const { choice, checked } = await ask({
     title: t('Consertar UI (em teste)'),
+    notice: createElement(GameText, { text: t('Feito para o {game}. Não use em UIs de outros servidores: ele pode colocar controles que o jogo não conhece.') }),
     text: [
       t('Serve para UIs antigas ou quebradas: que fecham o jogo, mostram botões soltos ou não têm as janelas novas.'),
       t('Se a sua UI já funciona como você quer, não precisa usar: ele pode trocar janelas, posições e texturas que você editou.'),
