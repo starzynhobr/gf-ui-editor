@@ -1,169 +1,303 @@
 {
-  "version": "0.9.1-beta.3",
+  "version": "0.9.1-beta.4",
   "date": "2026-12-22",
   "notes": {
     "pt_BR": {
       "new": [
         [
-          "Janelas que faltam, já pintadas.",
-          "O Verificar UI traz para UIs antigas as janelas que o jogo ganhou depois, pintadas nas cores da própria UI, lisas ou em degradê. O que não dá para pintar com segurança fica na lista para fazer à mão. Precisa da base UI Violet guardada no Estúdio de Temas."
-        ],
-        [
-          "Pendentes no topo da lista.",
-          "Os arquivos com controles importados ou com algo para ajustar à mão aparecem primeiro. Ao clicar, o arquivo abre com esses controles selecionados."
-        ],
-        [
-          "Degradê e contorno no Estúdio de Temas.",
-          "Novos temas podem ter um degradê de 2 ou 3 cores atravessando a janela e um contorno colorido. Há três novos prontos: Sunset, Aurora e Ink."
+          "UI oficial baixada sozinha.",
+          "O editor busca no site do jogo a UI Padrão e a UI Violet que usa como referência. Não é mais preciso trocar de UI no launcher para corrigir uma UI antiga nem para usar o Estúdio de Temas. Nada muda na pasta do jogo. Desligue junto com Verificar ao iniciar."
         ]
       ],
       "improved": [
         [
-          "Tema sobre o projeto atual.",
-          "O Estúdio de Temas agora recolore UIs pretas, de cor viva ou em degradê feitas a partir da UI Violet, em vez de deixá-las quase iguais."
+          "Corrigir em uma rodada.",
+          "O Verificar UI limpa também as texturas que acabou de criar, então não é preciso clicar em Corrigir de novo."
         ],
         [
-          "Verificar UI encontra mais.",
-          "Reconhece janelas com a planta ou o fundo antigos e arquivos XML com atributos colados, e mostra um contador enquanto verifica e corrige."
+          "Aviso mais rápido em UIs novas no editor.",
+          "Na primeira vez que uma UI é aberta, o que falta nela aparece em segundos, sem esperar a cópia das texturas do jogo."
         ],
         [
-          "Dinheiro nos campos de digitar.",
-          "Correio, Troca, venda do leilão e Aposta de Sprites mostram 999999 e 99 também onde o jogador digita, cortados como no jogo quando o campo é estreito. A faixa clara do leilão também ganhou os números."
+          "Controle antigo no lugar de um novo.",
+          "O Verificar UI percebe quando um controle antigo ficou no lugar de um importado, como o título do Território, e o move quando é seguro."
         ]
       ],
       "fixed": [
         [
-          "Setas depois de usar o painel.",
-          "Depois de Selecionar iguais, Igualar tamanhos ou Enter em um campo, as setas do teclado voltam a mover a seleção."
+          "Base trocada no Estúdio de Temas.",
+          "Com uma UI arroxeada aplicada no jogo, a base Moderna podia ser substituída por ela. Agora só a UI Violet verdadeira é aceita, e uma cópia trocada é baixada de novo."
         ],
         [
-          "Ícones verdes com buracos.",
-          "Ao limpar as linhas-guia verdes, o Verificar UI não apaga mais partes de ícones verdes pequenos. Se isso aconteceu na beta 2, restaure a textura em Versões e corrija de novo."
+          "Excluir projeto não leva mais a UI do jogo.",
+          "A opção de apagar também a UI que está no jogo vem desmarcada e avisa que ela some do launcher."
         ]
       ]
     },
     "en_US": {
       "new": [
         [
-          "Missing windows, already painted.",
-          "Check UI brings the windows the game gained later into older UIs, painted in the UI's own colors, solid or gradient. What cannot be painted safely stays on the list to do by hand. It needs the UI Violet base stored in the Theme Studio."
-        ],
-        [
-          "Pending files at the top of the list.",
-          "Files with imported controls or something to adjust by hand appear first. Clicking one opens it with those controls selected."
-        ],
-        [
-          "Gradient and outline in the Theme Studio.",
-          "New themes can have a gradient of 2 or 3 colors across the window and a colored outline. There are three new presets: Sunset, Aurora and Ink."
+          "Official UI downloaded automatically.",
+          "The editor gets the standard UI and UI Violet it uses as references from the game's site. You no longer need to switch UIs in the launcher to repair an older UI or use the Theme Studio. Nothing changes in the game folder. It is turned off together with the check on startup."
         ]
       ],
       "improved": [
         [
-          "Themes on the current project.",
-          "The Theme Studio now recolors black, vivid or gradient UIs built from UI Violet, instead of leaving them almost unchanged."
+          "Fix in a single pass.",
+          "Check UI also cleans the textures it has just created, so you no longer need to click Fix again."
         ],
         [
-          "Check UI finds more.",
-          "It recognizes windows with an old layout or background and XML files with glued attributes, and shows a counter while checking and fixing."
+          "Faster notice for UIs new to the editor.",
+          "The first time a UI is opened, what it is missing shows up in seconds, without waiting for the game textures to be copied."
         ],
         [
-          "Money in typing fields.",
-          "Mail, Trade, auction selling and Sprite Bet also show 999999 and 99 where the player types, cut as in the game when the field is too narrow. The light rows of the auction also have the numbers now."
+          "Old control in the place of a new one.",
+          "Check UI notices when an old control stayed where an imported one goes, such as the Territory title, and moves it when that is safe."
         ]
       ],
       "fixed": [
         [
-          "Arrow keys after using the panel.",
-          "After Select matching, Match sizes or Enter in a field, the arrow keys move the selection again."
+          "Replaced base in the Theme Studio.",
+          "With a purple UI applied in the game, the Modern base could be replaced by it. Now only the real UI Violet is accepted, and a replaced copy is downloaded again."
         ],
         [
-          "Green icons with holes.",
-          "When cleaning green guide lines, Check UI no longer erases parts of small green icons. If that happened in beta 2, restore the texture in Versions and fix it again."
+          "Deleting a project no longer takes the UI in the game.",
+          "The option to also delete the UI in the game is now unchecked and says that it disappears from the launcher."
         ]
       ]
     },
     "es_ES": {
       "new": [
         [
-          "Ventanas que faltan, ya pintadas.",
-          "Comprobar UI trae a las UI antiguas las ventanas que el juego ganó después, pintadas con los colores de la propia UI, lisos o en degradado. Lo que no se puede pintar con seguridad queda en la lista para hacerlo a mano. Necesita la base UI Violet guardada en el Estudio de Temas."
-        ],
-        [
-          "Pendientes al inicio de la lista.",
-          "Los archivos con controles importados o con algo que ajustar a mano aparecen primero. Al hacer clic, el archivo se abre con esos controles seleccionados."
-        ],
-        [
-          "Degradado y contorno en el Estudio de Temas.",
-          "Los temas nuevos pueden tener un degradado de 2 o 3 colores que cruza la ventana y un contorno de color. Hay tres nuevos listos: Sunset, Aurora e Ink."
+          "UI oficial descargada automáticamente.",
+          "El editor obtiene del sitio del juego la UI estándar y la UI Violet que usa como referencia. Ya no hace falta cambiar de UI en el lanzador para corregir una UI antigua ni para usar el Estudio de Temas. Nada cambia en la carpeta del juego. Se desactiva junto con la comprobación al iniciar."
         ]
       ],
       "improved": [
         [
-          "Tema sobre el proyecto actual.",
-          "El Estudio de Temas ahora recolorea UI negras, de color vivo o en degradado hechas a partir de UI Violet, en lugar de dejarlas casi iguales."
+          "Corregir en una sola vez.",
+          "Comprobar UI también limpia las texturas que acaba de crear, así que no hace falta volver a hacer clic en Corregir."
         ],
         [
-          "Comprobar UI encuentra más.",
-          "Reconoce ventanas con la distribución o el fondo antiguos y archivos XML con atributos pegados, y muestra un contador mientras comprueba y corrige."
+          "Aviso más rápido en UIs nuevas en el editor.",
+          "La primera vez que se abre una UI, lo que le falta aparece en segundos, sin esperar la copia de las texturas del juego."
         ],
         [
-          "Dinero en los campos de escritura.",
-          "Correo, Intercambio, venta de la subasta y Apuesta de Sprites también muestran 999999 y 99 donde escribe el jugador, cortados como en el juego cuando el campo es estrecho. Las filas claras de la subasta también tienen los números."
+          "Control antiguo en el lugar de uno nuevo.",
+          "Comprobar UI detecta cuando un control antiguo quedó en el lugar de uno importado, como el título de Territorio, y lo mueve cuando es seguro."
         ]
       ],
       "fixed": [
         [
-          "Flechas después de usar el panel.",
-          "Después de Seleccionar iguales, Igualar tamaños o Enter en un campo, las flechas del teclado vuelven a mover la selección."
+          "Base cambiada en el Estudio de Temas.",
+          "Con una UI morada aplicada en el juego, la base Moderna podía ser reemplazada por ella. Ahora solo se acepta la UI Violet verdadera, y una copia cambiada se descarga de nuevo."
         ],
         [
-          "Iconos verdes con huecos.",
-          "Al limpiar las líneas guía verdes, Comprobar UI ya no borra partes de iconos verdes pequeños. Si pasó en la beta 2, restaura la textura en Versiones y corrige de nuevo."
+          "Eliminar un proyecto ya no se lleva la UI del juego.",
+          "La opción de borrar también la UI que está en el juego viene desmarcada y avisa de que desaparece del lanzador."
         ]
       ]
     },
     "fr_FR": {
       "new": [
         [
-          "Fenêtres manquantes, déjà peintes.",
-          "La vérification de l'UI apporte aux anciennes UI les fenêtres ajoutées plus tard au jeu, peintes aux couleurs de l'UI, unies ou en dégradé. Ce qui ne peut pas être peint sans risque reste dans la liste, à faire à la main. Il faut la base UI Violet enregistrée dans le Studio de thèmes."
-        ],
-        [
-          "Fichiers en attente en haut de la liste.",
-          "Les fichiers avec des contrôles importés ou un réglage à faire à la main apparaissent en premier. Un clic ouvre le fichier avec ces contrôles sélectionnés."
-        ],
-        [
-          "Dégradé et contour dans le Studio de thèmes.",
-          "Les nouveaux thèmes peuvent avoir un dégradé de 2 ou 3 couleurs qui traverse la fenêtre et un contour coloré. Trois nouveaux préréglages : Sunset, Aurora et Ink."
+          "UI officielle téléchargée automatiquement.",
+          "L'éditeur récupère sur le site du jeu l'UI standard et l'UI Violet qui lui servent de référence. Il n'est plus nécessaire de changer d'UI dans le launcher pour corriger une ancienne UI ou utiliser le Studio de thèmes. Rien ne change dans le dossier du jeu. Se désactive avec la vérification au démarrage."
         ]
       ],
       "improved": [
         [
-          "Thème sur le projet actuel.",
-          "Le Studio de thèmes recolore maintenant les UI noires, vives ou en dégradé créées à partir de l'UI Violet, au lieu de les laisser presque inchangées."
+          "Correction en une seule fois.",
+          "La vérification de l'UI nettoie aussi les textures qu'elle vient de créer : plus besoin de relancer la correction."
         ],
         [
-          "La vérification de l'UI trouve plus de défauts.",
-          "Elle reconnaît les fenêtres à l'ancienne disposition ou à l'ancien fond et les fichiers XML aux attributs collés, et affiche un compteur pendant la vérification et la correction."
+          "Avis plus rapide pour les UI nouvelles dans l'éditeur.",
+          "À la première ouverture d'une UI, ce qui lui manque s'affiche en quelques secondes, sans attendre la copie des textures du jeu."
         ],
         [
-          "Argent dans les champs de saisie.",
-          "Le courrier, l'échange, la vente aux enchères et le pari de Sprites affichent aussi 999999 et 99 là où le joueur écrit, coupés comme dans le jeu si le champ est trop étroit. Les lignes claires des enchères ont aussi les nombres."
+          "Ancien contrôle à la place d'un nouveau.",
+          "La vérification de l'UI repère un ancien contrôle resté à la place d'un contrôle importé, comme le titre de Territoire, et le déplace quand c'est sûr."
         ]
       ],
       "fixed": [
         [
-          "Flèches après l'usage du panneau.",
-          "Après la sélection des éléments identiques, l'égalisation des tailles ou Entrée dans un champ, les flèches du clavier déplacent de nouveau la sélection."
+          "Base remplacée dans le Studio de thèmes.",
+          "Avec une UI violette appliquée dans le jeu, la base Moderne pouvait être remplacée par celle-ci. Seule la vraie UI Violet est désormais acceptée, et une copie remplacée est téléchargée à nouveau."
         ],
         [
-          "Icônes vertes trouées.",
-          "En nettoyant les lignes de guidage vertes, la vérification de l'UI n'efface plus de parties des petites icônes vertes. Si c'est arrivé dans la bêta 2, restaurez la texture dans Versions et corrigez à nouveau."
+          "Supprimer un projet n'emporte plus l'UI du jeu.",
+          "L'option qui supprime aussi l'UI présente dans le jeu est décochée par défaut et prévient qu'elle disparaît du launcher."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.1-beta.3",
+      "date": "2026-12-22",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Janelas que faltam, já pintadas.",
+              "O Verificar UI traz para UIs antigas as janelas que o jogo ganhou depois, pintadas nas cores da própria UI, lisas ou em degradê. O que não dá para pintar com segurança fica na lista para fazer à mão. Precisa da base UI Violet guardada no Estúdio de Temas."
+            ],
+            [
+              "Pendentes no topo da lista.",
+              "Os arquivos com controles importados ou com algo para ajustar à mão aparecem primeiro. Ao clicar, o arquivo abre com esses controles selecionados."
+            ],
+            [
+              "Degradê e contorno no Estúdio de Temas.",
+              "Novos temas podem ter um degradê de 2 ou 3 cores atravessando a janela e um contorno colorido. Há três novos prontos: Sunset, Aurora e Ink."
+            ]
+          ],
+          "improved": [
+            [
+              "Tema sobre o projeto atual.",
+              "O Estúdio de Temas agora recolore UIs pretas, de cor viva ou em degradê feitas a partir da UI Violet, em vez de deixá-las quase iguais."
+            ],
+            [
+              "Verificar UI encontra mais.",
+              "Reconhece janelas com a planta ou o fundo antigos e arquivos XML com atributos colados, e mostra um contador enquanto verifica e corrige."
+            ],
+            [
+              "Dinheiro nos campos de digitar.",
+              "Correio, Troca, venda do leilão e Aposta de Sprites mostram 999999 e 99 também onde o jogador digita, cortados como no jogo quando o campo é estreito. A faixa clara do leilão também ganhou os números."
+            ]
+          ],
+          "fixed": [
+            [
+              "Setas depois de usar o painel.",
+              "Depois de Selecionar iguais, Igualar tamanhos ou Enter em um campo, as setas do teclado voltam a mover a seleção."
+            ],
+            [
+              "Ícones verdes com buracos.",
+              "Ao limpar as linhas-guia verdes, o Verificar UI não apaga mais partes de ícones verdes pequenos. Se isso aconteceu na beta 2, restaure a textura em Versões e corrija de novo."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "Missing windows, already painted.",
+              "Check UI brings the windows the game gained later into older UIs, painted in the UI's own colors, solid or gradient. What cannot be painted safely stays on the list to do by hand. It needs the UI Violet base stored in the Theme Studio."
+            ],
+            [
+              "Pending files at the top of the list.",
+              "Files with imported controls or something to adjust by hand appear first. Clicking one opens it with those controls selected."
+            ],
+            [
+              "Gradient and outline in the Theme Studio.",
+              "New themes can have a gradient of 2 or 3 colors across the window and a colored outline. There are three new presets: Sunset, Aurora and Ink."
+            ]
+          ],
+          "improved": [
+            [
+              "Themes on the current project.",
+              "The Theme Studio now recolors black, vivid or gradient UIs built from UI Violet, instead of leaving them almost unchanged."
+            ],
+            [
+              "Check UI finds more.",
+              "It recognizes windows with an old layout or background and XML files with glued attributes, and shows a counter while checking and fixing."
+            ],
+            [
+              "Money in typing fields.",
+              "Mail, Trade, auction selling and Sprite Bet also show 999999 and 99 where the player types, cut as in the game when the field is too narrow. The light rows of the auction also have the numbers now."
+            ]
+          ],
+          "fixed": [
+            [
+              "Arrow keys after using the panel.",
+              "After Select matching, Match sizes or Enter in a field, the arrow keys move the selection again."
+            ],
+            [
+              "Green icons with holes.",
+              "When cleaning green guide lines, Check UI no longer erases parts of small green icons. If that happened in beta 2, restore the texture in Versions and fix it again."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Ventanas que faltan, ya pintadas.",
+              "Comprobar UI trae a las UI antiguas las ventanas que el juego ganó después, pintadas con los colores de la propia UI, lisos o en degradado. Lo que no se puede pintar con seguridad queda en la lista para hacerlo a mano. Necesita la base UI Violet guardada en el Estudio de Temas."
+            ],
+            [
+              "Pendientes al inicio de la lista.",
+              "Los archivos con controles importados o con algo que ajustar a mano aparecen primero. Al hacer clic, el archivo se abre con esos controles seleccionados."
+            ],
+            [
+              "Degradado y contorno en el Estudio de Temas.",
+              "Los temas nuevos pueden tener un degradado de 2 o 3 colores que cruza la ventana y un contorno de color. Hay tres nuevos listos: Sunset, Aurora e Ink."
+            ]
+          ],
+          "improved": [
+            [
+              "Tema sobre el proyecto actual.",
+              "El Estudio de Temas ahora recolorea UI negras, de color vivo o en degradado hechas a partir de UI Violet, en lugar de dejarlas casi iguales."
+            ],
+            [
+              "Comprobar UI encuentra más.",
+              "Reconoce ventanas con la distribución o el fondo antiguos y archivos XML con atributos pegados, y muestra un contador mientras comprueba y corrige."
+            ],
+            [
+              "Dinero en los campos de escritura.",
+              "Correo, Intercambio, venta de la subasta y Apuesta de Sprites también muestran 999999 y 99 donde escribe el jugador, cortados como en el juego cuando el campo es estrecho. Las filas claras de la subasta también tienen los números."
+            ]
+          ],
+          "fixed": [
+            [
+              "Flechas después de usar el panel.",
+              "Después de Seleccionar iguales, Igualar tamaños o Enter en un campo, las flechas del teclado vuelven a mover la selección."
+            ],
+            [
+              "Iconos verdes con huecos.",
+              "Al limpiar las líneas guía verdes, Comprobar UI ya no borra partes de iconos verdes pequeños. Si pasó en la beta 2, restaura la textura en Versiones y corrige de nuevo."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Fenêtres manquantes, déjà peintes.",
+              "La vérification de l'UI apporte aux anciennes UI les fenêtres ajoutées plus tard au jeu, peintes aux couleurs de l'UI, unies ou en dégradé. Ce qui ne peut pas être peint sans risque reste dans la liste, à faire à la main. Il faut la base UI Violet enregistrée dans le Studio de thèmes."
+            ],
+            [
+              "Fichiers en attente en haut de la liste.",
+              "Les fichiers avec des contrôles importés ou un réglage à faire à la main apparaissent en premier. Un clic ouvre le fichier avec ces contrôles sélectionnés."
+            ],
+            [
+              "Dégradé et contour dans le Studio de thèmes.",
+              "Les nouveaux thèmes peuvent avoir un dégradé de 2 ou 3 couleurs qui traverse la fenêtre et un contour coloré. Trois nouveaux préréglages : Sunset, Aurora et Ink."
+            ]
+          ],
+          "improved": [
+            [
+              "Thème sur le projet actuel.",
+              "Le Studio de thèmes recolore maintenant les UI noires, vives ou en dégradé créées à partir de l'UI Violet, au lieu de les laisser presque inchangées."
+            ],
+            [
+              "La vérification de l'UI trouve plus de défauts.",
+              "Elle reconnaît les fenêtres à l'ancienne disposition ou à l'ancien fond et les fichiers XML aux attributs collés, et affiche un compteur pendant la vérification et la correction."
+            ],
+            [
+              "Argent dans les champs de saisie.",
+              "Le courrier, l'échange, la vente aux enchères et le pari de Sprites affichent aussi 999999 et 99 là où le joueur écrit, coupés comme dans le jeu si le champ est trop étroit. Les lignes claires des enchères ont aussi les nombres."
+            ]
+          ],
+          "fixed": [
+            [
+              "Flèches après l'usage du panneau.",
+              "Après la sélection des éléments identiques, l'égalisation des tailles ou Entrée dans un champ, les flèches du clavier déplacent de nouveau la sélection."
+            ],
+            [
+              "Icônes vertes trouées.",
+              "En nettoyant les lignes de guidage vertes, la vérification de l'UI n'efface plus de parties des petites icônes vertes. Si c'est arrivé dans la bêta 2, restaurez la texture dans Versions et corrigez à nouveau."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.1-beta.2",
       "date": "2026-12-22",
