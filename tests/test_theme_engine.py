@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from gf_ui_editor import project as project_module, theme_engine
+from gf_ui_editor import pattern, project as project_module, theme_engine, theme_family
 from gf_ui_editor.web_api.theme_studio import ThemeStudioApi
 
 
@@ -204,8 +204,10 @@ def test_render_preview_crop_mode(tmp_path: Path) -> None:
     recipe = theme_engine.PRESETS[0]["recipe"]
     _b, _a, w_crop, h_crop = theme_engine.render_preview_png(large, recipe, crop=True)
     _b2, _a2, w_full, h_full = theme_engine.render_preview_png(large, recipe, crop=False)
-    assert (w_crop, h_crop) == (1080, 540)
+    assert (w_crop, h_crop) == (min(1080, w_full), min(860, h_full))
     assert (w_full, h_full) == (1400, 700)
+    _b3, _a3, w_narrow, h_narrow = theme_engine.render_preview_png(large, recipe, crop=True, narrow=True)
+    assert (w_narrow, h_narrow) == (540, 700)
 
 
 def test_sample_palette_and_missing_atlases_and_create_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -750,6 +752,60 @@ def test_invalid_fill_is_a_solid_color(raw: object) -> None:
     assert "fill" not in theme_engine.derive_theme_from_simple({"base": "modern", "fill": raw})
 
 
+@pytest.mark.parametrize("kind", ["carbon", "grid", "diagonal", "dots"])
+def test_pattern_marks_the_window_and_spares_slot_and_title(kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    simple = {
+        "base": "modern", "mode": "dark", "surface": "#1C1D21", "accent": "#D9601A", "trim": "",
+        "pattern": {"kind": kind, "strength": 100, "size": 1},
+    }
+    styler, _mine, recipe = _family_styler(tmp_path, monkeypatch, VIOLET, simple)
+    styler.__dict__["_crops"] = {"uiobj02.dds": [((0, 0, 300, 200), (0, 0, 300, 200))]}
+    flat, _stats = theme_engine.apply_theme(_family_window(VIOLET), recipe)
+    after = styler.fill("uiobj02.dds", flat)
+    changed = (after != flat).any(2)
+    assert changed[140:180, 200:280].any()
+    assert np.array_equal(after[80, 60], flat[80, 60])
+    assert not changed[:20].any()
+    assert np.array_equal(after[..., 3], flat[..., 3])
+
+
+def test_pattern_is_aligned_between_pieces_of_the_same_window() -> None:
+    chosen = pattern.setting({"kind": "grid", "strength": 80, "size": 2})
+    rows, columns = np.mgrid[:60, :120]
+    whole = pattern.lightness(chosen, columns, rows)
+    assert np.array_equal(whole[:, 70:], pattern.lightness(chosen, columns[:, :50] + 70, rows[:, :50]))
+
+
+def test_lists_stay_without_pattern() -> None:
+    art = np.full((200, 200, 4), (80, 40, 130, 255), np.uint8)
+    art[40:180:13, 20:180, :3] = (50, 20, 90)
+    lists = pattern.tables(art)
+    assert lists[60, 100] and not lists[60, 5] and not lists[10, 100]
+    assert not pattern.tables(np.full((200, 200, 4), 90, np.uint8)).any()
+
+
+@pytest.mark.parametrize("raw", [None, "grid", {}, {"kind": "wood"}])
+def test_invalid_pattern_is_ignored(raw: object) -> None:
+    assert "pattern" not in theme_engine.derive_theme_from_simple({"base": "modern", "pattern": raw})
+
+
+def test_pattern_values_are_kept_in_range() -> None:
+    assert pattern.setting({"kind": "dots", "strength": 900, "size": 9}) == {"kind": "dots", "strength": 100, "size": 1}
+    assert pattern.setting({"kind": "dots", "strength": "x"})["strength"] == 50
+
+
+def test_window_strips_count_as_ground() -> None:
+    assert theme_family._is_ground(536, 36) and theme_family._is_ground(40, 40)
+    assert not theme_family._is_ground(64, 18) and not theme_family._is_ground(536, 16)
+
+
+def test_abandoned_crop_does_not_split_a_real_window() -> None:
+    art = np.zeros((200, 400, 4), np.uint8)
+    art[:, :190] = art[:, 210:] = (80, 40, 130, 255)
+    assert theme_family._cut_through(art, (0, 0, 190, 200)) == 0
+    assert theme_family._cut_through(art, (100, 0, 250, 200)) == 2
+
+
 def test_every_preset_recipe_is_valid() -> None:
     for preset in theme_engine.PRESETS:
         theme_engine.validate_recipe_json(preset["recipe"])
@@ -783,3 +839,75 @@ def test_only_the_real_violet_becomes_the_base(tmp_path: Path, monkeypatch: pyte
     assert theme_engine.resolve_base_sources_for_env(None, "modern")["ready"] is False
     theme_engine.probe_modern_base_from_game(game)
     assert theme_engine.resolve_base_sources_for_env(None, "modern")["ready"] is True
+
+
+def test_yellow_name_column_becomes_a_plain_row() -> None:
+    art = np.zeros((80, 200, 4), np.uint8)
+    art[...] = (83, 36, 134, 255)
+    for row in range(5):
+        art[5 + row * 13:16 + row * 13, 10:90, :3] = (156, 153, 10)
+    plain = theme_engine.plain_name_columns(art)
+    assert (plain[..., :3] == (83, 36, 134)).all()
+    art[18:] = (83, 36, 134, 255)  # uma peça amarela sozinha é outra coisa
+    assert theme_engine.plain_name_columns(art) is art
+
+
+def test_flat_window_touching_a_photo_is_not_protected() -> None:
+    rgb = np.random.default_rng(1).integers(0, 255, (120, 200, 3), np.uint8)
+    rgb[:, :100] = (83, 36, 134)
+    hue, sat, _val = theme_engine.rgb_to_hsv_np(rgb)
+    ground = theme_engine._window_ground(rgb, np.ones((120, 200), bool), hue, sat, 225, 315)
+    assert ground[:, :100].all() and ground[:, 100:].mean() < 0.01
+
+
+def test_violet_art_is_protected_only_on_its_own_base() -> None:
+    mask = theme_engine._manual_mask((500, 1300), {"protected_masks": {"uiobj09.dds": [[1250, 10, 20, 20]]}}, "uiobj09.dds")
+    assert mask is not None and mask[100, 100] and mask[15, 1255] and not mask[10, 100]
+    assert theme_engine._manual_mask((500, 1300), {"base_type": "neutral_preserve"}, "uiobj09.dds") is None
+    assert theme_engine._manual_mask((500, 1300), {}, "uiobj02.dds") is None
+
+
+def test_dark_theme_with_a_light_part_outlines_text_but_not_player_names(tmp_path: Path) -> None:
+    simple = {"base": "modern", "mode": "dark", "surface": "#202020", "accent": "#3070D0", "finish": "flat", "xml_font_sync": True}
+    assert theme_engine.derive_theme_from_simple(simple)["xml_font_sync"]["strategy"] == "light_ink"
+    recipe = theme_engine.derive_theme_from_simple({**simple, "fill": {"stops": ["#0A0A0A", "#E0E0E0"], "direction": "vertical"}})
+    ui = tmp_path / "ui"
+    ui.mkdir()
+    node = '<BaseWndProperty WindowID="{}" WindowTop="90"><BaseCtrlProperty FontColor="{}" FontStyle="0" /><TextNode /></BaseWndProperty>'
+    path = ui / "Fellowship_friends.xml"
+    path.write_bytes(f"<UI>{node.format(9, 16777215)}{node.format(5101, 32768)}</UI>".encode("cp950"))
+    theme_engine.sync_xml_font_colors(ui, tmp_path / "copia", recipe)
+    text = path.read_bytes().decode("cp950")
+    assert 'WindowID="9" WindowTop="90"><BaseCtrlProperty FontColor="16777215" FontStyle="1"' in text
+    assert 'WindowID="5101" WindowTop="90"><BaseCtrlProperty FontColor="32768" FontStyle="0"' in text
+
+
+def test_stained_title_takes_the_whole_bar_of_the_other_windows() -> None:
+    from gf_ui_editor import repaint
+
+    def window(first: tuple, last: tuple) -> np.ndarray:
+        art = np.zeros((60, 260, 4), np.uint8)
+        art[..., 3] = 255
+        art[20:40, 10:250, :3] = np.linspace(first, last, 20).round().astype(np.uint8)[:, None]
+        return art
+
+    known = window((79, 32, 132), (20, 0, 68)), window((90, 60, 110), (190, 175, 195))
+    painter = repaint.Painter(lambda _name: known)
+    other = window((60, 24, 98), (17, 0, 55))  # tons que a UI nunca mostrou
+    stained = other.copy()
+    stained[20:40, 10:250] = (255, 255, 255, 120)
+    fixed = painter._even_bars(other, stained)
+    assert np.abs(fixed[20:40, 100, :3].astype(int) - known[1][20:40, 100, :3]).max() <= 2
+    assert (fixed[:20] == other[:20]).all()
+    assert (fixed[..., 3] == 255).all()
+
+
+def test_title_includes_its_almost_black_last_rows() -> None:
+    from gf_ui_editor import repaint
+
+    art = np.zeros((40, 260, 4), np.uint8)
+    art[..., 3] = 255
+    art[5:23, 10:250, :3] = np.linspace((79, 32, 132), (4, 0, 29), 18).round().astype(np.uint8)[:, None]
+    art[23, 10:250, :3], art[24, 10:250, :3] = (2, 0, 20), (1, 0, 11)
+    ((rows, _columns, inside),) = repaint._title_bars(art)
+    assert (rows.start, rows.stop) == (5, 25) and inside[-2:].all()

@@ -28,3 +28,5 @@ Wisin e Mahito também ajudaram muito com Testes/QA e com UIs próprias. No `con
 | Wisin | teste | Apagou um projeto e a UI saiu junto do UICustom; agora a cópia no jogo só vai se a pessoa marcar | 0.9.1-beta.4 | 23/12/2026 |
 | Mahito | teste | Mostrou que guardar a UI oficial pelo launcher confundia quem está começando; o editor passou a baixar sozinho | 0.9.1-beta.4 | 23/12/2026 |
 | Mahito | teste | Percebeu que o correio não mostrava o ouro inteiro ao digitar 999999; o editor passou a mostrar nos campos de digitar os dígitos que cabem | 0.9.1-beta.3 | 23/12/2026 |
+| Wisin | teste | Cedeu as UIs Allegiance e Emilia; as duas abriram no jogo só com o Consertar UI e mostraram os títulos manchados | 0.9.3 | 23/12/2026 |
+| Wisin | teste | Viu a barra de atalhos da Noir desalinhada (arte da UI, corrigida no projeto) | — | não |

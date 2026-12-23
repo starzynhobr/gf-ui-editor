@@ -24,7 +24,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from PIL import Image
 
-from . import gamedata, game_updates, project as project_module, versions
+from . import gamedata, game_updates, pattern, project as project_module, versions
 
 SKIP_DDS_DEFAULT = frozenset({
     "a10666.dds",
@@ -609,6 +609,13 @@ def repair_utf8_xmls_to_big5(ui_dir: Path, xml_backup_dir: Path) -> list[str]:
     return repaired
 
 
+def _white_fades(background: str) -> bool:
+    """Letra branca sem contorno fica difícil de ler sobre esta cor."""
+    channels = hex_to_rgb(background).astype(np.float64) / 255.0
+    linear = np.where(channels <= 0.04045, channels / 12.92, ((channels + 0.055) / 1.055) ** 2.4)
+    return 1.05 / (float(linear @ (0.2126, 0.7152, 0.0722)) + 0.05) < 4.0
+
+
 def sync_xml_font_colors(ui_dir: Path, xml_backup_dir: Path, theme: dict) -> tuple[int, int]:
     sync_cfg = theme.get("xml_font_sync", {})
     if not sync_cfg.get("enabled", False):
@@ -714,6 +721,8 @@ def sync_xml_font_colors(ui_dir: Path, xml_backup_dir: Path, theme: dict) -> tup
                 if wid not in outline_ids:
                     continue
                 if wid in OUTLINE_SKIP_DARK_TEXT.get(xp.name.lower(), set()):
+                    if not sync_cfg.get("ink_names", True):  # tema escuro: o jogo pinta o nome, e o contorno preto atrapalha
+                        continue
                     fc_m = fc_re.search(tag)
                     if not fc_m:
                         continue
@@ -833,6 +842,30 @@ def _is_1d_vertical_gradient(
     return (float(np.mean(row_stds)) / max(1.0, mean_col_std)) <= float(prof.get("gradient_max_row_col_std_ratio", 0.48))
 
 
+def plain_name_columns(rgba: np.ndarray) -> np.ndarray:
+    """A Violet pinta de amarelo a coluna "Nome" de Amigos, Pesquisa e Guilda; aqui ela vira linha comum.
+
+    Cada linha amarela recebe a cor da célula ao lado, para o tema tratá-la como o resto da tabela.
+    """
+    red, green, blue = (rgba[:, :, channel].astype(np.int16) for channel in range(3))
+    olive = (red > 140) & (red < 172) & (np.abs(red - green) < 9) & (blue < 30) & (rgba[:, :, 3] > 200)
+    if np.count_nonzero(olive) < 400:
+        return rgba
+    count, labels, stats = connected_components_4(olive)
+    rows = [index for index in range(1, count + 1) if 60 <= stats[index][2] <= 100 and 9 <= stats[index][3] <= 14 and stats[index][4] >= 500]
+    if len(rows) < 3:  # uma lista tem várias linhas; peça solta amarela é outra coisa
+        return rgba
+    result = rgba.copy()
+    for index in rows:
+        left, top, width, height, _area = (int(value) for value in stats[index])
+        beside = rgba[top + height // 2, left + width + 3:left + width + 12, :3]
+        if not len(beside):
+            continue
+        box = slice(top, top + height), slice(left, left + width)
+        result[box][labels[box] == index, :3] = np.median(beside, axis=0).astype(np.uint8)
+    return result
+
+
 def _detect_photo_regions(
     opaque: np.ndarray, is_outline: np.ndarray, rgb_u8: np.ndarray,
     hue_deg: np.ndarray, sat: np.ndarray, val: np.ndarray,
@@ -865,18 +898,39 @@ def _detect_photo_regions(
         sub_s = sat[y0:y0 + ch, x0:x0 + cw][sm]
         nv_pct = float(((sub_s >= 0.18) & ((sub_h < hmin - 10) | (sub_h > hmax + 10))).mean())
         if nv_pct >= 0.10 or (uniq_q >= 80 and max_bin_pct < 0.45):
-            photo_mask[y0:y0 + ch, x0:x0 + cw] |= sm
+            photo_mask[y0:y0 + ch, x0:x0 + cw] |= sm & ~_window_ground(rgb_u8[y0:y0 + ch, x0:x0 + cw], sm, hue_deg[y0:y0 + ch, x0:x0 + cw], sat[y0:y0 + ch, x0:x0 + cw], hmin, hmax)
     return photo_mask
 
 
+def _window_ground(rgb: np.ndarray, inside: np.ndarray, hue: np.ndarray, sat: np.ndarray, hmin: float, hmax: float) -> np.ndarray:
+    """Fundo de janela que só encosta numa foto do atlas: áreas grandes de um violeta exatamente liso."""
+    violet = inside & (hue >= hmin) & (hue <= hmax) & (sat >= 0.18)
+    keys = (rgb[:, :, 0].astype(np.uint32) << 16) | (rgb[:, :, 1].astype(np.uint32) << 8) | rgb[:, :, 2]
+    ground = np.zeros_like(inside)
+    colors, counts = np.unique(keys[violet], return_counts=True)
+    for color in colors[counts >= 2000]:
+        same = violet & (keys == color)
+        _count, _labels, stats = connected_components_4(same)
+        if any(item[4] >= 2000 for item in stats[1:]):
+            ground |= same
+    return ground
+
+
+# Arte da UI Violet que nenhum tema deve pintar: livro de missões, mapa da ilha e carimbo de concluído.
+VIOLET_ART: dict[str, tuple[tuple[int, int, int, int], ...]] = {
+    "uiobj09.dds": ((0, 24, 645, 444), (646, 0, 318, 125), (646, 150, 318, 286), (974, 31, 208, 271)),
+    "uiobj11.dds": ((774, 29, 366, 224),),
+}
+
+
 def _manual_mask(shape: tuple[int, int], recipe: dict, atlas_key: str | None) -> np.ndarray | None:
-    """Constrói máscara booleana a partir de `recipe['protected_masks'][atlas_key]` (retângulos [x, y, w, h])."""
+    """O que o tema não pinta: `recipe['protected_masks'][atlas_key]` (retângulos [x, y, w, h]) e a arte da Violet."""
     if not atlas_key:
         return None
     raw_map = recipe.get("protected_masks")
-    if not isinstance(raw_map, dict):
-        return None
-    rects = raw_map.get(atlas_key.lower())
+    chosen = raw_map.get(atlas_key.lower()) if isinstance(raw_map, dict) else None
+    fixed = () if recipe.get("base_type") in ("official_ornate", "neutral_preserve") else VIOLET_ART.get(atlas_key.lower(), ())
+    rects = [*(chosen or ()), *fixed]
     if not rects:
         return None
     h, w = shape
@@ -1149,6 +1203,7 @@ def apply_theme(
     *,
     extra_protected: np.ndarray | None = None,
 ) -> tuple[np.ndarray, dict[str, int]]:
+    rgba = plain_name_columns(rgba)
     prof = theme.get("source_profile", DEFAULT_MODERN_SOURCE_PROFILE)
     pal = theme["palette"]
     fx = theme.get("effects", {})
@@ -1572,6 +1627,13 @@ def derive_theme_from_simple(simple: dict) -> dict:
     fill = fill_setting(simple.get("fill"))
     if fill is not None:
         recipe["fill"] = fill
+    fonts = recipe["xml_font_sync"]
+    backgrounds = fill["stops"] if fill is not None else [recipe["palette"].get("main_surface") or simple.get("surface") or "#000000"]
+    if fonts.get("strategy") == "light_ink" and any(_white_fades(color) for color in backgrounds):
+        recipe["xml_font_sync"] = {**fonts, "strategy": "outline_white", "ink_names": False}
+    weave = pattern.setting(simple.get("pattern"))
+    if weave is not None:
+        recipe["pattern"] = weave
     return recipe
 
 
@@ -2492,6 +2554,11 @@ def paint_with_family(
     return painted
 
 
+# Recorte 1:1 da prévia (largura, altura), na proporção da área em que ela aparece.
+PREVIEW_WIDE = (1080, 860)
+PREVIEW_NARROW = (540, 900)  # lado a lado: cada metade é alta e estreita
+
+
 def render_preview_png(
     source_dds: Path,
     recipe: dict,
@@ -2500,6 +2567,7 @@ def render_preview_png(
     atlas_key: str | None = None,
     max_dim: int = 840,
     crop: bool = True,
+    narrow: bool = False,
     styler: "FamilyStyler | None" = None,
 ) -> tuple[bytes, bytes, int, int]:
     """Processa o DDS em memória e devolve (before_png, after_png, width, height)."""
@@ -2508,19 +2576,20 @@ def render_preview_png(
         raise ValueError(f"Não foi possível decodificar {source_dds.name}")
     _header, rgba = decoded
     full_h, full_w = rgba.shape[:2]
+    crop_w, crop_h = PREVIEW_NARROW if narrow else PREVIEW_WIDE
     key = (atlas_key or source_dds.name).lower()
     sem = xml_uv_map.get(key) if xml_uv_map else None
     if styler is not None:
         if crop:
-            styler.limit = 540, 1080
-            rgba = np.ascontiguousarray(rgba[:540, :1080])
+            styler.limit = crop_h, crop_w
+            rgba = np.ascontiguousarray(rgba[:crop_h, :crop_w])
             sem = _crop_semantics(sem, rgba.shape[1], rgba.shape[0])
         after_rgba = paint_with_family(key, rgba, recipe, styler, _manual_mask(rgba.shape[:2], recipe, key), sem)
         return _encode_png(rgba, max_dim), _encode_png(after_rgba, max_dim), rgba.shape[1], rgba.shape[0]
 
-    if crop and (full_w > 1080 or full_h > 560):
-        cw = min(full_w, 1080)
-        ch = min(full_h, 540)
+    if crop and (full_w > crop_w or full_h > crop_h):
+        cw = min(full_w, crop_w)
+        ch = min(full_h, crop_h)
         rgba = rgba[:ch, :cw].copy()
         sem = _crop_semantics(sem, cw, ch)
         out_w, out_h = cw, ch
@@ -2596,7 +2665,7 @@ def apply_theme_to_project(
         ]
 
     styler = None
-    if base_type != "official_ornate" and (recipe.get("fill") or base_type == "neutral_preserve") and modern_base_ready() and _dir_has_xmls(modern_base_dir()):
+    if base_type != "official_ornate" and (recipe.get("fill") or recipe.get("pattern") or base_type == "neutral_preserve") and modern_base_ready() and _dir_has_xmls(modern_base_dir()):
         from .theme_family import FamilyStyler, _read
 
         sources = {target.name.lower(): source for target, source in pairs}

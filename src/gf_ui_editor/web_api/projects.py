@@ -182,6 +182,7 @@ class ProjectsApi:
         if self._open_path is not None and not project.contains(self._open_path):
             self._open_path = None
         self._prefs.last_project = str(project.root)
+        self._prefs.remove("closed_project")
 
     def _last_file(self) -> Path | None:
         project = self._project
@@ -305,8 +306,10 @@ class ProjectsApi:
                 )
 
             threading.Thread(target=work, name="gf-ui-project-sizes", daemon=True).start()
-        project = self._project
+        project = self._project or self._project_to_continue(rows)
         continue_card = home.continue_summary(project, self._prefs.last_file(project.custom_name)) if project is not None else None
+        if self._project is None:
+            storage.close_all()  # só para mostrar o cartão: o projeto continua fechado
         language = self._prefs.language
         return {
             "projects": rows,
@@ -316,6 +319,18 @@ class ProjectsApi:
             "how_to_url": home.how_to_url(language),
             "projects_root": str(self._projects_root()),
         }
+
+    def _project_to_continue(self, rows: list[dict]) -> Project | None:
+        """Sem projeto aberto, o cartão mostra o último fechado ou, sem ele, o editado mais recentemente."""
+        closed = self._prefs.get("closed_project")
+        latest = max(rows, key=lambda row: row["edited"], default=None)
+        for root in filter(None, (closed, latest and latest["root"])):
+            if storage.is_project(Path(root)):
+                try:
+                    return Project.load(Path(root))
+                except (OSError, ValueError):
+                    continue
+        return None
 
     def _pinned(self) -> list[str]:
         value = self._prefs.get("pinned_projects")
@@ -339,6 +354,15 @@ class ProjectsApi:
     def go_home(self) -> dict:
         """Tela inicial: fecha o XML aberto (o projeto continua aberto)."""
         self._open_path = None
+        return self.shell_state()
+
+    def close_project(self) -> dict:
+        """Fecha o projeto: a barra e o Estúdio ficam sem nenhum, também na próxima abertura."""
+        if self._project is not None:
+            self._prefs.set("closed_project", str(self._project.root))
+        self._project = None
+        self._open_path = None
+        self._prefs.remove("last_project")
         return self.shell_state()
 
     def open_project(self, root: str) -> dict:

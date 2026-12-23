@@ -8,6 +8,7 @@ import { relativeAge, useT } from '../i18n'
 import { useShell } from '../store'
 import {
   browseProject,
+  closeProject,
   continueProject,
   deleteProjects,
   duplicateProject,
@@ -100,6 +101,7 @@ export default function HomeScreen() {
   ]
 
   const card = data?.continue
+  const hasProject = useShell((state) => Boolean(state.shell?.project))
   return (
     <div className="h-full overflow-y-auto" data-testid="home">
       <div className="mx-auto flex max-w-[1180px] gap-5 px-7 py-6">
@@ -122,7 +124,7 @@ export default function HomeScreen() {
                       .join(' · ')}
                   </div>
                 </div>
-                <button className="btn btn-primary px-5" onClick={() => void continueProject()}>
+                <button className="btn btn-primary px-5" onClick={() => void continueProject(card.root)}>
                   {t('Continuar')}
                 </button>
               </div>
@@ -142,6 +144,11 @@ export default function HomeScreen() {
                   <Icon name="file-import" size={15} />
                   {t('Puxar do jogo')}
                 </button>
+                {hasProject && (
+                  <button className="btn ml-auto h-7" data-testid="home-close-project" onClick={() => void closeProject()}>
+                    {t('Fechar projeto')}
+                  </button>
+                )}
               </div>
             </section>
           ) : (

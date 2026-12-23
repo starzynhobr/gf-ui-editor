@@ -24,6 +24,8 @@ import {
   type ThemeDoneEvent,
   type ThemeFill,
   type ThemeFillDirection,
+  type ThemePattern,
+  type ThemePatternKind,
   type ThemeFinish,
   type ThemeHpMode,
   type ThemeMaskRect,
@@ -61,7 +63,7 @@ export default function ThemeStudioHost() {
   const [preview, setPreview] = useState<ThemePreviewResult | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState<string | null>(null)
-  const [compare, setCompare] = useState<CompareView>('after')
+  const [compare, setCompare] = useState<CompareView>('split')
   const [cropMode, setCropMode] = useState(true)
   const [maskMode, setMaskMode] = useState(false)
   const [maskDraft, setMaskDraft] = useState<ThemeMaskRect | null>(null)
@@ -78,6 +80,7 @@ export default function ThemeStudioHost() {
   const maskDragRef = useRef<{ rect: DOMRect; startX: number; startY: number } | null>(null)
   const loadedRecipeForRoot = useRef<string | null>(null)
   const previewSeq = useRef(0)
+  const narrow = cropMode && compare === 'split'
   const navigation = useNavigationStyle()
   const viewRef = useRef<{
     fit: boolean
@@ -258,7 +261,7 @@ export default function ThemeStudioHost() {
     const timer = window.setTimeout(() => {
       setPreviewLoading(true)
       setPreviewError(null)
-      void themeApi.preview(recipe, selectedAtlas, cropMode).then(
+      void themeApi.preview(recipe, selectedAtlas, cropMode, narrow).then(
         (result) => {
           if (seq !== previewSeq.current) return
           setPreview(result)
@@ -272,14 +275,14 @@ export default function ThemeStudioHost() {
       )
     }, 180)
     return () => window.clearTimeout(timer)
-  }, [open, baseReady, recipe, selectedAtlas, cropMode])
+  }, [open, baseReady, recipe, selectedAtlas, cropMode, narrow])
 
   // Reseta zoom apenas ao trocar de atlas ou modo de recorte (editar cores/presets mantém o foco).
   useEffect(() => {
     setFit(true)
     setZoom(1)
     setPan({ x: 0, y: 0 })
-  }, [selectedAtlas, cropMode])
+  }, [selectedAtlas, cropMode, narrow])
 
   // Roda do mouse respeita o estilo de navegação (Configurações → Editor) e faz zoom no cursor.
   useEffect(() => {
@@ -457,6 +460,10 @@ export default function ThemeStudioHost() {
 
   const updateFill = (patch: Partial<ThemeFill>) => {
     if (simple.fill) updateSimple({ fill: { ...simple.fill, ...patch } })
+  }
+
+  const updatePattern = (patch: Partial<ThemePattern>) => {
+    updateSimple({ pattern: { kind: 'carbon', strength: 50, size: 1, ...simple.pattern, ...patch } })
   }
 
   const pickPreset = (preset: ThemePreset) => {
@@ -647,6 +654,7 @@ export default function ThemeStudioHost() {
                 ? 'current'
                 : 'modern',
           fill: (parsed as { fill?: ThemeFill }).fill ?? null,
+          pattern: (parsed as { pattern?: ThemePattern }).pattern ?? null,
           mode: parsed.mode === 'light' ? 'light' : 'dark',
         },
         recipe: parsed,
@@ -934,6 +942,59 @@ export default function ThemeStudioHost() {
                             key={val}
                             className={simple.fill?.direction === val ? 'is-active' : ''}
                             onClick={() => updateFill({ direction: val })}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  <div className="gf-ts-color-row">
+                    <span>{t('Trama')}</span>
+                    <select
+                      className="field min-w-0 max-w-[170px] flex-1 text-[12.5px]"
+                      aria-label={t('Trama')}
+                      data-testid="theme-pattern"
+                      value={simple.pattern?.kind ?? ''}
+                      onChange={(e) =>
+                        e.target.value ? updatePattern({ kind: e.target.value as ThemePatternKind }) : updateSimple({ pattern: null })
+                      }
+                    >
+                      <option value="">{t('Sem trama')}</option>
+                      <option value="carbon">{t('Fibra de carbono')}</option>
+                      <option value="grid">{t('Quadriculado')}</option>
+                      <option value="diagonal">{t('Linhas diagonais')}</option>
+                      <option value="dots">{t('Pontos')}</option>
+                    </select>
+                  </div>
+                  {simple.pattern && (
+                    <>
+                      <label className="gf-ts-slider">
+                        <span className="gf-ts-slider-head">
+                          <span>{t('Intensidade da trama')}</span>
+                          <span>{simple.pattern.strength}%</span>
+                        </span>
+                        <input
+                          type="range"
+                          min={10}
+                          max={100}
+                          step={5}
+                          value={simple.pattern.strength}
+                          onChange={(e) => updatePattern({ strength: Number(e.target.value) })}
+                        />
+                      </label>
+                      <div className="gf-ts-seg gf-ts-seg-3">
+                        {(
+                          [
+                            [1, t('Fina')],
+                            [2, t('Média')],
+                            [3, t('Grande')],
+                          ] as [ThemePattern['size'], string][]
+                        ).map(([val, label]) => (
+                          <button
+                            key={val}
+                            className={simple.pattern?.size === val ? 'is-active' : ''}
+                            onClick={() => updatePattern({ size: val })}
                           >
                             {label}
                           </button>

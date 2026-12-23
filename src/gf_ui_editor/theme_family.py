@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import gradient, repaint, theme_engine
+from . import gradient, pattern, repaint, theme_engine
 from .xml_document import UIDocument
 
 Pixels = np.ndarray
@@ -37,6 +37,11 @@ def base_name(texture: str) -> str:
     return texture[3:] if texture.startswith("vl-") else texture
 
 
+def _is_ground(width: int, height: int) -> bool:
+    """Fundo de janela, ou uma das faixas dele (o rodapé da Fama tem 36 de altura)."""
+    return min(width, height) >= 40 or (width >= 200 and height >= 24)
+
+
 def window_crops(ui_dir: Path) -> dict[str, list[tuple[Rect, Rect]]]:
     """Textura -> recortes grandes e o lugar de cada um na janela, do maior para o menor."""
     from .missing_windows import box_in, window_box
@@ -54,7 +59,7 @@ def window_crops(ui_dir: Path) -> dict[str, list[tuple[Rect, Rect]]]:
             texture = control.texture.lower()
             if (
                 control.states and control.visible and texture.endswith(".dds") and not texture.startswith(("slot", "map"))
-                and control.states[0][2:] == control.rect[2:] and min(control.rect[2:]) >= 40 and min(control.states[0][:2]) >= 0
+                and control.states[0][2:] == control.rect[2:] and _is_ground(*control.rect[2:]) and min(control.states[0][:2]) >= 0
             ):
                 crops.setdefault(texture, {}).setdefault(control.states[0], box_in(control.rect, window))
     return {
@@ -223,13 +228,17 @@ class FamilyStyler:
         return found & (themed != art).any(2)
 
     def fill(self, texture: str, painted: Pixels) -> Pixels:
-        """Degradê que atravessa cada janela, por cima dos fundos já pintados."""
-        setting = self.recipe.get("fill")
+        """Degradê que atravessa cada janela e trama no fundo dela, por cima dos fundos já pintados."""
+        setting, weave = self.recipe.get("fill"), self.recipe.get("pattern")
         crops = self._crops.get(texture)
-        if not isinstance(setting, dict) or not crops:
+        if not (isinstance(setting, dict) or isinstance(weave, dict)) or not crops:
             return painted
-        stops, direction = setting["stops"], setting.get("direction")
+        stops, direction = (setting["stops"], setting.get("direction")) if setting else ([], None)
         art = self._art(texture)
+        if art is not None:
+            art = theme_engine.plain_name_columns(art)
+        whole = art if art is not None else painted
+        crops = sorted(crops, key=lambda item: (_cut_through(whole, item[0]), -item[0][2] * item[0][3]))
         art = _fit(art, painted.shape) if art is not None else None
         surface = theme_engine.hex_to_rgb(self.modern["palette"]["main_surface"])
         level = float(theme_engine.rgb_to_oklab(surface[None])[0, 0])
@@ -255,15 +264,23 @@ class FamilyStyler:
                 for name in ("main_surface", "secondary_surface", "elevated_surface", "outer_trim"):
                     color = theme_engine.hex_to_rgb(self.modern["palette"][name])
                     ground |= np.abs(target[..., :3].astype(np.float32) - color).max(2) <= 10
-            mask = (ground | title) & (target[..., 3] > 0) & ~done[area]
+            mask = (ground | title if setting else ground) & (target[..., 3] > 0) & ~done[area]
             if not mask.any():
                 continue
-            across = (np.arange(width) + x + 0.5)[None] / max(wide, width)
-            down = (np.arange(height) + y + 0.5)[:, None] / max(high, height)
-            along = {"horizontal": across + 0 * down, "vertical": down + 0 * across}.get(direction, (across * 2 + down) / 3)
-            lab = theme_engine.rgb_to_oklab(theme_engine.sample_gradient_oklab(points, np.clip(along, 0, 1)[mask]))
-            relief = theme_engine.rgb_to_oklab(target[mask][:, :3].astype(np.float32))[:, 0] - level
-            lab[:, 0] = np.clip(lab[:, 0] + np.where(title[mask], _TITLE_LIFT, np.clip(relief, -0.12, 0.12)), 0, 1)
+            lab = theme_engine.rgb_to_oklab(target[mask][:, :3].astype(np.float32))
+            if setting:
+                across = (np.arange(width) + x + 0.5)[None] / max(wide, width)
+                down = (np.arange(height) + y + 0.5)[:, None] / max(high, height)
+                along = {"horizontal": across + 0 * down, "vertical": down + 0 * across}.get(direction, (across * 2 + down) / 3)
+                relief = lab[:, 0] - level
+                lab = theme_engine.rgb_to_oklab(theme_engine.sample_gradient_oklab(points, np.clip(along, 0, 1)[mask]))
+                lab[:, 0] += np.where(title[mask], _TITLE_LIFT, np.clip(relief, -0.12, 0.12))
+            if weave:
+                same_art = art is not None and art.shape == painted.shape
+                woven = ground & ~title & ~pattern.tables(art[area] if same_art else target)
+                rows, columns = np.nonzero(mask)
+                lab[:, 0] += np.where(woven[mask], pattern.lightness(weave, columns + x, rows + y), 0)
+            lab[:, 0] = np.clip(lab[:, 0], 0, 1)
             colors = target[mask]
             colors[:, :3] = np.clip(np.round(theme_engine.oklab_to_rgb(lab)), 0, 255).astype(np.uint8)
             target[mask] = colors
@@ -279,6 +296,29 @@ def _fit(art: Pixels, shape: tuple[int, ...]) -> Pixels:
     height, width = min(art.shape[0], shape[0]), min(art.shape[1], shape[1])
     result[:height, :width] = art[:height, :width]
     return result
+
+
+def _cut_through(art: Pixels, crop: Rect) -> int:
+    """0 = janela inteira; 1 e 2 = o recorte passa pelo meio de peças.
+
+    A UI Violet ainda traz janelas abandonadas (Shop2, Untitled…) que apontam para o meio das atuais.
+    """
+    left, top, width, height = crop
+    right, bottom = min(left + width, art.shape[1]), min(top + height, art.shape[0])
+    if right <= left or bottom <= top:
+        return 2
+    rows, columns, worst = slice(top, bottom), slice(left, right), 0.0
+    sides = (
+        (left, art[rows, left], art[rows, left - 1]),
+        (right < art.shape[1], art[rows, right - 1], art[rows, min(right, art.shape[1] - 1)]),
+        (top, art[top, columns], art[top - 1, columns]),
+        (bottom < art.shape[0], art[bottom - 1, columns], art[min(bottom, art.shape[0] - 1), columns]),
+    )
+    for inside, own, beyond in sides:
+        if inside:
+            same = np.abs(own.astype(np.int16) - beyond).max(1) <= 3
+            worst = max(worst, float((same & (own[:, 3] > 0) & (own[:, :3].max(1) > 18)).mean()))
+    return 2 if worst > 0.9 else int(worst > 0.6)
 
 
 def outline_match(art: Pixels, mine: Pixels) -> float:

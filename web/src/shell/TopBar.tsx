@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { api, type HomeProject } from '../api'
 import { useT } from '../i18n'
 import { useShell } from '../store'
-import { browseProject, exportZip, goHome, newProject, openProject, publishToGame } from '../actions'
+import { browseProject, closeProject, exportZip, goHome, newProject, openProject, publishToGame } from '../actions'
 import { Icon } from '../ui/Icon'
 import { redo, undo, useDocState, useEditingAvailable } from './doc'
 import { saveDocument } from './saving'
@@ -58,6 +58,7 @@ export default function TopBar() {
           : [{ label: t('Nenhum projeto ainda. Crie o primeiro em Novo projeto.'), disabled: true }],
       },
       { label: t('Tela inicial'), icon: 'home', onClick: () => void goHome() },
+      { label: t('Fechar projeto'), icon: 'x', disabled: !project, onClick: () => void closeProject() },
       { separator: true },
       { label: t('Consertar UI…'), icon: 'first-aid', accent: true, disabled: !project?.game_dir, onClick: () => void openUiCheck() },
       { label: t('Resolver erro do jogo…'), icon: 'alert', onClick: () => void resolveGameError() },

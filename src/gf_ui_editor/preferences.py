@@ -84,6 +84,7 @@ KEYS: dict[str, Key] = {
     "web_flags": Key("json", {}),  # interface nova: liga/desliga e "já vi" {"canvas_hover_tip": false}
     # Projeto e jogo
     "last_project": Key("str", ""),
+    "closed_project": Key("str", ""),  # fechado em "Fechar projeto": continua no cartão Continuar
     "pinned_projects": Key("json", []),  # pastas dos projetos fixados no topo da tela inicial
     "game_dir": Key("str", ""),
     "game_resolution": Key("str", "game"),  # "game", "off" ou "1920x1080"

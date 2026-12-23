@@ -312,3 +312,28 @@ def test_all_web_api_file_filters_are_valid_for_pywebview(tmp_path: Path, game: 
     assert checked >= 8
     with pytest.raises(ValueError):
         api.open_url("file:///c:/windows")
+
+
+def test_closed_project_stays_on_the_continue_card_only(tmp_path: Path, game: Path, projects: Path) -> None:
+    api = Api(tmp_path, game=game)
+    root = _create(api, game)["state"]["project"]["root"]
+    _create(api, game, "Outro")
+    api.open_project(root)
+    state = api.close_project()
+    assert state["project"] is None and state["open_path"] is None
+    assert api.home_data()["continue"]["root"] == root
+
+    again = Api(tmp_path, game=game)
+    again._setup_projects(api.prefs, game / "UI", None)
+    assert again.startup()["project"] is None  # não reabre sozinho
+    assert again.home_data()["continue"]["root"] == root
+    again.open_project(root)
+    assert again.prefs.get("closed_project") == ""
+
+
+def test_continue_card_survives_a_deleted_project(tmp_path: Path, game: Path, projects: Path) -> None:
+    api = Api(tmp_path, game=game)
+    _create(api, game)
+    api.close_project()
+    api.prefs.set("closed_project", str(tmp_path / "apagado"))
+    assert api.home_data()["continue"]["name"] == "Teste"

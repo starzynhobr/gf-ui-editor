@@ -21,6 +21,7 @@ _DIFFERENT = 60  # diferença por canal que já é outro desenho, não outra ton
 _POOL = ("main.dds", "uiobj01.dds", "uiobj02.dds", "uiobj12.dds", "uiobj18.dds")
 
 _PROBES = ("uiobj15.dds", "uiobj05.dds")
+_BAR_ROWS = 20
 _PHOTO, _PHOTO_COLORS, _PHOTO_GRAYS = 8, 28, 8
 
 Pixels = np.ndarray
@@ -213,9 +214,40 @@ def _without_streaks(art: Pixels, pixels: Pixels, kept: np.ndarray) -> Pixels:
     return np.ascontiguousarray(result)
 
 
+def _stretch(rows: np.ndarray, height: int) -> np.ndarray:
+    at = np.linspace(0, len(rows) - 1, height)
+    return np.stack([np.interp(at, np.arange(len(rows)), rows[:, channel]) for channel in range(rows.shape[1])], axis=1)
+
+
+def _title_bars(art: Pixels) -> list[tuple[slice, slice, np.ndarray]]:
+    """Barras de título da Violet: faixa larga que escurece de cima para baixo, cada linha de uma cor só."""
+    light = art[..., :3].max(2)
+    inside = (art[..., 3] > 200) & (light > 14) & _theme_purple(art)
+    _count, labels, stats = connected_components_4(inside)
+    found = []
+    for index in range(1, len(stats)):
+        left, top, width, height, area = (int(value) for value in stats[index])
+        if not (14 <= height <= 24 and width >= 150 and area >= 0.85 * width * height):
+            continue
+        box = slice(top, top + height), slice(left, left + width)
+        rows = np.median(light[box], axis=1)
+        if 40 <= rows[0] <= 145 and rows[0] - rows[-1] >= 30 and (np.diff(rows) <= 2).all():
+            # as últimas linhas, quase pretas, ainda são do título: a borda é a linha preta de verdade
+            columns = slice(left, left + width)
+            foot = 0
+            while foot < 3 and top + height + foot < len(light) and 2 < np.median(light[top + height + foot, columns]) <= 24:
+                foot += 1
+            box = slice(top, top + height + foot), columns
+            piece = labels[box] == index
+            piece[height:] = (light[box][height:] > 2) & (light[box][height:] <= 24) & (art[box][height:, :, 3] > 200)
+            found.append((*box, piece))
+    return found
+
+
 class Painter:
     def __init__(self, load: Load) -> None:
         self._load = load
+        self._bar: tuple[np.ndarray | None] | None = None
         self._tables: dict[str, tuple[np.ndarray, np.ndarray]] = {}
 
     def _table(self, texture: str) -> tuple[np.ndarray, np.ndarray]:
@@ -275,7 +307,43 @@ class Painter:
         flat[kept] = 0
         pixels, _known = self.paint(texture, flat, keep_vivid=True)
         pixels[kept] = art[kept]
-        return _without_streaks(art, pixels, kept)
+        return self._even_bars(art, _without_streaks(art, pixels, kept))
+
+    def _bar_style(self) -> np.ndarray | None:
+        """O degradê do título nesta UI, de cima a baixo, visto nas barras que ela já tem."""
+        if self._bar is None:
+            seen = []
+            for texture in dict.fromkeys((*_PROBES, *_POOL)):
+                pair = self._load(texture)
+                if pair is None:
+                    continue
+                height, width = min(pair[0].shape[0], pair[1].shape[0]), min(pair[0].shape[1], pair[1].shape[1])
+                mine = pair[1][:height, :width]
+                for rows, columns, _inside in _title_bars(pair[0][:height, :width]):
+                    if (mine[rows, columns, 3] > 200).mean() > 0.95:
+                        seen.append(_stretch(np.median(mine[rows, columns], axis=1), _BAR_ROWS))
+            style = np.median(seen, axis=0) if len(seen) >= 4 else None
+            if style is not None and np.mean([np.abs(item - style).max(1).mean() <= 14 for item in seen]) < 0.6:
+                style = None  # cada janela tem um título diferente
+            self._bar = (style,)
+        return self._bar[0]
+
+    def _even_bars(self, art: Pixels, pixels: Pixels) -> Pixels:
+        """Título que saiu manchado, por cores que a UI quase não usa, recebe o degradê das outras janelas."""
+        style = None
+        for rows, columns, inside in _title_bars(art):
+            style = self._bar_style()
+            if style is None:
+                break
+            box = pixels[rows, columns]
+            wanted = _stretch(style, box.shape[0])
+            wrong = np.abs(box.astype(np.float64) - wanted[:, None]).max(2) > 40
+            colors = box.astype(np.int16)
+            uneven = np.abs(colors - np.median(colors, axis=1)[:, None]).max(2) > 30  # na arte, cada linha é de uma cor só
+            if wrong[inside].mean() < 0.25 and uneven[inside].mean() < 0.02:  # uma linha ou outra é a borda da UI
+                continue
+            box[inside] = np.broadcast_to(np.clip(wanted.round(), 0, 255).astype(np.uint8)[:, None], box.shape)[inside]
+        return pixels
 
     def reliability(self) -> float:
         """Quanto a pintura acerta em texturas que a UI já tem: perto de 1 em cor lisa, baixo em degradê."""

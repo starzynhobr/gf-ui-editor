@@ -51,7 +51,7 @@ class ThemeStudioApi:
     def _theme_styler(self, recipe: dict, files: dict[str, Path], xml_dir: Path | None) -> theme_family.FamilyStyler | None:
         """Pintor da família da UI Violet; None quando a base ou a receita não usam ele."""
         current = recipe.get("base_type") == "neutral_preserve"
-        if recipe.get("base_type") == "official_ornate" or not (current or recipe.get("fill")):
+        if recipe.get("base_type") == "official_ornate" or not (current or recipe.get("fill") or recipe.get("pattern")):
             return None
         if not (theme_engine.modern_base_ready() and theme_engine._dir_has_xmls(theme_engine.modern_base_dir())):
             return None
@@ -205,7 +205,7 @@ class ThemeStudioApi:
             "recipe": theme_engine.derive_theme_from_simple(simple),
         }
 
-    def theme_studio_preview(self, recipe: dict, atlas: str | None = None, crop: bool = True) -> dict:
+    def theme_studio_preview(self, recipe: dict, atlas: str | None = None, crop: bool = True, narrow: bool = False) -> dict:
         validated = theme_engine.validate_recipe_json(recipe)
         base_key = self._theme_base_key(validated)
         game_dir = self._theme_game_dir()
@@ -224,7 +224,7 @@ class ThemeStudioApi:
         uv_map = self._theme_uv_cache_map(uv_dir)
         started = time.perf_counter()
         before_png, after_png, width, height = theme_engine.render_preview_png(
-            source, validated, xml_uv_map=uv_map, atlas_key=chosen_key, max_dim=0, crop=bool(crop),
+            source, validated, xml_uv_map=uv_map, atlas_key=chosen_key, max_dim=0, crop=bool(crop), narrow=bool(narrow),
             styler=self._theme_styler(
                 validated, files, project.ui_dir if base_key == "current" and project is not None else theme_engine.modern_base_dir()
             ),

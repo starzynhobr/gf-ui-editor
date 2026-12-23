@@ -160,6 +160,7 @@ export const api = {
   /** × da pílula: ela some até a próxima versão. */
   whatsNewPillDismissed: () => optional<void>('whats_new_pill_dismissed', undefined),
   goHome: () => call<ShellState>('go_home'),
+  closeProject: () => call<ShellState>('close_project'),
   openProject: (root: string) => call<ShellState>('open_project', root),
   browseProject: () => call<ShellState | { error: 'not_a_project' } | null>('browse_project'),
   duplicateProject: (root: string, name: string) => call<{ name: string; error?: 'taken' }>('duplicate_project', root, name),

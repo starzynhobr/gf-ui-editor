@@ -18,6 +18,16 @@ export interface ThemeFill {
   direction: ThemeFillDirection
 }
 
+export type ThemePatternKind = 'carbon' | 'grid' | 'diagonal' | 'dots'
+
+/** Trama no fundo das janelas, por cima da cor lisa ou do degradê. */
+export interface ThemePattern {
+  kind: ThemePatternKind
+  /** 10 a 100. */
+  strength: number
+  size: 1 | 2 | 3
+}
+
 export interface ThemeSimple {
   name: string
   base: ThemeBase
@@ -32,6 +42,7 @@ export interface ThemeSimple {
   xml_font_sync: boolean
   brightness?: number
   fill?: ThemeFill | null
+  pattern?: ThemePattern | null
   outline?: string
   protected_masks?: ThemeMasksMap
   bevel_highlight_strength?: number
@@ -160,8 +171,8 @@ export const themeApi = {
   importBaseFolder: () => call<ThemeImportBaseResult>('theme_studio_import_base_folder'),
   derive: (simple: ThemeSimple) => call<{ recipe: ThemeRecipe }>('theme_studio_derive', simple),
   sampleCurrent: () => call<ThemeSampleResult>('theme_studio_sample_current'),
-  preview: (recipe: ThemeRecipe, atlas: string | null, crop = true) =>
-    call<ThemePreviewResult>('theme_studio_preview', recipe, atlas, crop),
+  preview: (recipe: ThemeRecipe, atlas: string | null, crop = true, narrow = false) =>
+    call<ThemePreviewResult>('theme_studio_preview', recipe, atlas, crop, narrow),
   createProject: (name: string, recipe: ThemeRecipe, simple: ThemeSimple, options?: { inherit_layout?: boolean }) =>
     call<{ started: boolean; reason?: string }>('theme_studio_create_project', name, recipe, simple, options ?? {}),
   apply: (

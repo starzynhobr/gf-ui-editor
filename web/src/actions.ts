@@ -8,6 +8,7 @@ import { setShell, showStatus, useShell, type SidePage } from './store'
 import { ask, confirm, message, prompt } from './ui/dialogs'
 import { openNewProjectDialog } from './home/NewProjectDialog'
 import { confirmDiscard, saveBeforeProjectAction } from './shell/saving'
+import { resetThemeStudio } from './themes'
 
 /** Roda `work` com a barra de progresso (o Python manda os passos pelo evento "progress"). */
 export async function withProgress<T>(label: string, work: () => Promise<T>, unit?: 'bytes'): Promise<T> {
@@ -34,6 +35,12 @@ export async function goHome(): Promise<void> {
   setShell(await api.goHome(), { view: 'home' })
 }
 
+export async function closeProject(): Promise<void> {
+  if (!(await confirmDiscard())) return
+  setShell(await api.closeProject(), { view: 'home' })
+  resetThemeStudio()
+}
+
 export function showPage(page: SidePage): void {
   const { shell } = useShell.getState()
   if (!shell?.project && !shell?.open_path && !shell?.loose_dir) return
@@ -52,9 +59,9 @@ export async function openProject(root: string): Promise<void> {
   }
 }
 
-export async function continueProject(): Promise<void> {
-  const shell = useShell.getState().shell
-  if (shell?.project) await openProject(shell.project.root)
+export async function continueProject(root?: string): Promise<void> {
+  const wanted = root ?? useShell.getState().shell?.project?.root
+  if (wanted) await openProject(wanted)
 }
 
 export async function browseProject(): Promise<void> {

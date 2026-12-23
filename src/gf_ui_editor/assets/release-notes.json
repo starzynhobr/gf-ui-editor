@@ -1,65 +1,231 @@
 {
-  "version": "0.9.2",
+  "version": "0.9.3",
   "date": "2026-12-23",
   "notes": {
     "pt_BR": {
-      "new": [],
-      "improved": [
+      "new": [
         [
-          "Aviso antes do Consertar UI.",
-          "Ao clicar, o editor explica para que serve e quando não usar. Dá para marcar para não mostrar de novo."
+          "Trama nas janelas.",
+          "No Estúdio de Temas, escolha fibra de carbono, quadriculado, linhas diagonais ou pontinhos, com intensidade e tamanho. Combina com cor lisa e com degradê."
         ],
         [
-          "Presets do Estúdio de Temas.",
-          "Ember e Blueprint são os novos temas prontos, no lugar de Sunset e Ink."
+          "Fechar projeto.",
+          "Na tela inicial ou no menu do projeto. O cartão Continuar guarda a última UI para você voltar a ela."
         ]
       ],
-      "fixed": []
+      "improved": [
+        [
+          "Consertar UI mais caprichado.",
+          "Os títulos das janelas trazidas usam o degradê inteiro da sua UI, sem manchas nem riscos."
+        ],
+        [
+          "Prévia maior no Estúdio de Temas.",
+          "Antes e Depois abrem lado a lado, com janelas inteiras à vista."
+        ],
+        [
+          "Textos mais legíveis nos temas.",
+          "Tema escuro com uma parte clara ganha contorno nas letras. Os nomes nas listas de Amigos e Guilda ficam como são."
+        ]
+      ],
+      "fixed": [
+        [
+          "Temas sem sobras da UI Violet.",
+          "A coluna de nomes em Amigos, Pesquisa e Guilda saía amarela, e painéis da Torre, do Arco-íris, do Entalhe e do Casal ficavam roxos."
+        ],
+        [
+          "Degradê na janela inteira.",
+          "Correio e Fama tinham pedaços fora do degradê."
+        ],
+        [
+          "Consertar UI só oferece o que consegue corrigir.",
+          "Um item podia continuar na lista depois de corrigido."
+        ]
+      ]
     },
     "en_US": {
-      "new": [],
-      "improved": [
+      "new": [
         [
-          "Notice before Repair UI.",
-          "When you click it, the editor explains what it is for and when not to use it. You can choose not to see it again."
+          "Window patterns.",
+          "In the Theme Studio, choose carbon fiber, grid, diagonal lines or dots, with strength and size. Works with solid colors and gradients."
         ],
         [
-          "Theme Studio presets.",
-          "Ember and Blueprint are the new ready-made themes, replacing Sunset and Ink."
+          "Close project.",
+          "On the home screen or in the project menu. The Continue card keeps your last UI so you can go back to it."
         ]
       ],
-      "fixed": []
+      "improved": [
+        [
+          "Cleaner Repair UI.",
+          "Titles of the windows it brings in use your UI's full gradient, with no stains or streaks."
+        ],
+        [
+          "Larger preview in the Theme Studio.",
+          "Before and After open side by side, showing whole windows."
+        ],
+        [
+          "Easier to read text in themes.",
+          "A dark theme with a light part now outlines its text. Names in the Friends and Guild lists stay as they are."
+        ]
+      ],
+      "fixed": [
+        [
+          "No UI Violet leftovers in themes.",
+          "The name column in Friends, Search and Guild came out yellow, and panels in the Tower, Rainbow, Carving and Couple windows stayed purple."
+        ],
+        [
+          "Gradient across the whole window.",
+          "Mail and Fame had pieces left out of the gradient."
+        ],
+        [
+          "Repair UI only offers what it can fix.",
+          "An item could stay on the list after being fixed."
+        ]
+      ]
     },
     "es_ES": {
-      "new": [],
-      "improved": [
+      "new": [
         [
-          "Aviso antes de Reparar UI.",
-          "Al hacer clic, el editor explica para qué sirve y cuándo no usarlo. Puedes elegir no volver a verlo."
+          "Trama en las ventanas.",
+          "En el Estudio de Temas, elige fibra de carbono, cuadrícula, líneas diagonales o puntos, con intensidad y tamaño. Combina con color liso y con degradado."
         ],
         [
-          "Temas listos del Estudio de Temas.",
-          "Ember y Blueprint son los nuevos temas listos, en lugar de Sunset e Ink."
+          "Cerrar proyecto.",
+          "En la pantalla de inicio o en el menú del proyecto. La tarjeta Continuar guarda la última UI para que puedas volver a ella."
         ]
       ],
-      "fixed": []
+      "improved": [
+        [
+          "Reparar UI más cuidado.",
+          "Los títulos de las ventanas que añade usan el degradado completo de tu UI, sin manchas ni rayas."
+        ],
+        [
+          "Vista previa más grande en el Estudio de Temas.",
+          "Antes y Después se abren lado a lado, con ventanas enteras a la vista."
+        ],
+        [
+          "Textos más legibles en los temas.",
+          "Un tema oscuro con una parte clara ahora lleva contorno en las letras. Los nombres de las listas de Amigos y Gremio quedan como están."
+        ]
+      ],
+      "fixed": [
+        [
+          "Temas sin restos de la UI Violet.",
+          "La columna de nombres en Amigos, Búsqueda y Gremio salía amarilla, y paneles de la Torre, el Arcoíris, el Tallado y la Pareja quedaban morados."
+        ],
+        [
+          "Degradado en toda la ventana.",
+          "Correo y Fama tenían partes fuera del degradado."
+        ],
+        [
+          "Reparar UI solo ofrece lo que puede corregir.",
+          "Un elemento podía seguir en la lista después de corregirlo."
+        ]
+      ]
     },
     "fr_FR": {
-      "new": [],
-      "improved": [
+      "new": [
         [
-          "Avis avant Réparer l’UI.",
-          "Au clic, l’éditeur explique à quoi il sert et quand ne pas l’utiliser. Vous pouvez choisir de ne plus le voir."
+          "Trame dans les fenêtres.",
+          "Dans le Studio de thèmes, choisissez fibre de carbone, quadrillage, lignes diagonales ou points, avec intensité et taille. Fonctionne avec une couleur unie ou un dégradé."
         ],
         [
-          "Préréglages du Studio de thèmes.",
-          "Ember et Blueprint sont les nouveaux thèmes prêts à l’emploi, à la place de Sunset et Ink."
+          "Fermer le projet.",
+          "Sur l'écran d'accueil ou dans le menu du projet. La carte Continuer garde la dernière UI pour y revenir."
         ]
       ],
-      "fixed": []
+      "improved": [
+        [
+          "Réparer l'UI plus soigné.",
+          "Les titres des fenêtres ajoutées reprennent le dégradé complet de votre UI, sans taches ni rayures."
+        ],
+        [
+          "Aperçu plus grand dans le Studio de thèmes.",
+          "Avant et Après s'ouvrent côte à côte, avec des fenêtres entières visibles."
+        ],
+        [
+          "Textes plus lisibles dans les thèmes.",
+          "Un thème sombre avec une partie claire ajoute un contour aux lettres. Les noms des listes d'Amis et de Guilde restent tels quels."
+        ]
+      ],
+      "fixed": [
+        [
+          "Thèmes sans restes de l'UI Violet.",
+          "La colonne des noms dans Amis, Recherche et Guilde sortait en jaune, et des panneaux de la Tour, de l'Arc-en-ciel, de la Gravure et du Couple restaient violets."
+        ],
+        [
+          "Dégradé sur toute la fenêtre.",
+          "Courrier et Renommée avaient des morceaux hors du dégradé."
+        ],
+        [
+          "Réparer l'UI ne propose que ce qu'il peut corriger.",
+          "Un élément pouvait rester dans la liste après correction."
+        ]
+      ]
     }
   },
   "history": [
+    {
+      "version": "0.9.2",
+      "date": "2026-12-23",
+      "notes": {
+        "pt_BR": {
+          "new": [],
+          "improved": [
+            [
+              "Aviso antes do Consertar UI.",
+              "Ao clicar, o editor explica para que serve e quando não usar. Dá para marcar para não mostrar de novo."
+            ],
+            [
+              "Presets do Estúdio de Temas.",
+              "Ember e Blueprint são os novos temas prontos, no lugar de Sunset e Ink."
+            ]
+          ],
+          "fixed": []
+        },
+        "en_US": {
+          "new": [],
+          "improved": [
+            [
+              "Notice before Repair UI.",
+              "When you click it, the editor explains what it is for and when not to use it. You can choose not to see it again."
+            ],
+            [
+              "Theme Studio presets.",
+              "Ember and Blueprint are the new ready-made themes, replacing Sunset and Ink."
+            ]
+          ],
+          "fixed": []
+        },
+        "es_ES": {
+          "new": [],
+          "improved": [
+            [
+              "Aviso antes de Reparar UI.",
+              "Al hacer clic, el editor explica para qué sirve y cuándo no usarlo. Puedes elegir no volver a verlo."
+            ],
+            [
+              "Temas listos del Estudio de Temas.",
+              "Ember y Blueprint son los nuevos temas listos, en lugar de Sunset e Ink."
+            ]
+          ],
+          "fixed": []
+        },
+        "fr_FR": {
+          "new": [],
+          "improved": [
+            [
+              "Avis avant Réparer l’UI.",
+              "Au clic, l’éditeur explique à quoi il sert et quand ne pas l’utiliser. Vous pouvez choisir de ne plus le voir."
+            ],
+            [
+              "Préréglages du Studio de thèmes.",
+              "Ember et Blueprint sont les nouveaux thèmes prêts à l’emploi, à la place de Sunset et Ink."
+            ]
+          ],
+          "fixed": []
+        }
+      }
+    },
     {
       "version": "0.9.1",
       "date": "2026-12-23",

@@ -37,6 +37,11 @@ export const useThemeStudio = create<ThemeStudioStore>(() => ({
   selectedAtlas: null,
 }))
 
+/** Esquece o tema do projeto que foi fechado: a próxima abertura começa do primeiro preset. */
+export function resetThemeStudio(): void {
+  useThemeStudio.setState({ open: false, activePresetId: null, simple: { ...DEFAULT_SIMPLE }, recipe: null, selectedAtlas: null })
+}
+
 export function openThemeStudio(): void {
   useThemeStudio.setState({ open: true })
 }

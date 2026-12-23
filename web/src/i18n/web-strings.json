@@ -3973,5 +3973,60 @@
     "en_US": "Got it, do not show again",
     "es_ES": "Entendido, no mostrar de nuevo",
     "fr_FR": "Compris, ne plus afficher"
+  },
+  "Trama": {
+    "en_US": "Texture",
+    "es_ES": "Trama",
+    "fr_FR": "Trame"
+  },
+  "Sem trama": {
+    "en_US": "No texture",
+    "es_ES": "Sin trama",
+    "fr_FR": "Sans trame"
+  },
+  "Fibra de carbono": {
+    "en_US": "Carbon fiber",
+    "es_ES": "Fibra de carbono",
+    "fr_FR": "Fibre de carbone"
+  },
+  "Quadriculado": {
+    "en_US": "Grid",
+    "es_ES": "Cuadrícula",
+    "fr_FR": "Quadrillage"
+  },
+  "Linhas diagonais": {
+    "en_US": "Diagonal lines",
+    "es_ES": "Líneas diagonales",
+    "fr_FR": "Lignes diagonales"
+  },
+  "Pontos": {
+    "en_US": "Dots",
+    "es_ES": "Puntos",
+    "fr_FR": "Points"
+  },
+  "Intensidade da trama": {
+    "en_US": "Texture strength",
+    "es_ES": "Intensidad de la trama",
+    "fr_FR": "Intensité de la trame"
+  },
+  "Fina": {
+    "en_US": "Fine",
+    "es_ES": "Fina",
+    "fr_FR": "Fine"
+  },
+  "Média": {
+    "en_US": "Medium",
+    "es_ES": "Mediana",
+    "fr_FR": "Moyenne"
+  },
+  "Grande": {
+    "en_US": "Large",
+    "es_ES": "Grande",
+    "fr_FR": "Grande"
+  },
+  "Fechar projeto": {
+    "en_US": "Close project",
+    "es_ES": "Cerrar proyecto",
+    "fr_FR": "Fermer le projet"
   }
 }

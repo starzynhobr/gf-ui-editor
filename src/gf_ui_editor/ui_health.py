@@ -562,7 +562,7 @@ class _Checker:
         official_text = game_updates.official_text_for(self.game_dir, relative) if self.family.folder is not None else None
         official = {control.window_id: control.style for control in _controls(official_text)} if official_text else {}
         images = [c for c in controls if c.visible and c.texture and c.states and c.style == "268435456" and not c.is_root]
-        wrong, outside_texture, outside_window, missing = [], {}, [], {}
+        wrong, outside_texture, outside_window, outside_same, missing = [], {}, [], [], {}
         for control in controls:
             known = reference.get(control.window_id)
             shown = control.visible and control.rect[2:] != (0, 0) or control.style == "33554432"
@@ -599,7 +599,8 @@ class _Checker:
             if control.style in _BUTTONS and root[2] > 40 and root[3] > 40 and 0 < _gap(control, root) < 300:
                 on_panel = any(_gap(control, image.rect) <= 0 for image in images)
                 if not on_panel and not (known is not None and _gap(known, reference_root) > 0):
-                    outside_window.append(control.window_id)
+                    # no mesmo lugar da base: trocar pelo dela não muda nada
+                    (outside_same if known is not None and known.rect == control.rect else outside_window).append(control.window_id)
         overlapping = self._old_layout(relative, controls) if self.family.folder is not None else []
         if not overlapping and reference and official and Path(relative).name.lower() not in _STACKED:
             # texto, slot e botão que o jogo não tem mais: ninguém os esconde e ficam por cima da janela
@@ -635,6 +636,8 @@ class _Checker:
             issues.append(Issue("no_mouse", relative, silent))
         if outside_window:
             issues.extend(self._split(Issue("outside_window", relative, outside_window)))
+        if outside_same:
+            issues.append(Issue("outside_window", relative, outside_same))
         for (texture, inherited), ids in outside_texture.items():
             issues.extend(self._split(Issue("outside_texture", relative, ids, texture, inherited)))
         issues.extend(Issue("missing_texture", relative, ids, texture) for texture, ids in missing.items())

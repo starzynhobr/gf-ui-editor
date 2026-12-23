@@ -100,7 +100,10 @@
 .gf-ts-seg-3 { grid-template-columns: 1fr 1fr 1fr; }
 
 .gf-ts-seg button {
-  height: 28px;
+  min-height: 28px;
+  padding: 2px 4px;
+  line-height: 1.2;
+  text-wrap: balance;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 550;
