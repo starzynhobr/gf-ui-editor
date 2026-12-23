@@ -17,17 +17,17 @@ import tempfile
 
 import numpy as np
 
-from . import family_base, game_updates, gamedata, frames, gradient, missing_windows, project as project_module, repaint, theme_engine
+from . import coins, family_base, game_updates, gamedata, frames, gradient, missing_windows, project as project_module, repaint, theme_engine
 from .xml_document import ANY_TAG_RE, DocumentError, UIDocument
 
 GUIDE = (0, 255, 33)  # cor das linhas-guia das texturas da família da UI Violet
 _GUIDE_ICON = 20
 SHIFT = 3  # maior desalinhamento procurado, em pixels
-FIXABLE = ("guide_lines", "wrong_type", "shifted", "no_mouse")
+FIXABLE = ("guide_lines", "wrong_type", "shifted", "no_mouse", "narrow_gold")
 # O jogo só entrega o mouse a um slot com Visible="1" escrito no XML (FUN_00a15090). Nem a UI Violet
 # o traz no ícone do VIP, que por isso aparece sem os detalhes.
 _NEEDS_MOUSE = {"basicchar.xml": ("8300", "8301")}
-ORDER = ("broken_xml", "old_layout", "old_background", "no_room", "wrong_type", "no_mouse", "missing_texture", "outside_texture", "outside_window", "shifted", "guide_lines", "missing_window")
+ORDER = ("broken_xml", "old_layout", "old_background", "no_room", "wrong_type", "no_mouse", "narrow_gold", "missing_texture", "outside_texture", "outside_window", "shifted", "guide_lines", "missing_window")
 
 _STATE_RE = re.compile(r"<(\w+?)UV\b([^>]*)>")
 _STYLE_RE = re.compile(r'\bCtrlType\s*=\s*"([^"]*)"')
@@ -326,6 +326,9 @@ class _Checker:
             return None
         window = missing_windows.window_box(_controls(self.project.resolve(relative).read_bytes().decode(UIDocument.encoding, "replace")))
         return self.gradient.paint_crop(pair[0][area], missing_windows.box_in(control.rect, window))
+
+    def pixels(self, texture: str) -> np.ndarray | None:
+        return _pixels(self.textures[texture]) if texture in self.textures else None
 
     def size(self, texture: str) -> tuple[int, int] | None:
         if texture not in self.sizes:
@@ -634,6 +637,14 @@ class _Checker:
         ]
         if silent:
             issues.append(Issue("no_mouse", relative, silent))
+        if not overlapping:
+            narrow = [row.field for row, _ground in coins.old_rows(relative, controls, self.pixels)]
+            narrow += coins.old_prices(relative, controls)
+            sort_button = coins.old_sort_button(relative, controls)
+            if sort_button is not None:
+                narrow.append(sort_button[0].window_id)
+            if narrow:
+                issues.append(Issue("narrow_gold", relative, narrow))
         if outside_window:
             issues.extend(self._split(Issue("outside_window", relative, outside_window)))
         if outside_same:
@@ -741,6 +752,33 @@ def _move_controls(text: str, reference: str, ids: list[str]) -> str:
     return text
 
 
+def _place(text: str, places: dict[str, Rect]) -> str:
+    for control in sorted(_controls(text), key=lambda item: item.start, reverse=True):
+        if control.window_id in places:
+            left, top, width, height = places[control.window_id]
+            block = _replace_tag_values(text[control.start:control.end], {
+                "WindowLeft": left, "WindowTop": top, "WindowHeight": width, "WindowWidth": height,
+            })
+            text = text[:control.start] + block + text[control.end:]
+    return text
+
+
+def _widen_sort_button(text: str) -> str:
+    """O botão Organizar usa a arte e os estados do outro botão da mochila."""
+    found = coins.old_sort_button("Inventory.xml", _controls(text))
+    if found is None:
+        return text
+    button, like, rect = found
+    art = re.compile(r"<BackGroundMap\b.*?</BackGroundMap>", re.S), re.compile(r"<ButtonNode\b.*?</ButtonNode>", re.S)
+    block, source = text[button.start:button.end], text[like.start:like.end]
+    for tag in art:
+        new = tag.search(source)
+        if new is None or tag.search(block) is None:
+            return text
+        block = tag.sub(lambda _match, new=new: new.group(), block, count=1)
+    return _place(text[:button.start] + block + text[button.end:], {button.window_id: rect})
+
+
 def _use_texture(text: str, window_id: str, texture: str) -> str:
     """O controle passa a desenhar esta textura desde o canto."""
     control = next(item for item in _controls(text) if item.window_id == window_id)
@@ -795,6 +833,41 @@ def _fix_shift(text: str, window_id: str, dx: int, dy: int) -> str:
             tag = tag.replace("<NorUV", f'<NorUV NorUV{side}="{value}"', 1)
     block = block[:match.start()] + tag + block[match.end():]
     return text[:control.start] + block + text[control.end:]
+
+
+def _fix_gold(project: project_module.Project, checker: _Checker, relative: str, edit, changed: list[str]) -> None:
+    """Refaz as linhas de moedas; relê a janela, que as outras correções podem ter trocado."""
+
+    def art(texture: str) -> np.ndarray | None:
+        try:
+            return _pixels(project.resolve(texture))
+        except (OSError, ValueError):
+            return checker.pixels(texture)
+
+    controls = _controls(project.resolve(relative).read_bytes().decode(UIDocument.encoding, "replace"))
+    places = coins.old_prices(relative, controls)
+    grounds: dict[str, tuple[_Control, list[coins.Row]]] = {}
+    for row, ground in coins.old_rows(relative, controls, art):
+        grounds.setdefault(ground.window_id, (ground, []))[1].append(row)
+        places.update(row.moves)
+    for ground, rows in grounds.values():
+        left, top, width, height = ground.states[0]
+        pixels = art(ground.texture.lower())[top:top + height, left:left + width]
+        for row in rows:
+            pixels = coins.widen(pixels, row, *((0, 0) if ground.is_root else ground.rect[:2]))
+        # .dds próprio: outras janelas recortam a mesma textura
+        name = f"bg-{Path(relative).stem.lower()}-{ground.window_id}.dds"
+        with tempfile.TemporaryDirectory() as folder:
+            staged = Path(folder) / name
+            theme_engine.write_dds_bgra(staged, theme_engine.make_bgra32_dds_header(width, height), pixels, compress_large=False)
+            project.write_from(name, staged)
+        if ground.texture.lower() != name:
+            edit(relative, lambda text, i=ground.window_id, name=name: _use_texture(_move_patches(text, i, name), i, name))
+        changed.append(name)
+    if places:
+        edit(relative, lambda text: _place(text, places))
+    if coins.old_sort_button(relative, controls) is not None:
+        edit(relative, _widen_sort_button)
 
 
 def fix(
@@ -899,6 +972,9 @@ def fix(
                 project.write_from(name, staged)
             edit(relative, lambda text, i=control.window_id, name=name: _use_texture(_move_patches(text, i, name), i, name))
             changed.append(name)
+    for issue in issues:
+        if issue.kind == "narrow_gold":
+            _fix_gold(project, checker, issue.file, edit, changed)
     # Por último: as medidas acima leem as texturas como estavam.
     guides = {issue.texture for issue in issues if issue.kind == "guide_lines"}
     for relative in missing:  # as janelas novas usam texturas que ninguém recortava antes

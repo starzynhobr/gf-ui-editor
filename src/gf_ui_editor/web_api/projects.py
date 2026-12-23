@@ -9,6 +9,7 @@ ficam no front (i18n); aqui só vão chaves e dados.
 from __future__ import annotations
 
 import json
+import shutil
 import os
 from pathlib import Path
 import threading
@@ -283,6 +284,27 @@ class ProjectsApi:
 
     def open_folder(self, path: str) -> None:
         desktop.open_path(Path(path))
+
+    def show_in_folder(self, path: str) -> bool:
+        """Pasta aberta com o arquivo selecionado. False: num projeto leve ele só existe na cópia oficial."""
+        return desktop.show_in_folder(Path(path))
+
+    def export_file(self, path: str) -> str | None:
+        """Salva uma cópia de um arquivo só onde a pessoa escolher. None se cancelou."""
+        source = Path(path).resolve()
+        project = self._project_for_path(source)
+        if project is not None:
+            source = project.read_path(source).resolve()
+        suffix = source.suffix.lower()
+        kind = "Imagem" if suffix in (".dds", ".tga") else "Arquivo"
+        target = self._ask_path("save", Path.home() / "Documents", (f"{kind} (*{suffix})",), Path(path).name)
+        if target is None:
+            return None
+        if target.suffix.lower() != suffix:
+            target = target.with_name(target.name + suffix)
+        if target.resolve() != source:
+            shutil.copyfile(source, target)
+        return str(target)
 
     def open_url(self, url: str) -> None:
         if not url.startswith("https://"):

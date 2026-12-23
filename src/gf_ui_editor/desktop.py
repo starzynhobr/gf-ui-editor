@@ -52,6 +52,20 @@ def open_path(path: Path) -> None:
         subprocess.Popen(["xdg-open", str(path)])
 
 
+def show_in_folder(path: Path, launch: Callable[[str], object] | None = None) -> bool:
+    """Abre a pasta com o arquivo selecionado. False se ele não existe: abre só a pasta mais próxima."""
+    path = path.resolve()
+    if not path.is_file():
+        open_path(next(parent for parent in path.parents if parent.is_dir()))
+        return False
+    if sys.platform == "win32":
+        # Em texto: o Explorer não entende as aspas que uma lista de argumentos poria em volta de tudo.
+        (launch or subprocess.Popen)(f'explorer.exe /select,"{path}"')
+    else:
+        open_path(path.parent)
+    return True
+
+
 def open_url(url: str) -> None:
     webbrowser.open(url)
 

@@ -1,10 +1,11 @@
 // Menu de contexto da lista de arquivos: renomear, apagar e restaurar versão (como a clássica).
+import { toast } from 'sonner'
 import { api, errorText, type FileHistory } from '../api'
 import { openXml, refreshShell } from '../actions'
 import { t } from '../i18n'
 import { showStatus, useShell } from '../store'
 import { docState, revert } from '../shell/doc'
-import { confirmDiscard } from '../shell/saving'
+import { confirmDiscard, saveBeforeProjectAction } from '../shell/saving'
 import { confirm, message, prompt } from '../ui/dialogs'
 import { openDiffDialog } from '../ui/DiffDialog'
 import type { MenuItem } from '../ui/Menu'
@@ -23,6 +24,31 @@ export function backupLabel(name: string, stamp: string | null, now = new Date()
   if (days === 0) return `${t('hoje')} ${time}`
   if (days === 1) return `${t('ontem')} ${time}`
   return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')} ${time}`
+}
+
+export async function showInFolder(path: string): Promise<void> {
+  try {
+    if (!(await api.showInFolder(path))) {
+      showStatus(t('{name} ainda é igual ao oficial, por isso não está na pasta do projeto.', { name: baseName(path) }), 10)
+    }
+  } catch (error) {
+    await message('error', t('Abrir pasta'), errorText(error))
+  }
+}
+
+/** Cópia de um arquivo só, para mandar para outra pessoa. */
+export async function exportFile(path: string): Promise<void> {
+  if (isOpen(path) && !(await saveBeforeProjectAction())) return
+  try {
+    const target = await api.exportFile(path)
+    if (!target) return
+    toast(t('{name} exportado.', { name: baseName(target) }), {
+      duration: 8000,
+      action: { label: t('Abrir pasta'), onClick: () => void showInFolder(target) },
+    })
+  } catch (error) {
+    await message('error', t('Exportar arquivo…'), errorText(error))
+  }
 }
 
 export async function renameFile(path: string): Promise<void> {

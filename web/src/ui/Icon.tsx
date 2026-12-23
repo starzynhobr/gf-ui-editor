@@ -44,6 +44,7 @@ const PATHS: Record<string, string> = {
   focus: 'M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0M12 12m-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0',
   undo: 'M9 14l-4-4 4-4M5 10h11a4 4 0 1 1 0 8h-1',
   redo: 'M15 14l4-4-4-4M19 10H8a4 4 0 1 0 0 8h1',
+  'file-export': 'M14 3v4a1 1 0 0 0 1 1h4M11.5 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v5M14 19h7M18 16l3 3-3 3',
   'file-import': 'M14 3v4a1 1 0 0 0 1 1h4M5 13V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2h-5.5M2 19h7M6 16l3 3-3 3',
 }
 

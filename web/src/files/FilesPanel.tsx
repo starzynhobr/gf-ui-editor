@@ -13,7 +13,7 @@ import { api, type FileListData, type SectionKind } from '../api'
 import { useT } from '../i18n'
 import { showStatus, useShell } from '../store'
 import { openXml } from '../actions'
-import { projectFileItems } from './fileActions'
+import { exportFile, projectFileItems, showInFolder } from './fileActions'
 import { Icon } from '../ui/Icon'
 import { EmptyState } from '../ui/EmptyState'
 import { openMenu, type MenuItem } from '../ui/Menu'
@@ -187,7 +187,8 @@ export default function FilesPanel() {
         },
       })
     }
-    items.push({ label: t('Abrir pasta'), icon: 'folder-open', onClick: () => void api.openFolder(data.directory!) })
+    items.push({ label: t('Abrir pasta'), icon: 'folder-open', onClick: () => void showInFolder(path) })
+    items.push({ label: t('Exportar arquivo…'), icon: 'file-export', onClick: () => void exportFile(path) })
     void api
       .fileHistory(path)
       .catch(() => null)

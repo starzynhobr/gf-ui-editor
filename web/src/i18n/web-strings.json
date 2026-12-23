@@ -3489,11 +3489,6 @@
     "es_ES": "Otros {count} recortes fuera de la textura existen iguales en la propia UI Violet, casi todos en ventanas antiguas.",
     "fr_FR": "{count} autres découpes hors de la texture existent à l'identique dans l'UI Violet, presque toutes dans d'anciennes fenêtres."
   },
-  "O que não tem caixa de seleção precisa de ajuste à mão.": {
-    "en_US": "Items without a checkbox need to be adjusted by hand.",
-    "es_ES": "Lo que no tiene casilla necesita ajuste a mano.",
-    "fr_FR": "Les éléments sans case à cocher doivent être ajustés à la main."
-  },
   "Recorte do WindowID {id}": {
     "en_US": "Crop of WindowID {id}",
     "es_ES": "Recorte del WindowID {id}",
@@ -4128,5 +4123,35 @@
     "en_US": "Game XML and textures. You see what changes before confirming.",
     "es_ES": "XML y texturas del juego. Ves qué cambia antes de confirmar.",
     "fr_FR": "XML et textures du jeu. Vous voyez ce qui change avant de confirmer."
+  },
+  "Ouro com espaço para 5 dígitos": {
+    "en_US": "Gold with room for 5 digits",
+    "es_ES": "Oro con espacio para 5 dígitos",
+    "fr_FR": "Or avec de la place pour 5 chiffres"
+  },
+  "Hoje o ouro vai até 999999. Corrigir alarga a caixa do ouro com a arte desta UI, empurra prata e bronze e, na mochila, ajusta o botão Organizar.": {
+    "en_US": "Gold now goes up to 999999. Fixing widens the gold box using this UI's art, pushes silver and bronze and, in the bag, adjusts the Sort button.",
+    "es_ES": "Hoy el oro llega hasta 999999. Corregir ensancha la caja del oro con el arte de esta UI, desplaza plata y bronce y, en la mochila, ajusta el botón Organizar.",
+    "fr_FR": "L'or va maintenant jusqu'à 999999. Corriger élargit la case de l'or avec l'art de cette UI, décale l'argent et le bronze et, dans le sac, ajuste le bouton Trier."
+  },
+  "Exportar arquivo…": {
+    "en_US": "Export file…",
+    "es_ES": "Exportar archivo…",
+    "fr_FR": "Exporter le fichier…"
+  },
+  "{name} exportado.": {
+    "en_US": "{name} exported.",
+    "es_ES": "{name} exportado.",
+    "fr_FR": "{name} exporté."
+  },
+  "{name} ainda é igual ao oficial, por isso não está na pasta do projeto.": {
+    "en_US": "{name} is still the same as the official one, so it isn't in the project folder.",
+    "es_ES": "{name} aún es igual al oficial, por eso no está en la carpeta del proyecto.",
+    "fr_FR": "{name} est encore identique à l'officiel, il n'est donc pas dans le dossier du projet."
+  },
+  "Precisa de ajuste à mão": {
+    "en_US": "Needs manual adjustment",
+    "es_ES": "Requiere ajuste manual",
+    "fr_FR": "À ajuster à la main"
   }
 }

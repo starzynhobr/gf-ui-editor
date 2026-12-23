@@ -337,3 +337,29 @@ def test_continue_card_survives_a_deleted_project(tmp_path: Path, game: Path, pr
     api.close_project()
     api.prefs.set("closed_project", str(tmp_path / "apagado"))
     assert api.home_data()["continue"]["name"] == "Teste"
+
+
+def test_export_file_copies_only_the_chosen_file(tmp_path: Path) -> None:
+    source = tmp_path / "ui" / "Menu.xml"
+    source.parent.mkdir()
+    source.write_bytes(b"<menu/>")
+    api = Api(tmp_path, [str(tmp_path / "copia"), None, str(source)])
+    assert api.export_file(str(source)) == str(tmp_path / "copia.xml")
+    assert (tmp_path / "copia.xml").read_bytes() == b"<menu/>"
+    assert api.export_file(str(source)) is None
+    assert api.export_file(str(source)) == str(source) and source.read_bytes() == b"<menu/>"
+
+
+def test_show_in_folder_selects_the_file(tmp_path: Path, monkeypatch) -> None:
+    from gf_ui_editor import desktop
+
+    opened: list = []
+    monkeypatch.setattr(desktop, "open_path", opened.append)
+    monkeypatch.setattr(desktop.sys, "platform", "win32")
+    source = tmp_path / "GF UI, teste" / "Menu.xml"
+    source.parent.mkdir()
+    source.write_bytes(b"<menu/>")
+    assert desktop.show_in_folder(source, opened.append)
+    assert opened == [f'explorer.exe /select,"{source.resolve()}"']
+    assert not desktop.show_in_folder(source.with_name("Outro.xml"), opened.append)
+    assert opened[-1] == source.parent.resolve()

@@ -20,6 +20,8 @@ export function kindText(kind: UiIssueKind): [string, string] {
       return [t('Controle de tipo errado'), t('O jogo espera outro tipo de controle e pode não mostrar o conteúdo.')]
     case 'no_mouse':
       return [t('Ícone sem os detalhes ao passar o mouse'), t('O ícone do VIP aparece, mas o jogo ignora o mouse nele. Corrigir só liga isso; a posição não muda.')]
+    case 'narrow_gold':
+      return [t('Ouro com espaço para 5 dígitos'), t('Hoje o ouro vai até 999999. Corrigir alarga a caixa do ouro com a arte desta UI, empurra prata e bronze e, na mochila, ajusta o botão Organizar.')]
     case 'missing_texture':
       return [t('Textura que não existe'), t('O arquivo .dds não está na UI nem no jogo.')]
     case 'outside_texture':
@@ -45,13 +47,19 @@ function familyText(report: UiCheck): string {
 
 function Check({ report, onDone }: { report: UiCheck; onDone: (choice: UiCheckChoice | null) => void }) {
   useT()
-  const groups = useMemo(() => {
-    const found = new Map<UiIssueKind, number[]>()
-    report.issues.forEach((issue, index) => {
-      if (!issue.inherited) found.set(issue.kind, [...(found.get(issue.kind) ?? []), index])
-    })
-    return [...found]
-  }, [report])
+  // O que o botão resolve vem primeiro; o que é à mão fica recolhido embaixo.
+  const [groups, manual] = useMemo(
+    () =>
+      [true, false].map((fixable) => {
+        const found = new Map<UiIssueKind, number[]>()
+        report.issues.forEach((issue, index) => {
+          if (!issue.inherited && issue.fixable === fixable) found.set(issue.kind, [...(found.get(issue.kind) ?? []), index])
+        })
+        return [...found]
+      }),
+    [report],
+  )
+  const manualCount = manual.reduce((sum, [, indexes]) => sum + indexes.length, 0)
   const inherited = report.issues.filter((issue) => issue.inherited).length
   const [checked, setChecked] = useState<Set<number>>(
     () => new Set(report.issues.flatMap((issue, index) => (issue.fixable && !issue.inherited ? [index] : []))),
@@ -71,6 +79,43 @@ function Check({ report, onDone }: { report: UiCheck; onDone: (choice: UiCheckCh
       if (!next.delete(index)) next.add(index)
       return next
     })
+  const section = ([kind, indexes]: [UiIssueKind, number[]]) => {
+    const [title, detail] = kindText(kind)
+    return (
+      <section key={kind} data-testid={`ui-check-${kind}`}>
+        <div className="font-semibold text-bright">
+          {title} <span className="font-mono text-[11px] text-warning">{indexes.length}</span>
+        </div>
+        <div className="mb-1.5 text-[12px] leading-snug text-muted">{detail}</div>
+        <div className="rounded-md border border-border bg-card">
+          {indexes.map((index) => {
+            const issue = report.issues[index]
+            return (
+              <div key={index} className="flex items-center gap-2.5 border-b border-border/60 px-3 py-1.5 text-[12.5px] last:border-b-0">
+                {issue.fixable && (
+                  <input type="checkbox" aria-label={issue.file} checked={checked.has(index)} onChange={() => toggle(index)} />
+                )}
+                <span className="min-w-0 flex-1 truncate text-text">
+                  {issue.file}
+                  {issue.ids.length > 0 && (
+                    <span className="ml-2 font-mono text-[11px] text-muted">
+                      {issue.ids.slice(0, 6).join(', ')}
+                      {issue.ids.length > 6 ? '…' : ''}
+                    </span>
+                  )}
+                </span>
+                {issue.ids.length > 0 && (
+                  <button className="text-[12px] text-accent-text hover:underline" onClick={() => onDone({ open: issue })}>
+                    {t('Abrir')}
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </section>
+    )
+  }
   return (
     <Modal
       title={t('Consertar UI')}
@@ -91,8 +136,8 @@ function Check({ report, onDone }: { report: UiCheck; onDone: (choice: UiCheckCh
         <p className="text-[12.5px] leading-snug text-text">
           {t('Escolha o que consertar. Antes de mudar qualquer coisa, o editor guarda uma cópia em Versões do projeto.')}
         </p>
-        {!groups.length && !missing.length && <div className="font-semibold text-bright">{t('Nenhum defeito encontrado.')}</div>}
-        <div className="max-h-[400px] space-y-3 overflow-y-auto">
+        {!groups.length && !manual.length && !missing.length && <div className="font-semibold text-bright">{t('Nenhum defeito encontrado.')}</div>}
+        <div className="max-h-[min(400px,50vh)] space-y-3 overflow-y-auto">
           {missing.length > 0 && (
             <section data-testid="ui-check-controls">
               <div className="font-semibold text-bright">
@@ -117,50 +162,21 @@ function Check({ report, onDone }: { report: UiCheck; onDone: (choice: UiCheckCh
               </div>
             </section>
           )}
-          {groups.map(([kind, indexes]) => {
-            const [title, detail] = kindText(kind)
-            return (
-              <section key={kind} data-testid={`ui-check-${kind}`}>
-                <div className="font-semibold text-bright">
-                  {title} <span className="font-mono text-[11px] text-warning">{indexes.length}</span>
-                </div>
-                <div className="mb-1.5 text-[12px] leading-snug text-muted">{detail}</div>
-                <div className="rounded-md border border-border bg-card">
-                  {indexes.map((index) => {
-                    const issue = report.issues[index]
-                    return (
-                      <div key={index} className="flex items-center gap-2.5 border-b border-border/60 px-3 py-1.5 text-[12.5px] last:border-b-0">
-                        {issue.fixable && (
-                          <input type="checkbox" aria-label={issue.file} checked={checked.has(index)} onChange={() => toggle(index)} />
-                        )}
-                        <span className="min-w-0 flex-1 truncate text-text">
-                          {issue.file}
-                          {issue.ids.length > 0 && (
-                            <span className="ml-2 font-mono text-[11px] text-muted">
-                              {issue.ids.slice(0, 6).join(', ')}
-                              {issue.ids.length > 6 ? '…' : ''}
-                            </span>
-                          )}
-                        </span>
-                        {issue.ids.length > 0 && (
-                          <button className="text-[12px] text-accent-text hover:underline" onClick={() => onDone({ open: issue })}>
-                            {t('Abrir')}
-                          </button>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              </section>
-            )
-          })}
+          {groups.map(section)}
+          {manual.length > 0 && (
+            <details open={!groups.length && !missing.length} data-testid="ui-check-manual">
+              <summary className="cursor-pointer font-semibold text-bright">
+                {t('Precisa de ajuste à mão')} <span className="font-mono text-[11px] text-warning">{manualCount}</span>
+              </summary>
+              <div className="mt-2 space-y-3">{manual.map(section)}</div>
+            </details>
+          )}
         </div>
         {inherited > 0 && (
           <p className="text-[12px] leading-snug text-muted">
             {t('Outros {count} recortes fora da textura existem iguais na própria UI Violet, quase todos em telas antigas.', { count: inherited })}
           </p>
         )}
-        {groups.length > 0 && <p className="text-[12px] leading-snug text-muted">{t('O que não tem caixa de seleção precisa de ajuste à mão.')}</p>}
         <p className="text-[12px] leading-snug text-muted" data-testid="ui-check-family">
           {familyText(report)}
         </p>

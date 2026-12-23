@@ -97,7 +97,7 @@ export interface GameExtra {
 }
 
 export type UiIssueKind =
-  | 'broken_xml' | 'old_layout' | 'old_background' | 'no_room' | 'wrong_type' | 'no_mouse' | 'missing_texture' | 'outside_texture' | 'outside_window' | 'shifted' | 'guide_lines' | 'missing_window'
+  | 'broken_xml' | 'old_layout' | 'old_background' | 'no_room' | 'wrong_type' | 'no_mouse' | 'narrow_gold' | 'missing_texture' | 'outside_texture' | 'outside_window' | 'shifted' | 'guide_lines' | 'missing_window'
 
 export interface UiIssue {
   kind: UiIssueKind
