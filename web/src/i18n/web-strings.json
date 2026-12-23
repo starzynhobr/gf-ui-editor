@@ -3943,5 +3943,35 @@
     "en_US": "{count} images outside the UI go along (damage numbers, sprite balloons).",
     "es_ES": "Van también {count} imágenes fuera de la UI (números de daño, globos de los sprites).",
     "fr_FR": "{count} images hors de l'UI sont incluses (chiffres de dégâts, bulles des sprites)."
+  },
+  "Consertar UI (em teste)": {
+    "en_US": "Repair UI (testing)",
+    "es_ES": "Reparar UI (en pruebas)",
+    "fr_FR": "Réparer l’UI (en test)"
+  },
+  "Serve para UIs antigas ou quebradas: que fecham o jogo, mostram botões soltos ou não têm as janelas novas.": {
+    "en_US": "Made for old or broken UIs: the ones that close the game, show stray buttons or lack the new windows.",
+    "es_ES": "Sirve para UIs antiguas o rotas: las que cierran el juego, muestran botones sueltos o no tienen las ventanas nuevas.",
+    "fr_FR": "Prévu pour les UI anciennes ou cassées : celles qui ferment le jeu, affichent des boutons isolés ou n’ont pas les nouvelles fenêtres."
+  },
+  "Se a sua UI já funciona como você quer, não precisa usar: ele pode trocar janelas, posições e texturas que você editou.": {
+    "en_US": "If your UI already works the way you want, you do not need it: it can replace windows, positions and textures you edited.",
+    "es_ES": "Si tu UI ya funciona como quieres, no lo necesitas: puede cambiar ventanas, posiciones y texturas que editaste.",
+    "fr_FR": "Si votre UI fonctionne déjà comme vous le voulez, inutile de l’utiliser : il peut remplacer des fenêtres, des positions et des textures que vous avez modifiées."
+  },
+  "Primeiro ele só verifica e mostra a lista. Nada muda até você escolher o que consertar, e uma cópia fica guardada em Versões do projeto.": {
+    "en_US": "First it only checks and shows the list. Nothing changes until you choose what to repair, and a copy is kept in the project Versions.",
+    "es_ES": "Primero solo verifica y muestra la lista. Nada cambia hasta que elijas qué reparar, y se guarda una copia en Versiones del proyecto.",
+    "fr_FR": "Il commence par vérifier et afficher la liste. Rien ne change avant que vous choisissiez quoi réparer, et une copie est gardée dans les Versions du projet."
+  },
+  "Verificar minha UI": {
+    "en_US": "Check my UI",
+    "es_ES": "Verificar mi UI",
+    "fr_FR": "Vérifier mon UI"
+  },
+  "Entendi, não mostrar de novo": {
+    "en_US": "Got it, do not show again",
+    "es_ES": "Entendido, no mostrar de nuevo",
+    "fr_FR": "Compris, ne plus afficher"
   }
 }

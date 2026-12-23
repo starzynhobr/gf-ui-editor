@@ -1,265 +1,327 @@
 {
-  "version": "0.9.1",
+  "version": "0.9.2",
   "date": "2026-12-23",
   "notes": {
     "pt_BR": {
-      "new": [
-        [
-          "Consertar UI.",
-          "Um botão na barra de cima encontra e corrige o que quebra em UIs antigas: controles que o jogo exige, botões fora do lugar, recortes errados, linhas-guia verdes e erros no XML que podem derrubar o jogo. Mostra tudo antes e guarda uma cópia em Versões."
-        ],
-        [
-          "Janelas que faltam, já pintadas.",
-          "UIs antigas feitas a partir da UI Violet ganham as janelas que o jogo recebeu depois, nas cores da própria UI, lisas ou em degradê. O que precisa de ajuste à mão aparece em Pendentes, no topo da lista."
-        ],
-        [
-          "Imagens fora da UI.",
-          "Números de dano, crítico, MISS e balões dos sprites agora fazem parte do projeto e vão no Enviar para o jogo, no .zip e no catálogo. O editor guarda as originais e as devolve quando você envia uma UI que não usa essas imagens."
-        ],
-        [
-          "Suas UIs publicadas e projetos fixados.",
-          "A tela inicial mostra o que você publicou no catálogo, com capa, versão e downloads, e baixa de volta uma UI sem projeto. O alfinete mantém no topo os projetos em que você mais trabalha."
-        ],
-        [
-          "Degradê e contorno no Estúdio de Temas.",
-          "Temas com degradê de 2 ou 3 cores e contorno colorido, três novos prontos (Sunset, Aurora e Ink) e recolorir de verdade UIs pretas, vivas ou em degradê feitas a partir da UI Violet."
-        ],
-        [
-          "Selecionar iguais e dinheiro no canvas.",
-          "Selecione o mesmo controle em todas as linhas de uma lista e mova tudo junto. Ouro, prata e bronze aparecem com 999999 e 99 na posição em que o jogo escreve."
-        ]
-      ],
+      "new": [],
       "improved": [
         [
-          "UI oficial baixada sozinha.",
-          "O editor busca no site do jogo as UIs que usa como referência. Não é mais preciso trocar de UI no launcher."
+          "Aviso antes do Consertar UI.",
+          "Ao clicar, o editor explica para que serve e quando não usar. Dá para marcar para não mostrar de novo."
         ],
         [
-          "Estados do botão no painel e no atlas.",
-          "Normal, Mouse sobre, Pressionado e Desativado são editados no painel e aparecem juntos no atlas, cada um de uma cor."
-        ],
-        [
-          "Clique em controles sobrepostos.",
-          "Textos vazios não ganham mais o clique do que está embaixo. Alt+clique passa para o controle seguinte."
-        ],
-        [
-          "Menu do projeto mais curto.",
-          "As opções foram separadas por assunto, e o que se usa pouco ficou em Mais ferramentas."
+          "Presets do Estúdio de Temas.",
+          "Ember e Blueprint são os novos temas prontos, no lugar de Sunset e Ink."
         ]
       ],
-      "fixed": [
-        [
-          "Erro ao apertar Enter no painel.",
-          "Mudar posição ou tamanho não mostra mais \"O elemento mudou desde o início da edição\"."
-        ],
-        [
-          "Publicar UIs feitas a partir da UI Violet.",
-          "Dois defeitos que vêm nos arquivos dela não impedem mais o envio ao catálogo."
-        ],
-        [
-          "Detalhes do ícone VIP.",
-          "O Consertar UI faz os detalhes aparecerem ao passar o mouse."
-        ],
-        [
-          "Excluir projeto não leva mais a UI do jogo.",
-          "Apagar também a UI que está no jogo agora é uma opção que vem desmarcada."
-        ]
-      ]
+      "fixed": []
     },
     "en_US": {
-      "new": [
-        [
-          "Repair UI.",
-          "A button in the top bar finds and fixes what breaks in old UIs: controls the game requires, misplaced buttons, wrong crops, green guide lines and XML errors that can crash the game. It shows everything first and keeps a copy in Versions."
-        ],
-        [
-          "Missing windows, already painted.",
-          "Old UIs based on UI Violet get the windows the game added later, in the UI's own colors, flat or gradient. What needs manual work shows up in Pending, at the top of the list."
-        ],
-        [
-          "Images outside the UI.",
-          "Damage numbers, critical, MISS and sprite balloons are now part of the project and go along with Send to game, the .zip and the catalog. The editor keeps the originals and brings them back when you send a UI that does not use these images."
-        ],
-        [
-          "Your published UIs and pinned projects.",
-          "The home screen shows what you published in the catalog, with cover, version and downloads, and downloads a UI back when its project is gone. The pin keeps the projects you work on most at the top."
-        ],
-        [
-          "Gradient and outline in Theme Studio.",
-          "Themes with 2 or 3 color gradients and a colored outline, three new presets (Sunset, Aurora and Ink), and proper recoloring of black, vivid or gradient UIs based on UI Violet."
-        ],
-        [
-          "Select matching and money on the canvas.",
-          "Select the same control in every row of a list and move them together. Gold, silver and bronze show 999999 and 99 where the game writes them."
-        ]
-      ],
+      "new": [],
       "improved": [
         [
-          "Official UI downloaded automatically.",
-          "The editor gets the UIs it uses as reference from the game's site. Switching UIs in the launcher is no longer needed."
+          "Notice before Repair UI.",
+          "When you click it, the editor explains what it is for and when not to use it. You can choose not to see it again."
         ],
         [
-          "Button states in the panel and atlas.",
-          "Normal, Hover, Pressed and Disabled are edited in the panel and shown together in the atlas, each in its own color."
-        ],
-        [
-          "Clicking overlapping controls.",
-          "Empty texts no longer take the click from what is underneath. Alt+click moves to the next control."
-        ],
-        [
-          "Shorter project menu.",
-          "Options are grouped by subject, and the rarely used ones moved to More tools."
+          "Theme Studio presets.",
+          "Ember and Blueprint are the new ready-made themes, replacing Sunset and Ink."
         ]
       ],
-      "fixed": [
-        [
-          "Error when pressing Enter in the panel.",
-          "Changing position or size no longer shows \"The element changed since editing started\"."
-        ],
-        [
-          "Publishing UIs based on UI Violet.",
-          "Two defects that come in its files no longer block submitting to the catalog."
-        ],
-        [
-          "VIP icon details.",
-          "Repair UI makes the details show up on hover."
-        ],
-        [
-          "Deleting a project no longer removes the UI from the game.",
-          "Also deleting the UI that is in the game is now an option, unticked by default."
-        ]
-      ]
+      "fixed": []
     },
     "es_ES": {
-      "new": [
-        [
-          "Reparar UI.",
-          "Un botón en la barra superior encuentra y corrige lo que se rompe en UIs antiguas: controles que el juego exige, botones fuera de lugar, recortes erróneos, líneas guía verdes y errores en el XML que pueden cerrar el juego. Lo muestra todo antes y guarda una copia en Versiones."
-        ],
-        [
-          "Ventanas que faltan, ya pintadas.",
-          "Las UIs antiguas hechas a partir de la UI Violet reciben las ventanas que el juego añadió después, con los colores de la propia UI, lisos o en degradado. Lo que necesita ajuste a mano aparece en Pendientes, arriba en la lista."
-        ],
-        [
-          "Imágenes fuera de la UI.",
-          "Números de daño, crítico, MISS y globos de los sprites ahora forman parte del proyecto y van en Enviar al juego, en el .zip y en el catálogo. El editor guarda las originales y las devuelve cuando envías una UI que no usa esas imágenes."
-        ],
-        [
-          "Tus UIs publicadas y proyectos fijados.",
-          "La pantalla de inicio muestra lo que publicaste en el catálogo, con portada, versión y descargas, y vuelve a descargar una UI sin proyecto. El alfiler mantiene arriba los proyectos en los que más trabajas."
-        ],
-        [
-          "Degradado y contorno en el Estudio de Temas.",
-          "Temas con degradado de 2 o 3 colores y contorno de color, tres nuevos listos (Sunset, Aurora e Ink) y recoloreado real de UIs negras, vivas o en degradado hechas a partir de la UI Violet."
-        ],
-        [
-          "Seleccionar iguales y dinero en el lienzo.",
-          "Selecciona el mismo control en todas las filas de una lista y muévelo todo junto. Oro, plata y bronce aparecen con 999999 y 99 donde el juego los escribe."
-        ]
-      ],
+      "new": [],
       "improved": [
         [
-          "UI oficial descargada automáticamente.",
-          "El editor busca en el sitio del juego las UIs que usa como referencia. Ya no hace falta cambiar de UI en el launcher."
+          "Aviso antes de Reparar UI.",
+          "Al hacer clic, el editor explica para qué sirve y cuándo no usarlo. Puedes elegir no volver a verlo."
         ],
         [
-          "Estados del botón en el panel y en el atlas.",
-          "Normal, Ratón encima, Pulsado y Desactivado se editan en el panel y aparecen juntos en el atlas, cada uno de un color."
-        ],
-        [
-          "Clic en controles superpuestos.",
-          "Los textos vacíos ya no se llevan el clic de lo que está debajo. Alt+clic pasa al control siguiente."
-        ],
-        [
-          "Menú del proyecto más corto.",
-          "Las opciones se agrupan por tema, y lo que se usa poco está en Más herramientas."
+          "Temas listos del Estudio de Temas.",
+          "Ember y Blueprint son los nuevos temas listos, en lugar de Sunset e Ink."
         ]
       ],
-      "fixed": [
-        [
-          "Error al pulsar Enter en el panel.",
-          "Cambiar posición o tamaño ya no muestra \"El elemento cambió desde el inicio de la edición\"."
-        ],
-        [
-          "Publicar UIs hechas a partir de la UI Violet.",
-          "Dos defectos que vienen en sus archivos ya no impiden el envío al catálogo."
-        ],
-        [
-          "Detalles del icono VIP.",
-          "Reparar UI hace que los detalles aparezcan al pasar el ratón."
-        ],
-        [
-          "Eliminar un proyecto ya no borra la UI del juego.",
-          "Borrar también la UI que está en el juego es ahora una opción que viene desmarcada."
-        ]
-      ]
+      "fixed": []
     },
     "fr_FR": {
-      "new": [
-        [
-          "Réparer l'UI.",
-          "Un bouton dans la barre du haut trouve et corrige ce qui casse dans les anciennes UI : contrôles exigés par le jeu, boutons mal placés, découpes erronées, lignes-guides vertes et erreurs XML pouvant faire planter le jeu. Tout est montré avant, et une copie est gardée dans Versions."
-        ],
-        [
-          "Fenêtres manquantes, déjà peintes.",
-          "Les anciennes UI basées sur l'UI Violet reçoivent les fenêtres ajoutées ensuite par le jeu, aux couleurs de l'UI, unies ou en dégradé. Ce qui demande une retouche à la main apparaît dans En attente, en haut de la liste."
-        ],
-        [
-          "Images hors de l'UI.",
-          "Chiffres de dégâts, critique, MISS et bulles des sprites font maintenant partie du projet et partent avec l'envoi au jeu, le .zip et le catalogue. L'éditeur garde les originales et les remet quand vous envoyez une UI qui n'utilise pas ces images."
-        ],
-        [
-          "Vos UI publiées et projets épinglés.",
-          "L'écran d'accueil montre ce que vous avez publié dans le catalogue, avec couverture, version et téléchargements, et retélécharge une UI sans projet. L'épingle garde en haut les projets sur lesquels vous travaillez le plus."
-        ],
-        [
-          "Dégradé et contour dans le Studio de thèmes.",
-          "Thèmes avec dégradé de 2 ou 3 couleurs et contour coloré, trois nouveaux prêts à l'emploi (Sunset, Aurora et Ink), et une vraie recoloration des UI noires, vives ou en dégradé basées sur l'UI Violet."
-        ],
-        [
-          "Sélectionner les identiques et argent sur le canevas.",
-          "Sélectionnez le même contrôle dans toutes les lignes d'une liste et déplacez le tout. L'or, l'argent et le bronze affichent 999999 et 99 là où le jeu les écrit."
-        ]
-      ],
+      "new": [],
       "improved": [
         [
-          "UI officielle téléchargée automatiquement.",
-          "L'éditeur récupère sur le site du jeu les UI qui lui servent de référence. Plus besoin de changer d'UI dans le launcher."
+          "Avis avant Réparer l’UI.",
+          "Au clic, l’éditeur explique à quoi il sert et quand ne pas l’utiliser. Vous pouvez choisir de ne plus le voir."
         ],
         [
-          "États du bouton dans le panneau et l'atlas.",
-          "Normal, Survol, Appuyé et Désactivé se modifient dans le panneau et s'affichent ensemble dans l'atlas, chacun d'une couleur."
-        ],
-        [
-          "Clic sur les contrôles superposés.",
-          "Les textes vides ne prennent plus le clic de ce qui est dessous. Alt+clic passe au contrôle suivant."
-        ],
-        [
-          "Menu du projet plus court.",
-          "Les options sont regroupées par sujet, et celles peu utilisées sont dans Plus d'outils."
+          "Préréglages du Studio de thèmes.",
+          "Ember et Blueprint sont les nouveaux thèmes prêts à l’emploi, à la place de Sunset et Ink."
         ]
       ],
-      "fixed": [
-        [
-          "Erreur en appuyant sur Entrée dans le panneau.",
-          "Changer la position ou la taille n'affiche plus « L'élément a changé depuis le début de la modification »."
-        ],
-        [
-          "Publier des UI basées sur l'UI Violet.",
-          "Deux défauts présents dans ses fichiers n'empêchent plus l'envoi au catalogue."
-        ],
-        [
-          "Détails de l'icône VIP.",
-          "Réparer l'UI fait apparaître les détails au survol."
-        ],
-        [
-          "Supprimer un projet n'efface plus l'UI du jeu.",
-          "Effacer aussi l'UI présente dans le jeu est maintenant une option, décochée par défaut."
-        ]
-      ]
+      "fixed": []
     }
   },
   "history": [
+    {
+      "version": "0.9.1",
+      "date": "2026-12-23",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Consertar UI.",
+              "Um botão na barra de cima encontra e corrige o que quebra em UIs antigas: controles que o jogo exige, botões fora do lugar, recortes errados, linhas-guia verdes e erros no XML que podem derrubar o jogo. Mostra tudo antes e guarda uma cópia em Versões."
+            ],
+            [
+              "Janelas que faltam, já pintadas.",
+              "UIs antigas feitas a partir da UI Violet ganham as janelas que o jogo recebeu depois, nas cores da própria UI, lisas ou em degradê. O que precisa de ajuste à mão aparece em Pendentes, no topo da lista."
+            ],
+            [
+              "Imagens fora da UI.",
+              "Números de dano, crítico, MISS e balões dos sprites agora fazem parte do projeto e vão no Enviar para o jogo, no .zip e no catálogo. O editor guarda as originais e as devolve quando você envia uma UI que não usa essas imagens."
+            ],
+            [
+              "Suas UIs publicadas e projetos fixados.",
+              "A tela inicial mostra o que você publicou no catálogo, com capa, versão e downloads, e baixa de volta uma UI sem projeto. O alfinete mantém no topo os projetos em que você mais trabalha."
+            ],
+            [
+              "Degradê e contorno no Estúdio de Temas.",
+              "Temas com degradê de 2 ou 3 cores e contorno colorido, três novos prontos (Sunset, Aurora e Ink) e recolorir de verdade UIs pretas, vivas ou em degradê feitas a partir da UI Violet."
+            ],
+            [
+              "Selecionar iguais e dinheiro no canvas.",
+              "Selecione o mesmo controle em todas as linhas de uma lista e mova tudo junto. Ouro, prata e bronze aparecem com 999999 e 99 na posição em que o jogo escreve."
+            ]
+          ],
+          "improved": [
+            [
+              "UI oficial baixada sozinha.",
+              "O editor busca no site do jogo as UIs que usa como referência. Não é mais preciso trocar de UI no launcher."
+            ],
+            [
+              "Estados do botão no painel e no atlas.",
+              "Normal, Mouse sobre, Pressionado e Desativado são editados no painel e aparecem juntos no atlas, cada um de uma cor."
+            ],
+            [
+              "Clique em controles sobrepostos.",
+              "Textos vazios não ganham mais o clique do que está embaixo. Alt+clique passa para o controle seguinte."
+            ],
+            [
+              "Menu do projeto mais curto.",
+              "As opções foram separadas por assunto, e o que se usa pouco ficou em Mais ferramentas."
+            ]
+          ],
+          "fixed": [
+            [
+              "Erro ao apertar Enter no painel.",
+              "Mudar posição ou tamanho não mostra mais \"O elemento mudou desde o início da edição\"."
+            ],
+            [
+              "Publicar UIs feitas a partir da UI Violet.",
+              "Dois defeitos que vêm nos arquivos dela não impedem mais o envio ao catálogo."
+            ],
+            [
+              "Detalhes do ícone VIP.",
+              "O Consertar UI faz os detalhes aparecerem ao passar o mouse."
+            ],
+            [
+              "Excluir projeto não leva mais a UI do jogo.",
+              "Apagar também a UI que está no jogo agora é uma opção que vem desmarcada."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "Repair UI.",
+              "A button in the top bar finds and fixes what breaks in old UIs: controls the game requires, misplaced buttons, wrong crops, green guide lines and XML errors that can crash the game. It shows everything first and keeps a copy in Versions."
+            ],
+            [
+              "Missing windows, already painted.",
+              "Old UIs based on UI Violet get the windows the game added later, in the UI's own colors, flat or gradient. What needs manual work shows up in Pending, at the top of the list."
+            ],
+            [
+              "Images outside the UI.",
+              "Damage numbers, critical, MISS and sprite balloons are now part of the project and go along with Send to game, the .zip and the catalog. The editor keeps the originals and brings them back when you send a UI that does not use these images."
+            ],
+            [
+              "Your published UIs and pinned projects.",
+              "The home screen shows what you published in the catalog, with cover, version and downloads, and downloads a UI back when its project is gone. The pin keeps the projects you work on most at the top."
+            ],
+            [
+              "Gradient and outline in Theme Studio.",
+              "Themes with 2 or 3 color gradients and a colored outline, three new presets (Sunset, Aurora and Ink), and proper recoloring of black, vivid or gradient UIs based on UI Violet."
+            ],
+            [
+              "Select matching and money on the canvas.",
+              "Select the same control in every row of a list and move them together. Gold, silver and bronze show 999999 and 99 where the game writes them."
+            ]
+          ],
+          "improved": [
+            [
+              "Official UI downloaded automatically.",
+              "The editor gets the UIs it uses as reference from the game's site. Switching UIs in the launcher is no longer needed."
+            ],
+            [
+              "Button states in the panel and atlas.",
+              "Normal, Hover, Pressed and Disabled are edited in the panel and shown together in the atlas, each in its own color."
+            ],
+            [
+              "Clicking overlapping controls.",
+              "Empty texts no longer take the click from what is underneath. Alt+click moves to the next control."
+            ],
+            [
+              "Shorter project menu.",
+              "Options are grouped by subject, and the rarely used ones moved to More tools."
+            ]
+          ],
+          "fixed": [
+            [
+              "Error when pressing Enter in the panel.",
+              "Changing position or size no longer shows \"The element changed since editing started\"."
+            ],
+            [
+              "Publishing UIs based on UI Violet.",
+              "Two defects that come in its files no longer block submitting to the catalog."
+            ],
+            [
+              "VIP icon details.",
+              "Repair UI makes the details show up on hover."
+            ],
+            [
+              "Deleting a project no longer removes the UI from the game.",
+              "Also deleting the UI that is in the game is now an option, unticked by default."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Reparar UI.",
+              "Un botón en la barra superior encuentra y corrige lo que se rompe en UIs antiguas: controles que el juego exige, botones fuera de lugar, recortes erróneos, líneas guía verdes y errores en el XML que pueden cerrar el juego. Lo muestra todo antes y guarda una copia en Versiones."
+            ],
+            [
+              "Ventanas que faltan, ya pintadas.",
+              "Las UIs antiguas hechas a partir de la UI Violet reciben las ventanas que el juego añadió después, con los colores de la propia UI, lisos o en degradado. Lo que necesita ajuste a mano aparece en Pendientes, arriba en la lista."
+            ],
+            [
+              "Imágenes fuera de la UI.",
+              "Números de daño, crítico, MISS y globos de los sprites ahora forman parte del proyecto y van en Enviar al juego, en el .zip y en el catálogo. El editor guarda las originales y las devuelve cuando envías una UI que no usa esas imágenes."
+            ],
+            [
+              "Tus UIs publicadas y proyectos fijados.",
+              "La pantalla de inicio muestra lo que publicaste en el catálogo, con portada, versión y descargas, y vuelve a descargar una UI sin proyecto. El alfiler mantiene arriba los proyectos en los que más trabajas."
+            ],
+            [
+              "Degradado y contorno en el Estudio de Temas.",
+              "Temas con degradado de 2 o 3 colores y contorno de color, tres nuevos listos (Sunset, Aurora e Ink) y recoloreado real de UIs negras, vivas o en degradado hechas a partir de la UI Violet."
+            ],
+            [
+              "Seleccionar iguales y dinero en el lienzo.",
+              "Selecciona el mismo control en todas las filas de una lista y muévelo todo junto. Oro, plata y bronce aparecen con 999999 y 99 donde el juego los escribe."
+            ]
+          ],
+          "improved": [
+            [
+              "UI oficial descargada automáticamente.",
+              "El editor busca en el sitio del juego las UIs que usa como referencia. Ya no hace falta cambiar de UI en el launcher."
+            ],
+            [
+              "Estados del botón en el panel y en el atlas.",
+              "Normal, Ratón encima, Pulsado y Desactivado se editan en el panel y aparecen juntos en el atlas, cada uno de un color."
+            ],
+            [
+              "Clic en controles superpuestos.",
+              "Los textos vacíos ya no se llevan el clic de lo que está debajo. Alt+clic pasa al control siguiente."
+            ],
+            [
+              "Menú del proyecto más corto.",
+              "Las opciones se agrupan por tema, y lo que se usa poco está en Más herramientas."
+            ]
+          ],
+          "fixed": [
+            [
+              "Error al pulsar Enter en el panel.",
+              "Cambiar posición o tamaño ya no muestra \"El elemento cambió desde el inicio de la edición\"."
+            ],
+            [
+              "Publicar UIs hechas a partir de la UI Violet.",
+              "Dos defectos que vienen en sus archivos ya no impiden el envío al catálogo."
+            ],
+            [
+              "Detalles del icono VIP.",
+              "Reparar UI hace que los detalles aparezcan al pasar el ratón."
+            ],
+            [
+              "Eliminar un proyecto ya no borra la UI del juego.",
+              "Borrar también la UI que está en el juego es ahora una opción que viene desmarcada."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Réparer l'UI.",
+              "Un bouton dans la barre du haut trouve et corrige ce qui casse dans les anciennes UI : contrôles exigés par le jeu, boutons mal placés, découpes erronées, lignes-guides vertes et erreurs XML pouvant faire planter le jeu. Tout est montré avant, et une copie est gardée dans Versions."
+            ],
+            [
+              "Fenêtres manquantes, déjà peintes.",
+              "Les anciennes UI basées sur l'UI Violet reçoivent les fenêtres ajoutées ensuite par le jeu, aux couleurs de l'UI, unies ou en dégradé. Ce qui demande une retouche à la main apparaît dans En attente, en haut de la liste."
+            ],
+            [
+              "Images hors de l'UI.",
+              "Chiffres de dégâts, critique, MISS et bulles des sprites font maintenant partie du projet et partent avec l'envoi au jeu, le .zip et le catalogue. L'éditeur garde les originales et les remet quand vous envoyez une UI qui n'utilise pas ces images."
+            ],
+            [
+              "Vos UI publiées et projets épinglés.",
+              "L'écran d'accueil montre ce que vous avez publié dans le catalogue, avec couverture, version et téléchargements, et retélécharge une UI sans projet. L'épingle garde en haut les projets sur lesquels vous travaillez le plus."
+            ],
+            [
+              "Dégradé et contour dans le Studio de thèmes.",
+              "Thèmes avec dégradé de 2 ou 3 couleurs et contour coloré, trois nouveaux prêts à l'emploi (Sunset, Aurora et Ink), et une vraie recoloration des UI noires, vives ou en dégradé basées sur l'UI Violet."
+            ],
+            [
+              "Sélectionner les identiques et argent sur le canevas.",
+              "Sélectionnez le même contrôle dans toutes les lignes d'une liste et déplacez le tout. L'or, l'argent et le bronze affichent 999999 et 99 là où le jeu les écrit."
+            ]
+          ],
+          "improved": [
+            [
+              "UI officielle téléchargée automatiquement.",
+              "L'éditeur récupère sur le site du jeu les UI qui lui servent de référence. Plus besoin de changer d'UI dans le launcher."
+            ],
+            [
+              "États du bouton dans le panneau et l'atlas.",
+              "Normal, Survol, Appuyé et Désactivé se modifient dans le panneau et s'affichent ensemble dans l'atlas, chacun d'une couleur."
+            ],
+            [
+              "Clic sur les contrôles superposés.",
+              "Les textes vides ne prennent plus le clic de ce qui est dessous. Alt+clic passe au contrôle suivant."
+            ],
+            [
+              "Menu du projet plus court.",
+              "Les options sont regroupées par sujet, et celles peu utilisées sont dans Plus d'outils."
+            ]
+          ],
+          "fixed": [
+            [
+              "Erreur en appuyant sur Entrée dans le panneau.",
+              "Changer la position ou la taille n'affiche plus « L'élément a changé depuis le début de la modification »."
+            ],
+            [
+              "Publier des UI basées sur l'UI Violet.",
+              "Deux défauts présents dans ses fichiers n'empêchent plus l'envoi au catalogue."
+            ],
+            [
+              "Détails de l'icône VIP.",
+              "Réparer l'UI fait apparaître les détails au survol."
+            ],
+            [
+              "Supprimer un projet n'efface plus l'UI du jeu.",
+              "Effacer aussi l'UI présente dans le jeu est maintenant une option, décochée par défaut."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.1-beta.4",
       "date": "2026-12-22",

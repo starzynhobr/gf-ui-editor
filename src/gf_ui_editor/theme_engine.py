@@ -1988,9 +1988,10 @@ PRESETS: list[dict] = [
             "xml_font_sync": {"enabled": True, "light_bg_ink_hex": "#2B1B12", "skip_top_max": 24, "strategy": "outline_white"},
         },
     ),
-    _preset_entry("sunset", "Sunset", "modern", "dark", "#5A2A45", "#C94F6D", "", "flat", extra={"fill": {"stops": ["#B8963E", "#A33A4A", "#1F2A45"], "direction": "diagonal"}}),
+    # Cores da STZ Labs (Forja e Blueprint): um preset não deve lembrar a UI de alguém da comunidade.
+    _preset_entry("ember", "Ember", "modern", "dark", "#1C1D21", "#D9601A", "", "flat", extra={"fill": {"stops": ["#17181C", "#2E2220", "#6B3015"], "direction": "vertical"}}),
     _preset_entry("aurora", "Aurora", "modern", "dark", "#16323A", "#2FBF9B", "", "flat", extra={"fill": {"stops": ["#0F5C57", "#1C3F6B", "#3B2464"], "direction": "diagonal"}}),
-    _preset_entry("ink", "Ink", "modern", "dark", "#0A0B0D", "#3A3D44", "#0A0B0D", "flat", extra={"outline": "#FFFFFF"}),
+    _preset_entry("blueprint", "Blueprint", "modern", "dark", "#0E2036", "#2C86BF", "#0E2036", "flat", extra={"outline": "#6CC6F5"}),
     _preset_entry(
         "classic_obsidian", "Classic Obsidian", "official", "dark", "#1A1D28", "#A68652", "#D2B378", "flat",
         recipe_override={

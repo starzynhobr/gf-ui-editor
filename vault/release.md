@@ -65,6 +65,13 @@ Detalhes que importam:
    Os três anexos são obrigatórios: o atualizador baixa o instalador com versão no nome e lê o `release-notes.json` (notas traduzidas e plano B quando a API do GitHub limita); o nome fixo serve aos links de download.
 9. **Conferir:** release no GitHub, card no #patch-notes, página do site e "Verificar atualizações…" numa instalação anterior.
 
+### Estável sem card no Discord
+
+Para um ajuste pequeno que não merece anúncio: publicar com `--prerelease` (o hook ignora) e em seguida virar para estável. A virada dispara `released`, que atualiza a página do site e não posta.
+```powershell
+gh release edit vX.Y.Z --prerelease=false --latest
+```
+
 ## Beta
 
 Mesmo fluxo, com estas diferenças:

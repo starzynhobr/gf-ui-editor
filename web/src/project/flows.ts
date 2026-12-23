@@ -6,8 +6,9 @@ import { t } from '../i18n'
 import { showStatus, useShell } from '../store'
 import { docState, insertOfficialControls, revert, selectElements, StoreUnavailable } from '../shell/doc'
 import { confirmDiscard, saveBeforeProjectAction } from '../shell/saving'
+import { setFlag, useUi } from '../shell/uiState'
 import { chooseFromList } from '../ui/ChooseDialog'
-import { confirm, message, prompt } from '../ui/dialogs'
+import { ask, confirm, message, prompt } from '../ui/dialogs'
 import { promptMultiline } from '../ui/MultilinePrompt'
 import { openExtrasDialog } from './ExtrasDialog'
 import { openCleanupDialog } from './CleanupDialog'
@@ -298,10 +299,33 @@ export async function openControls(path: string, ids: string[], page?: 'elements
 }
 
 // ---- verificar a UI -------------------------------------------------------------------------------
+const REPAIR_NOTICE_FLAG = 'repair_notice_seen'
+
+/** Explica para que serve antes de verificar; some depois que a pessoa marca a caixa. */
+async function acceptRepairNotice(): Promise<boolean> {
+  if (useUi.getState().flags[REPAIR_NOTICE_FLAG]) return true
+  const { choice, checked } = await ask({
+    title: t('Consertar UI (em teste)'),
+    text: [
+      t('Serve para UIs antigas ou quebradas: que fecham o jogo, mostram botões soltos ou não têm as janelas novas.'),
+      t('Se a sua UI já funciona como você quer, não precisa usar: ele pode trocar janelas, posições e texturas que você editou.'),
+    ].join('\n\n'),
+    detail: t('Primeiro ele só verifica e mostra a lista. Nada muda até você escolher o que consertar, e uma cópia fica guardada em Versões do projeto.'),
+    check: { label: t('Entendi, não mostrar de novo'), checked: false },
+    choices: [
+      { id: 'cancel', label: t('Cancelar') },
+      { id: 'go', label: t('Verificar minha UI'), kind: 'primary' },
+    ],
+  })
+  if (choice !== 'go') return false
+  if (checked) setFlag(REPAIR_NOTICE_FLAG, true)
+  return true
+}
+
 export async function openUiCheck(): Promise<void> {
   const title = t('Consertar UI')
   const root = useShell.getState().shell?.project?.root
-  if (!root || !(await saveBeforeProjectAction())) return
+  if (!root || !(await acceptRepairNotice()) || !(await saveBeforeProjectAction())) return
   try {
     const report = await withProgress(t('Verificando a UI…'), () => toolsApi.uiCheck())
     const choice = await openUiCheckDialog(report)

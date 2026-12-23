@@ -7,17 +7,22 @@ vi.mock('./UiCheckDialog', () => dialog)
 vi.mock('../ui/dialogs', async (original) => ({
   ...(await original<typeof import('../ui/dialogs')>()),
   message: vi.fn(),
+  ask: vi.fn(),
   withProgress: (_title: string, work: () => unknown) => work(),
 }))
 vi.mock('../actions', async (original) => ({ ...(await original<typeof import('../actions')>()), refreshShell: vi.fn(async () => ({})) }))
 
+import { useUi } from '../shell/uiState'
 import { useShell } from '../store'
+import { ask } from '../ui/dialogs'
 import { openUiCheck } from './flows'
 
 const issue = (kind: string, file: string, fixable = true) => ({ kind, file, ids: [], texture: '', inherited: false, fixable, path: file })
 
 beforeEach(() => {
   vi.clearAllMocks()
+  useUi.setState({ flags: {} })
+  vi.mocked(ask).mockResolvedValue({ choice: 'go', checked: false })
   useShell.setState({ shell: { project: { root: 'C:\\p', ui_dir: 'C:\\p\\ui' }, open_path: null } as never })
   tools.officialFixAll.mockResolvedValue({ files: ['Menu.xml'], open_affected: false })
   tools.uiCheckFix.mockResolvedValue({ files: ['Shop.xml'], open_affected: false })
@@ -40,4 +45,23 @@ it('sem controles faltando conserta só o que foi escolhido, em uma verificaçã
   expect(tools.officialFixAll).not.toHaveBeenCalled()
   expect(tools.uiCheckFix).toHaveBeenCalledWith([1])
   expect(tools.uiCheck).toHaveBeenCalledTimes(1)
+})
+
+it('cancelar o aviso não verifica nem muda nada', async () => {
+  vi.mocked(ask).mockResolvedValue({ choice: null, checked: true })
+  await openUiCheck()
+  expect(tools.uiCheck).not.toHaveBeenCalled()
+  expect(useUi.getState().flags.repair_notice_seen).toBeUndefined()
+})
+
+it('o aviso aparece toda vez até a pessoa marcar para não mostrar', async () => {
+  tools.uiCheck.mockResolvedValue({ missing: [], issues: [] })
+  dialog.openUiCheckDialog.mockResolvedValue(null)
+  await openUiCheck()
+  vi.mocked(ask).mockResolvedValue({ choice: 'go', checked: true })
+  await openUiCheck()
+  expect(ask).toHaveBeenCalledTimes(2)
+  await openUiCheck()
+  expect(ask).toHaveBeenCalledTimes(2)
+  expect(tools.uiCheck).toHaveBeenCalledTimes(3)
 })
