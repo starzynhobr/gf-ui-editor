@@ -116,7 +116,9 @@ class FakeCatalog:
 
     def add_zip(self, data: bytes, *, package_id: str | None = None, **extra) -> dict:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
+            # UI no formato do launcher traz tudo numa pasta com o nome dela.
+            root = next(name for name in archive.namelist() if name.split("/")[-1] == "manifest.json")
+            manifest = json.loads(archive.read(root).decode("utf-8"))
         package_id = package_id or f"pkg_{secrets.token_hex(4)}"
         key = f"pkg/{package_id}/{manifest['version']}.zip"
         self.blobs[key] = (data, "application/zip")
@@ -130,7 +132,7 @@ class FakeCatalog:
         texts_counts = {}
         if any(entry["path"] == "texts.json" for entry in files):
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
-                kit = json.loads(archive.read("texts.json"))
+                kit = json.loads(archive.read(root.replace("manifest.json", "texts.json")))
             texts_counts = {name: len(records) for name, records in kit.get("files", {}).items()}
         variant_of = extra.pop("variant_of", None)
         parent = self.packages.get(variant_of) if variant_of else None

@@ -42,9 +42,9 @@ export const EXTRA_PATHS: ReadonlySet<string> = new Set([
 /** A maior do jogo tem 192 KB. */
 export const MAX_EXTRA_SIZE = 1024 * 1024;
 
-/** O editor que entende `extras/` manda este cabeçalho; os anteriores recusariam o pacote inteiro. */
-export function understandsExtras(request: Request): boolean {
-  return (request.headers.get("x-package-features") || "").split(",").some((item) => item.trim() === "extras");
+/** O editor diz neste cabeçalho o que entende (`extras`, `folder`); os anteriores recusariam o pacote inteiro. */
+export function understands(request: Request, feature: "extras" | "folder"): boolean {
+  return (request.headers.get("x-package-features") || "").split(",").some((item) => item.trim() === feature);
 }
 
 export function extraPaths(files: Array<{ path: string }>): string[] {

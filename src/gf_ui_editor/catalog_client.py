@@ -134,7 +134,8 @@ class CatalogClient:
     # ---- infraestrutura ------------------------------------------------------------
     def _headers(self, auth: bool) -> dict[str, str]:
         headers = {"User-Agent": USER_AGENT, "X-Install-Id": self.install_id, "Accept": "application/json"}
-        headers["X-Package-Features"] = "extras"  # o servidor não entrega pacote com `extras/` a editor que o recusaria
+        # O servidor não entrega a um editor antigo o pacote que ele recusaria.
+        headers["X-Package-Features"] = "extras, folder"
         if auth:
             token = self.tokens.get()
             if not token:

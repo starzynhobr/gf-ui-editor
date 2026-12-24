@@ -259,6 +259,39 @@ def test_export_takes_only_what_differs_and_validates(tmp_path):
     assert OFFICIAL  # o oficial continua vindo do jogo de quem instala
 
 
+def test_ui_leaves_in_the_launcher_format(tmp_path):
+    """O launcher importa a pasta com o nome da UI e os XML soltos nela (testado no jogo em 23/12/2026)."""
+    game = make_game(tmp_path)
+    project = Project.create("Minha UI", game / "UI", game, tmp_path / "projects", light=True)
+    (project.ui_dir / "Window.xml").write_bytes(xml(77))
+    result = cp.export_package(project, tmp_path / "out.zip", {"name": "Minha UI", "type": "ui", "version": "1.0.0"})
+    with zipfile.ZipFile(result.path) as archive:
+        assert sorted(archive.namelist()) == ["Minha-UI/Window.xml", "Minha-UI/manifest.json"]
+    assert [entry["path"] for entry in result.manifest["files"]] == ["ui/Window.xml"]  # o servidor lê como antes
+    contents = cp.validate_package(result.path, tmp_path / "check")
+    assert contents.ui_files == ["Window.xml"] and (tmp_path / "check" / "ui" / "Window.xml").is_file()
+
+
+@pytest.mark.parametrize("entry, folder, code", [
+    ("Fora.xml", "UI-X", "not_allowed"),  # solto ao lado da pasta
+    ("Outra/Window.xml", "UI-X", "not_allowed"),
+    ("UI-X/../Window.xml", "UI-X", "bad_path"),
+    ("UI-X/sub/Window.xml", "UI-X", "bad_path"),
+    ("UI-X/Program.exe", "UI-X", "not_allowed"),
+    ("UI-X/Window.xml", "UI-Y", "bad_manifest"),  # o manifesto fala de outra pasta
+    ("UI-X/Window.xml", None, "bad_manifest"),
+])
+def test_launcher_format_keeps_every_check(tmp_path, entry, folder, code):
+    data = {"ui/Window.xml": xml()}
+    path = tmp_path / "p.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("UI-X/manifest.json", json.dumps(manifest(data, type="ui", **({"folder": folder} if folder else {}))))
+        archive.writestr(entry, xml())
+    with pytest.raises(cp.PackageError) as error:
+        cp.validate_package(path, tmp_path / "out")
+    assert error.value.code == code
+
+
 def test_export_texts_without_language_is_refused(tmp_path):
     game = make_game(tmp_path)
     project = Project.create("Kit", game / "UI", game, tmp_path / "projects", light=True)
@@ -288,7 +321,7 @@ def test_partial_ships_only_the_chosen_files(tmp_path):
     })
     assert result.ui_files == ["Window.xml"]
     with zipfile.ZipFile(result.path) as archive:
-        assert sorted(archive.namelist()) == ["manifest.json", "ui/Window.xml"]
+        assert sorted(archive.namelist()) == ["Parcial/Window.xml", "Parcial/manifest.json"]
     with pytest.raises(cp.PackageError) as info:
         cp.export_package(project, tmp_path / "n.zip", {"name": "Parcial", "type": "partial", "version": "1.0.0", "files": []})
     assert info.value.code == "empty"

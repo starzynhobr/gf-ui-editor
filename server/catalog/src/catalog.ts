@@ -1,7 +1,7 @@
 // Rotas públicas e de usuário do catálogo (contrato: vault/catalogo-api.md).
 
 import { currentUser, requireUser } from "./auth";
-import { extraPaths, understandsExtras } from "./extras";
+import { extraPaths, understands } from "./extras";
 import { Env, HttpError, installId, json, LANGUAGES, newId, nowIso, parseJsonColumn, publicUrl, readJson, str, TYPES, verifySignature } from "./util";
 
 const PAGE_SIZE = 24;
@@ -38,6 +38,8 @@ function fileUrl(base: string, key: string): string {
 
 interface Manifest {
   files?: Array<{ path: string }>;
+  /** Pasta que embrulha a UI no zip: o formato que o launcher importa. */
+  folder?: string;
   texts?: Record<string, number>;
   game?: { ui_list_crc?: string; texts_list_crc?: string };
   based_on?: string | null;
@@ -71,6 +73,7 @@ function summary(row: Row, base: string) {
     version: row.version,
     cover_url: fileUrl(base, row.cover_key),
     changes: changes(manifest).counts,
+    launcher_zip: !!manifest.folder,
     stats: { downloads: row.downloads, downloads_30d: row.downloads_30d, likes: row.likes },
     updated_at: row.updated_at,
     family: row.family,
@@ -159,8 +162,14 @@ export async function packageDetail(request: Request, env: Env, id: string): Pro
 
 export async function downloadPackage(request: Request, env: Env, id: string): Promise<Response> {
   const row = await activePackage(env, id);
+  const manifest = parseJsonColumn<Manifest>(row.manifest, {});
+  // ?launcher=1: baixado pelo site, para importar no launcher.
+  const forLauncher = new URL(request.url).searchParams.get("launcher") === "1";
+  if (forLauncher && !manifest.folder) throw new HttpError(404, "not_found", "Esta UI ainda não tem .zip para o launcher.");
   // Editor antigo: recusa clara antes de contar o download (a mensagem aparece como está na tela dele).
-  if (!understandsExtras(request) && extraPaths(parseJsonColumn<Manifest>(row.manifest, {}).files ?? []).length > 0) {
+  const needsUpdate = (!!manifest.folder && !understands(request, "folder"))
+    || (!understands(request, "extras") && extraPaths(manifest.files ?? []).length > 0);
+  if (!forLauncher && needsUpdate) {
     throw new HttpError(426, "update_editor", "Atualize o STZ GF UI para instalar esta UI.");
   }
   const object = await env.BUCKET.get(await packageKey(env, row.version_id));
@@ -177,11 +186,16 @@ export async function downloadPackage(request: Request, env: Env, id: string): P
     headers: {
       "content-type": "application/zip",
       "content-length": String(object.size),
-      "content-disposition": `attachment; filename="${row.slug}-${row.version}.zip"`,
+      "content-disposition": `attachment; filename="${forLauncher ? asciiName(manifest.folder!, row.slug) : `${row.slug}-${row.version}`}.zip"`,
       "x-content-sha256": row.sha256,
       "cache-control": "no-store",
     },
   });
+}
+
+/** Nome de arquivo que cabe no cabeçalho; sem nenhuma letra latina, vale o slug. */
+function asciiName(name: string, fallback: string): string {
+  return name.normalize("NFD").replace(/[^A-Za-z0-9 ._-]/g, "").trim() || fallback;
 }
 
 async function packageKey(env: Env, versionId: string): Promise<string> {

@@ -26,7 +26,7 @@ function check(name, ok, extra = "") {
 const zip = Buffer.from("PK\u0003\u0004 fake zip for smoke test " + Date.now());
 const cover = Buffer.from("RIFF0000WEBPVP8 fake cover");
 const manifest = {
-  format: 1, name: "Teste Smoke", type: "ui", version: "1.0.0", summary: "Pacote de teste do smoke.", description: "", language: null,
+  format: 1, name: "Teste Smoke", folder: "Teste-Smoke", type: "ui", version: "1.0.0", summary: "Pacote de teste do smoke.", description: "", language: null,
   based_on: null, allows_derivatives: true, game: { ui_list_crc: "ABCDEF01", texts_list_crc: "12345678" },
   samples: [{ file: "T_Enchant.ini", id: "15270", before: "Antes", after: "Depois" }],
   files: [{ path: "manifest.json", sha256: "0".repeat(64), size: 10 }, { path: "ui/BasicChar.xml", sha256: "a".repeat(64), size: 100 },
@@ -103,7 +103,13 @@ check("curtir sem instalar recusado", (await call("POST", `/v1/packages/${pkg}/l
 const old = await call("GET", `/v1/packages/${pkg}/download`);
 check("editor antigo é avisado para atualizar", old.status === 426 && old.data.error?.code === "update_editor", JSON.stringify(old.data));
 check("detalhe lista as imagens de fora", pd.data.files.extras?.[0] === "extras/effect/texture/miss.dds" && pd.data.changes.extras === 1 && pd.data.changes.dds === 0);
-const dl = await call("GET", `/v1/packages/${pkg}/download`, { headers: { "x-package-features": "extras" } });
+check("editor sem o formato do launcher também", (await call("GET", `/v1/packages/${pkg}/download`, { headers: { "x-package-features": "extras" } })).status === 426);
+const site = await call("GET", `/v1/packages/${pkg}/download?launcher=1`, { headers: { "x-install-id": "" } });
+check("site baixa o .zip do launcher com o nome da UI", site.status === 200 && sha(Buffer.from(site.data)) === sha(zip) && site.headers.get("content-disposition") === 'attachment; filename="Teste-Smoke.zip"');
+check("lista diz que tem .zip do launcher", pd.data.launcher_zip === true);
+const badFolder = async (folder, type = "ui") => (await call("POST", "/v1/submissions", { token: author, body: { terms_accepted: true, manifest: { ...manifest, type, folder } } })).status === 400;
+check("pasta perigosa recusada", (await badFolder("..")) && (await badFolder("a/b")) && (await badFolder("NUL")) && (await badFolder("x.")));
+const dl = await call("GET", `/v1/packages/${pkg}/download`, { headers: { "x-package-features": "extras, folder" } });
 check("download confere hash", dl.status === 200 && sha(Buffer.from(dl.data)) === sha(zip));
 const liked = (await call("POST", `/v1/packages/${pkg}/like`, { token: other })).data;
 check("curtir depois de instalar", liked.likes === 1 && liked.liked_by_me === true);

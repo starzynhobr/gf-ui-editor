@@ -58,6 +58,12 @@ function validateManifest(raw: unknown, user: User) {
     language = m.language;
   }
   if (type === "texts" && !language) throw new HttpError(400, "invalid", "Kit de textos precisa de language.");
+  if (m.folder !== undefined && m.folder !== null) {
+    const folder = str(m.folder, "folder", 60);
+    if ((type !== "ui" && type !== "partial") || /[/\\:*?"<>|\u0000-\u001f]/.test(folder) || /^\.|[. ]$/.test(folder) || RESERVED.test(folder)) {
+      throw new HttpError(400, "invalid", "folder inválido.");
+    }
+  }
   const maxFiles = MAX_FILES[type] ?? 600;
   if (!Array.isArray(m.files) || m.files.length === 0 || m.files.length > maxFiles) throw new HttpError(400, "invalid", `files deve ter de 1 a ${maxFiles} itens.`);
   let total = 0;

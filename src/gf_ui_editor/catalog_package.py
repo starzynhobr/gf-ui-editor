@@ -1,5 +1,9 @@
 """Pacote do catálogo (`.zip` com `manifest.json`, `ui/` e `texts.json`), sem Qt.
 
+Uma UI sai no formato que o launcher importa, o mesmo do Exportar UI: tudo numa pasta com o nome
+dela, XML e DDS soltos ali (`folder` no manifesto). O manifesto continua listando `ui/…`; só o
+lugar dentro do zip muda, e os pacotes antigos, com a pasta `ui/`, seguem valendo.
+
 Contrato em vault/catalogo-api.md; checklist de segurança em vault/catalogo.md
 ("No PC de quem instala"). O pacote é **dado de terceiros**: nada do zip é usado como
 caminho, nada é extraído com `extractall`, e só sai daqui o que o editor entende:
@@ -231,6 +235,11 @@ def check_manifest(manifest: object) -> dict:
                 raise PackageError("bad_manifest", "samples")
             _text(sample.get("before"), SAMPLE_MAX, "samples")
             _text(sample.get("after"), SAMPLE_MAX, "samples", required=True)
+    folder = manifest.get("folder")
+    if folder is not None and (
+        manifest["type"] not in ("ui", "partial") or not isinstance(folder, str) or folder != folder_name(folder)
+    ):
+        raise PackageError("bad_manifest", "folder")
     files = manifest.get("files")
     if not isinstance(files, list) or len(files) > max_files(manifest["type"]):
         raise PackageError("bad_manifest", "files")
@@ -444,6 +453,31 @@ def _inside(folder: Path, relative: str) -> Path:
     return target
 
 
+def _root_folder(names: list[str]) -> str:
+    """Pasta que embrulha o pacote no formato do launcher; "" no antigo, com o manifesto na raiz."""
+    if MANIFEST in names:
+        return ""
+    roots = [name.split("/")[0] for name in names if name.count("/") == 1 and name.endswith(f"/{MANIFEST}")]
+    if len(roots) != 1:
+        raise PackageError("no_manifest")
+    return roots[0]
+
+
+def _logical_name(name: str, root: str) -> str:
+    """Nome do manifesto (`ui/…`, `extras/…`) de uma entrada do zip."""
+    if not root:
+        return name
+    if not name.startswith(f"{root}/"):
+        raise PackageError("not_allowed", name)
+    inner = name[len(root) + 1:]
+    return inner if inner in (MANIFEST, TEXTS) or inner.startswith(f"{game_extras.FOLDER}/") else f"{UI_FOLDER}/{inner}"
+
+
+def _member_name(name: str, root: str) -> str:
+    """O contrário de `_logical_name`: onde o arquivo vai no zip."""
+    return f"{root}/{name.removeprefix(f'{UI_FOLDER}/')}" if root else name
+
+
 def validate_package(archive_path: Path, destination: Path, *, expected_sha256: str | None = None) -> PackageContents:
     """Confere o pacote inteiro e extrai o conteúdo regravado em `destination` (pasta vazia)."""
     if expected_sha256 is not None:
@@ -464,12 +498,16 @@ def validate_package(archive_path: Path, destination: Path, *, expected_sha256: 
             raise PackageError("too_many_files", str(len(infos)))
         members: dict[str, zipfile.ZipInfo] = {}
         declared_total = 0
+        for info in infos:  # antes de procurar a pasta: nome perigoso é recusado como tal
+            if not info.is_dir():
+                check_member_name(info.filename)
+        root = _root_folder([info.filename for info in infos])
         for info in infos:
-            name = info.filename
             if info.is_dir():
-                if name in (f"{UI_FOLDER}/", ICON_PREFIX):
+                if info.filename in ((f"{root}/",) if root else (f"{UI_FOLDER}/", ICON_PREFIX)):
                     continue
-                raise PackageError("bad_path", name)
+                raise PackageError("bad_path", info.filename)
+            name = _logical_name(info.filename, root)
             check_member_name(name)
             if _is_link(info):
                 raise PackageError("link", name)
@@ -493,6 +531,8 @@ def validate_package(archive_path: Path, destination: Path, *, expected_sha256: 
         if len(members) - 1 > max_files(manifest.get("type") if isinstance(manifest, dict) else None):
             raise PackageError("too_many_files", str(len(members)))
         check_manifest(manifest)
+        if (manifest.get("folder") or "") != root:
+            raise PackageError("bad_manifest", "folder")
         listed = {entry["path"]: entry for entry in manifest["files"]}
         extra = set(members) - set(listed) - {MANIFEST}
         if extra:
@@ -747,6 +787,8 @@ def export_package(
     if not entries:
         raise PackageError("empty")
     manifest = _manifest(project, meta, kind, entries)
+    if ui_files:
+        manifest["folder"] = folder_name(str(meta.get("name") or ""))
     if texts is not None:
         manifest["texts"] = text_counts(texts)
         if samples := clean_samples(meta.get("samples")):
@@ -779,10 +821,11 @@ def _write_package(destination: Path, manifest: dict, entries: list[tuple[str, b
     check_manifest(manifest)
     destination.parent.mkdir(parents=True, exist_ok=True)
     staged = destination.with_name(f".{destination.name}.gf-ui-editor.tmp")
+    root = manifest.get("folder") or ""
     with zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr(MANIFEST, json.dumps(manifest, ensure_ascii=False, indent=1))
+        archive.writestr(_member_name(MANIFEST, root), json.dumps(manifest, ensure_ascii=False, indent=1))
         for name, raw in entries:
-            archive.writestr(name, raw)
+            archive.writestr(_member_name(name, root), raw)
     os.replace(staged, destination)
 
 

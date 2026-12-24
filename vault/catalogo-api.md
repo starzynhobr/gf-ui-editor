@@ -92,6 +92,18 @@ Limites: 3 envios por conta por dia; pacote ≤ 50 MB; capa ≤ 1 MB; capturas �
 
 ## Pacote (`.zip`)
 
+UI (`ui` e `partial` com arquivos da pasta UI), desde a 0.9.7: o mesmo formato do Exportar UI, que o launcher importa (testado em 23/12/2026; com a pasta `ui/` ao lado do manifesto ele aceita, mas não solta os arquivos).
+
+```
+STZ-Forja/          ← `folder` no manifesto: `folder_name(name)`
+  manifest.json
+  *.xml, *.dds      ← no manifesto continuam `ui/<nome>`
+  extras/           ← o launcher não instala; a pessoa copia à mão
+  texts.json        ← só em partial com textos
+```
+
+`folder` ausente = formato antigo, abaixo, ainda usado por textos e ícones e aceito sempre. O editor que lê o novo manda `X-Package-Features: extras, folder`; sem isso o download responde 426 `update_editor`. O site baixa com `?launcher=1` (404 se o pacote é do formato antigo) e sabe quais têm pelo `launcher_zip` da lista.
+
 ```
 manifest.json
 ui/                 ← só arquivos que diferem do oficial (XML, DDS), nomes como na pasta UI
