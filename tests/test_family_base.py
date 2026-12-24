@@ -162,6 +162,23 @@ def test_check_finds_and_fixes_known_defects(game: Path, tmp_path: Path) -> None
     assert not ui_health._guides(ui_health._pixels(project.resolve("main.dds"))).any()
 
 
+def test_repeated_ids_are_left_alone(game: Path, tmp_path: Path) -> None:
+    """RemoveRune da STZ Classic Obsidian: o fundo e um botão usam o 1010; trocar o errado furava a janela."""
+    _apply(game, "violet", [*SHARED, _control(503, TEXT, 90, 80, (0, 20, 20, 10))])
+    family_base.capture(game)
+    ui = _ui(tmp_path, [*SHARED, _control(503, "268435456", 0, 0, (0, 20, 90, 50)), _control(503, TEXT, 90, 80, (0, 20, 20, 10))])
+    assert not [issue for issue in ui_health.check(_project(game, ui)).issues if issue.kind == "wrong_type"]
+
+
+def test_character_page_arrows_stay_below_the_panel(game: Path, tmp_path: Path) -> None:
+    _apply(game, "violet", [*SHARED, NEW_BUTTON])
+    (game / "UI" / "SelectCharacterWnd.xml").write_bytes(_window([*SHARED, NEW_BUTTON]))
+    family_base.capture(game)
+    ui = _ui(tmp_path, [*SHARED, NEW_BUTTON])
+    (ui / "SelectCharacterWnd.xml").write_bytes(_window([*SHARED, _control(500, BUTTON, 40, 380, (0, 20, 20, 10))]))
+    assert not [issue for issue in ui_health.check(_project(game, ui)).issues if issue.kind == "outside_window"]
+
+
 def test_shift_between_measures_a_one_pixel_offset() -> None:
     reference = np.zeros((120, 160, 4), np.uint8)
     reference[..., 3] = 255

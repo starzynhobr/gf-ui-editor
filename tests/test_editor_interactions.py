@@ -496,7 +496,9 @@ def test_opening_another_xml_reuses_unchanged_decoded_texture(
     opened: list[Path] = []
 
     def tracked_open(path):
-        opened.append(Path(path))
+        # Uma janela de outro teste ainda pode estar lendo a textura dela em segundo plano.
+        if Path(path).resolve().parent == tmp_path.resolve():
+            opened.append(Path(path))
         return original_open(path)
 
     monkeypatch.setattr(texture_cache_module, "open_dds_rgba", tracked_open)

@@ -8,6 +8,7 @@ e janelas que o jogo ganhou depois que a UI foi feita.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -566,11 +567,14 @@ class _Checker:
         official = {control.window_id: control.style for control in _controls(official_text)} if official_text else {}
         images = [c for c in controls if c.visible and c.texture and c.states and c.style == "268435456" and not c.is_root]
         wrong, outside_texture, outside_window, outside_same, missing = [], {}, [], [], {}
+        # Número repetido na janela: não dá para saber qual deles é o da base.
+        repeated = {key for key, count in Counter(control.window_id for control in controls).items() if count > 1}
         for control in controls:
             known = reference.get(control.window_id)
             shown = control.visible and control.rect[2:] != (0, 0) or control.style == "33554432"
             if (
-                known is not None and shown and not control.is_root and control.style and known.style
+                known is not None and control.window_id not in repeated
+                and shown and not control.is_root and control.style and known.style
                 and control.style not in (known.style, official.get(control.window_id))
             ):
                 wrong.append(control.window_id)
@@ -599,7 +603,8 @@ class _Checker:
             if min(control.states[0][2:]) >= 200 and known is not None and known.texture.lower() == texture and known.states[:1] == control.states[:1]:
                 backgrounds.setdefault(texture, []).append((relative, control.window_id, control.states[0]))
             # Longe demais é truque de quem quis esconder; perto da janela é botão solto.
-            if control.style in _BUTTONS and root[2] > 40 and root[3] > 40 and 0 < _gap(control, root) < 300:
+            stacked = Path(relative).name.lower() in _STACKED  # as setas da escolha de personagem ficam embaixo do painel
+            if not stacked and control.style in _BUTTONS and root[2] > 40 and root[3] > 40 and 0 < _gap(control, root) < 300:
                 on_panel = any(_gap(control, image.rect) <= 0 for image in images)
                 if not on_panel and not (known is not None and _gap(known, reference_root) > 0):
                     # no mesmo lugar da base: trocar pelo dela não muda nada

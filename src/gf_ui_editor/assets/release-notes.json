@@ -1,89 +1,127 @@
 {
-  "version": "0.9.7",
+  "version": "0.9.8",
   "date": "2026-12-23",
   "notes": {
     "pt_BR": {
-      "new": [
-        [
-          "UI do catálogo direto no launcher.",
-          "A UI enviada ao catálogo agora sai no mesmo formato do Exportar UI: o .zip baixado no site pode ser importado no launcher."
-        ]
-      ],
-      "improved": [
-        [
-          "Para qual jogo cada recurso serve.",
-          "O Consertar UI e o Estúdio de Temas mostram que foram feitos para o Grand Fantasia Violet."
-        ]
-      ],
       "fixed": [
         [
-          "Pasta de outro Grand Fantasia protegida.",
-          "Enviar para o jogo não troca mais os arquivos de um cliente que não é o Violet; ali o editor oferece Exportar UI (.zip)."
+          "Consertar UI mais cuidadoso.",
+          "Ele não troca mais o controle errado em janelas com números repetidos nem tira do lugar as setas da seleção de personagem."
         ]
       ]
     },
     "en_US": {
-      "new": [
-        [
-          "Catalog UIs straight into the launcher.",
-          "UIs submitted to the catalog now use the same format as Export UI: the .zip downloaded from the site can be imported in the launcher."
-        ]
-      ],
-      "improved": [
-        [
-          "Which game each feature is for.",
-          "Repair UI and Theme Studio now show they were made for Grand Fantasia Violet."
-        ]
-      ],
       "fixed": [
         [
-          "Other Grand Fantasia folders are protected.",
-          "Send to game no longer replaces files of a client other than Violet; there the editor offers Export UI (.zip)."
+          "More careful Repair UI.",
+          "It no longer replaces the wrong control in windows with repeated numbers, nor moves the character selection arrows."
         ]
       ]
     },
     "es_ES": {
-      "new": [
-        [
-          "UI del catálogo directo al launcher.",
-          "La UI enviada al catálogo ahora sale en el mismo formato que Exportar UI: el .zip descargado del sitio se puede importar en el launcher."
-        ]
-      ],
-      "improved": [
-        [
-          "Para qué juego sirve cada función.",
-          "Reparar UI y el Estudio de Temas muestran que fueron hechos para Grand Fantasia Violet."
-        ]
-      ],
       "fixed": [
         [
-          "Carpeta de otro Grand Fantasia protegida.",
-          "Enviar al juego ya no reemplaza archivos de un cliente que no es Violet; ahí el editor ofrece Exportar UI (.zip)."
+          "Reparar UI más cuidadoso.",
+          "Ya no cambia el control equivocado en ventanas con números repetidos ni mueve las flechas de la selección de personaje."
         ]
       ]
     },
     "fr_FR": {
-      "new": [
-        [
-          "Les UI du catalogue directement dans le launcher.",
-          "Une UI envoyée au catalogue sort désormais au même format qu’Exporter l’UI : le .zip téléchargé sur le site s’importe dans le launcher."
-        ]
-      ],
-      "improved": [
-        [
-          "À quel jeu sert chaque fonction.",
-          "Réparer l’UI et le Studio de thèmes indiquent qu’ils sont faits pour Grand Fantasia Violet."
-        ]
-      ],
       "fixed": [
         [
-          "Dossier d’un autre Grand Fantasia protégé.",
-          "Envoyer au jeu ne remplace plus les fichiers d’un client autre que Violet ; l’éditeur y propose Exporter l’UI (.zip)."
+          "Réparer l’UI plus prudent.",
+          "Il ne remplace plus le mauvais contrôle dans les fenêtres aux numéros répétés et ne déplace plus les flèches du choix de personnage."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.7",
+      "date": "2026-12-23",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "UI do catálogo direto no launcher.",
+              "A UI enviada ao catálogo agora sai no mesmo formato do Exportar UI: o .zip baixado no site pode ser importado no launcher."
+            ]
+          ],
+          "improved": [
+            [
+              "Para qual jogo cada recurso serve.",
+              "O Consertar UI e o Estúdio de Temas mostram que foram feitos para o Grand Fantasia Violet."
+            ]
+          ],
+          "fixed": [
+            [
+              "Pasta de outro Grand Fantasia protegida.",
+              "Enviar para o jogo não troca mais os arquivos de um cliente que não é o Violet; ali o editor oferece Exportar UI (.zip)."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "Catalog UIs straight into the launcher.",
+              "UIs submitted to the catalog now use the same format as Export UI: the .zip downloaded from the site can be imported in the launcher."
+            ]
+          ],
+          "improved": [
+            [
+              "Which game each feature is for.",
+              "Repair UI and Theme Studio now show they were made for Grand Fantasia Violet."
+            ]
+          ],
+          "fixed": [
+            [
+              "Other Grand Fantasia folders are protected.",
+              "Send to game no longer replaces files of a client other than Violet; there the editor offers Export UI (.zip)."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "UI del catálogo directo al launcher.",
+              "La UI enviada al catálogo ahora sale en el mismo formato que Exportar UI: el .zip descargado del sitio se puede importar en el launcher."
+            ]
+          ],
+          "improved": [
+            [
+              "Para qué juego sirve cada función.",
+              "Reparar UI y el Estudio de Temas muestran que fueron hechos para Grand Fantasia Violet."
+            ]
+          ],
+          "fixed": [
+            [
+              "Carpeta de otro Grand Fantasia protegida.",
+              "Enviar al juego ya no reemplaza archivos de un cliente que no es Violet; ahí el editor ofrece Exportar UI (.zip)."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Les UI du catalogue directement dans le launcher.",
+              "Une UI envoyée au catalogue sort désormais au même format qu’Exporter l’UI : le .zip téléchargé sur le site s’importe dans le launcher."
+            ]
+          ],
+          "improved": [
+            [
+              "À quel jeu sert chaque fonction.",
+              "Réparer l’UI et le Studio de thèmes indiquent qu’ils sont faits pour Grand Fantasia Violet."
+            ]
+          ],
+          "fixed": [
+            [
+              "Dossier d’un autre Grand Fantasia protégé.",
+              "Envoyer au jeu ne remplace plus les fichiers d’un client autre que Violet ; l’éditeur y propose Exporter l’UI (.zip)."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.6",
       "date": "2026-12-23",
