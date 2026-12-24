@@ -152,7 +152,33 @@ button:disabled,
   .chip {
     @apply inline-flex h-[22px] items-center rounded-full border border-border bg-chip px-2.5 text-[12px] whitespace-nowrap text-muted;
   }
-  .chip-warning {
+  /* Entrada do catálogo no centro da barra de baixo: ocupa a altura toda, como uma aba. */
+.statusbar-catalog {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 210px;
+  padding: 0 18px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--color-accent);
+  transition: background-color 0.15s;
+}
+
+.statusbar-catalog:hover,
+.statusbar-catalog[aria-pressed='true'] {
+  background: var(--color-accent-hover);
+}
+
+.statusbar-catalog:focus-visible {
+  outline: 2px solid var(--color-accent-border);
+  outline-offset: -3px;
+}
+
+.chip-warning {
     @apply border-warning-border bg-warning-bg text-warning;
   }
   .hint-warning {

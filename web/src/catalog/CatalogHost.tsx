@@ -7,15 +7,18 @@ import { useT } from '../i18n'
 import { Icon } from '../ui/Icon'
 import { Select } from '../ui/Select'
 import {
-  catalogApi, catalogImage, isError, type Badge, type PackageDetail, type PackageSummary, type PackageType, type Sort, type TextSample, type Variant,
+  catalogApi, catalogImage, isError, type Badge, type PackageDetail, type PackageSummary, type PackageType, type Rarity, type Sort, type TextSample, type Variant,
 } from './catalogApi'
 import { closeCatalog, requestCloseCatalog, showDetail, showTab, useCatalog, useSubmitDraft } from './index'
-import { badgeLabel, errorMessage, sortLabel, typeHelp, typeLabel } from './labels'
+import { badgeLabel, errorMessage, rarityLabel, sortLabel, typeHelp, typeLabel } from './labels'
 import { installPackage, installVariant, languageBlocked, languageName, variantFor } from './actions'
 import InstalledTab from './InstalledTab'
 import { IconChanges } from './IconGrid'
+import { cachedExplore, exploreGeneration, keepExplore, type ExplorePage } from './exploreCache'
 import { ImageZoom, ZoomButton, type ZoomState } from './ImageZoom'
 import SubmitTab from './SubmitTab'
+import { LayoutPicker } from './BottomVersion'
+import type { LayoutId } from './catalogApi'
 import ModerationTab from './ModerationTab'
 import './catalog.css'
 
@@ -40,10 +43,15 @@ export function CatalogImage({ url, alt, className = '' }: { url: string | null 
   return <img className={className} src={safe} alt={alt} referrerPolicy="no-referrer" draggable={false} onError={() => setFailed(true)} />
 }
 
-export function Badges({ badges }: { badges: Badge[] }) {
+export function Badges({ badges, rarity }: { badges: Badge[]; rarity?: Rarity | null }) {
   const t = useT()
   return (
     <span className="gf-catalog-badges">
+      {rarity && (
+        <span className={`gf-catalog-badge gf-catalog-rarity-${rarity}`} title={t('Raridade dada pela STZ Labs')} data-testid="catalog-rarity">
+          {rarityLabel(rarity)}
+        </span>
+      )}
       {badges.map((badge) => (
         <span key={badge} className={`gf-catalog-badge gf-catalog-badge-${badge}`} title={t('Selo do catálogo')}>
           {badge === 'official' ? <Icon name="sparkles" size={11} /> : <Icon name="check" size={11} />}
@@ -72,7 +80,7 @@ function Card({ item, gameLanguage }: { item: PackageSummary; gameLanguage: stri
       <CatalogImage url={item.cover_url} alt={item.name} className="gf-catalog-cover" />
       <div className="gf-catalog-card-body">
         <span className="gf-catalog-name">{item.name}</span>
-        {item.badges.length > 0 && <Badges badges={item.badges} />}
+        {(item.badges.length > 0 || item.rarity) && <Badges badges={item.badges} rarity={item.rarity} />}
         <div className="gf-catalog-meta">
           {item.author.name} ·{' '}
           <span className="gf-catalog-type" title={typeHelp(item.type)}>{typeLabel(item.type)}</span>
@@ -118,31 +126,39 @@ function Explore() {
   const [remoteFallback, setRemoteFallback] = useState<PackageSummary[] | null>(null)
   const request = useRef(0)
 
+  const showBase = (page: ExplorePage) => {
+    setError(null)
+    setFullList(page.next === null ? page.items : null)
+    setServerItems(page.next === null ? null : page.items)
+    setNext(page.next)
+  }
+
   const loadBase = async () => {
     const id = ++request.current
-    setLoading(true)
+    const cached = cachedExplore(lang)
+    if (cached) {
+      showBase(cached)
+      setLoading(false)
+      if (cached.fresh) return
+    } else {
+      setLoading(true)
+    }
+    const started = exploreGeneration()
     try {
       const result = await catalogApi.list({ lang, sort: 'recent', cursor: null })
+      if (!isError(result)) keepExplore(lang, result, started)
       if (id !== request.current) return
       if (isError(result)) {
+        if (cached) return // sem internet agora: fica a lista que já estava na tela
         setError(errorMessage(result))
         setFullList(null)
         setServerItems([])
         setNext(null)
         return
       }
-      setError(null)
-      if (result.next === null) {
-        setFullList(result.items)
-        setServerItems(null)
-        setNext(null)
-      } else {
-        setFullList(null)
-        setServerItems(result.items)
-        setNext(result.next)
-      }
+      showBase(result)
     } catch (reason) {
-      if (id === request.current) setError(String(reason))
+      if (id === request.current && !cached) setError(String(reason))
     } finally {
       if (id === request.current) setLoading(false)
     }
@@ -226,7 +242,13 @@ function Explore() {
   }, [ready, fullList, localItems?.length, query, type, lang, sort])
 
   // Catálogo grande (> 1 página): filtra e ordena no servidor.
+  const firstRun = useRef(true)
   useEffect(() => {
+    // Ao abrir, quem busca é o loadBase: sem isto sairiam dois pedidos iguais.
+    if (firstRun.current) {
+      firstRun.current = false
+      return
+    }
     if (!ready || fullList !== null) return
     const timer = window.setTimeout(() => void loadServer(null), query ? 300 : 0)
     return () => window.clearTimeout(timer)
@@ -316,6 +338,7 @@ function Detail({ id }: { id: string }) {
   const [busy, setBusy] = useState(false)
   const [zoom, setZoom] = useState<ZoomState | null>(null)
   const [reload, setReload] = useState(0)
+  const [layout, setLayout] = useState<LayoutId | null>(null)
 
   useEffect(() => {
     let active = true
@@ -332,12 +355,15 @@ function Detail({ id }: { id: string }) {
   const gameLanguage = state?.game_language ?? null
   const blocked = item ? languageBlocked(item, gameLanguage) : false
   const rightVariant = item && blocked ? variantFor(item.variants, gameLanguage) : null
+  const layouts = item?.layouts ?? []
+  const chosenLayout = layout ?? item?.layout ?? 'top'
   const run = async (mode: 'install' | 'edit') => {
     if (!item) return
     setBusy(true)
     try {
       // Ícones não viram projeto: o catálogo fica aberto e o detalhe mostra "instalado".
-      if ((await installPackage(item, mode)) && (item.type === 'icons' || item.type === 'texts')) setReload((value) => value + 1)
+      const target = layouts.find((option) => option.layout === chosenLayout)
+      if ((await installPackage(target ? { ...item, id: target.id } : item, mode)) && (item.type === 'icons' || item.type === 'texts')) setReload((value) => value + 1)
     } finally {
       setBusy(false)
     }
@@ -416,7 +442,7 @@ function Detail({ id }: { id: string }) {
                     : t('Atualizado em {date}', { date: formatDate(item.updated_at || item.created_at) })}
                 </div>
               )}
-              <Badges badges={item.badges} />
+              <Badges badges={item.badges} rarity={item.rarity} />
             </div>
             {item.variants && item.variants.length > 1 && (
               <VariantPicker current={item.id} variants={item.variants} gameLanguage={gameLanguage} />
@@ -471,6 +497,7 @@ function Detail({ id }: { id: string }) {
                     })}
               </div>
             )}
+            {layouts.length > 1 && <LayoutPicker layouts={layouts} value={chosenLayout} onChange={setLayout} />}
             <div className="gf-catalog-actions">
               <button className="btn btn-primary" disabled={busy || blocked || !state?.has_game} onClick={() => void run('install')} data-testid="catalog-install">
                 <Icon name="arrow-down" size={14} />
@@ -490,7 +517,7 @@ function Detail({ id }: { id: string }) {
               )}
               {state?.logged_in && <ReportButton id={item.id} />}
             </div>
-            {state?.user?.role === 'moderator' && <ModeratorPackageBar id={item.id} name={item.name} />}
+            {state?.user?.role === 'moderator' && <ModeratorPackageBar id={item.id} name={item.name} rarity={item.rarity ?? null} onChanged={() => setReload((value) => value + 1)} />}
             {!state?.has_game && <div className="hint-warning">{t('Escolha a pasta do jogo antes de instalar.')}</div>}
             <FileList title={t('Janelas (XML)')} names={item.files.xml} />
             <FileList title={t('Texturas')} names={item.files.dds} />
@@ -609,9 +636,25 @@ function ReportButton({ id }: { id: string }) {
   )
 }
 
-function ModeratorPackageBar({ id, name }: { id: string; name: string }) {
+const RARITIES: (Rarity | null)[] = [null, 'rare', 'epic', 'legendary']
+
+function ModeratorPackageBar({ id, name, rarity, onChanged }: { id: string; name: string; rarity: Rarity | null; onChanged: () => void }) {
   const t = useT()
   const [busy, setBusy] = useState(false)
+  const changeRarity = async (value: Rarity | null) => {
+    setBusy(true)
+    try {
+      const res = await catalogApi.modRarity(id, value)
+      if (isError(res)) {
+        const { message } = await import('../ui/dialogs')
+        await message('error', t('Moderação'), errorMessage(res))
+        return
+      }
+      onChanged()
+    } finally {
+      setBusy(false)
+    }
+  }
   const act = async (action: 'hide' | 'unhide' | 'remove') => {
     const { confirm, message } = await import('../ui/dialogs')
     if (action === 'remove') {
@@ -637,6 +680,20 @@ function ModeratorPackageBar({ id, name }: { id: string; name: string }) {
   return (
     <div className="gf-mod-detail-bar" data-testid="catalog-mod-bar">
       <span className="gf-catalog-field-label">{t('Moderação')}</span>
+      <div className="gf-mod-detail-actions" role="group" aria-label={t('Raridade')}>
+        {RARITIES.map((value) => (
+          <button
+            key={value ?? 'none'}
+            className={`btn ${value === rarity ? 'btn-primary' : 'btn-ghost'}`}
+            aria-pressed={value === rarity}
+            disabled={busy}
+            onClick={() => void changeRarity(value)}
+            data-testid={`mod-rarity-${value ?? 'none'}`}
+          >
+            {value ? rarityLabel(value) : t('Sem raridade')}
+          </button>
+        ))}
+      </div>
       <div className="gf-mod-detail-actions">
         <button className="btn btn-ghost" disabled={busy} onClick={() => void act('hide')}>{t('Ocultar')}</button>
         <button className="btn btn-ghost" disabled={busy} onClick={() => void act('unhide')}>{t('Reexibir')}</button>

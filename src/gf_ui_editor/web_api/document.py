@@ -15,6 +15,7 @@ from pathlib import Path
 from ..about import parse_resolution
 from ..document_session import DocumentSession
 from ..game_updates import official_text_for
+from ..layout_paths import screen_of
 from ..project import Project
 from ..xml_source import SourceError
 
@@ -29,6 +30,7 @@ class DocumentApi:
         size = tuple(resolution) if resolution is not None else parse_resolution(self._prefs.game_resolution)
         target = Path(path).resolve() if path is not None else None
         project = self._project_for_path(target) if target is not None else None
+        size = (screen_of(project, target) if target is not None else None) or size
         return self._document_session.open(
             target, size, saved_positions=self._prefs.canvas_saved_positions,
             project=project, standalone=project is None and target in self._standalone_paths,

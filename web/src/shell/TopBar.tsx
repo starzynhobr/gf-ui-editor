@@ -14,6 +14,7 @@ import { toggleSource, useSource } from '../source/SourcePanel'
 import { openMenuAt, type MenuItem } from '../ui/Menu'
 import { useOfficial } from '../project/official'
 import { openResolutionsDialog } from '../resolutions/ResolutionsDialog'
+import { sizeLabel, versionOf } from '../resolutions/resolutionsApi'
 import {
   convertProjectToLight, exportTexts, openOfficialCompare, openOfficialReference, openUiCheck, resolveGameError, saveProjectVersion, showCleanup, showExtras, showPull, showVersions,
 } from '../project/flows'
@@ -24,6 +25,7 @@ export default function TopBar() {
   const [recent, setRecent] = useState<HomeProject[]>([])
   const project = shell?.project ?? null
   const fileName = shell?.open_path?.split(/[\\/]/).pop() ?? null
+  const version = versionOf(shell?.open_path, shell?.project?.ui_dir)
   const standalone = isStandalone(shell)
   const titleFile = fileName && standalone ? `${fileName} (${t('Arquivo avulso')})` : fileName
   const pending = shell?.pending ?? 0
@@ -115,6 +117,11 @@ export default function TopBar() {
           <span className="truncate font-mono text-text" title={shell?.open_path ?? ''}>
             {fileName}
           </span>
+          {version && (
+            <span className="chip" title={t('Esta versão da janela é para esta resolução')} data-testid="version-badge">
+              {sizeLabel(version)}
+            </span>
+          )}
           {standalone && (
             <span
               className="gf-standalone-badge"

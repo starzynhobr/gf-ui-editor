@@ -2,7 +2,7 @@
 
 import { authCallback, authDiscord, authLogout, authPoll, authStart, publicUser, requireUser } from "./auth";
 import { checkUpdates, downloadPackage, like, listPackages, myPackages, packageDetail, report, serveFile } from "./catalog";
-import { approve, ban, queue, reject, reports, setPackageStatus, submissionDetail, submissionPackage } from "./mod";
+import { approve, ban, queue, reject, reports, setPackageStatus, setRarity, submissionDetail, submissionPackage } from "./mod";
 import { completeSubmission, createSubmission, receiveUpload } from "./submit";
 import { Env, errorResponse, HttpError, json, nowIso, VERSION } from "./util";
 
@@ -39,6 +39,7 @@ const routes: Array<[string, RegExp, Handler]> = [
   ["POST", new RegExp(`^/v1/mod/submissions/${ID}/approve$`), (r, e, [id]) => approve(r, e, id)],
   ["POST", new RegExp(`^/v1/mod/submissions/${ID}/reject$`), (r, e, [id]) => reject(r, e, id)],
   ["POST", new RegExp(`^/v1/mod/packages/${ID}/(hide|unhide|remove)$`), (r, e, [id, action]) => setPackageStatus(r, e, id, action)],
+  ["POST", new RegExp(`^/v1/mod/packages/${ID}/rarity$`), (r, e, [id]) => setRarity(r, e, id)],
   ["GET", /^\/v1\/mod\/reports$/, (r, e) => reports(r, e)],
   ["POST", new RegExp(`^/v1/mod/users/${ID}/ban$`), (r, e, [id]) => ban(r, e, id)],
 ];

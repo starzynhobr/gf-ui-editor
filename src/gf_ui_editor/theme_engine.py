@@ -26,7 +26,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from PIL import Image
 
-from . import gamedata, game_updates, pattern, project as project_module, versions
+from . import gamedata, game_updates, pattern, project as project_module, theme_recipe, versions
 
 SKIP_DDS_DEFAULT = frozenset({
     "a10666.dds",
@@ -2389,20 +2389,30 @@ def load_project_recipe(project: project_module.Project) -> dict | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data, dict) and isinstance(data.get("recipe"), dict) and isinstance(data.get("simple"), dict):
+            if "v2" in data:
+                data["v2"] = theme_recipe.validate(data["v2"])
             return data
     except (OSError, ValueError):
         pass
     return None
 
 
-def save_project_recipe(project: project_module.Project, simple: dict | None, recipe: dict) -> Path:
+def save_project_recipe(
+    project: project_module.Project,
+    simple: dict | None,
+    recipe: dict,
+    *,
+    recipe_v2: dict | None = None,
+) -> Path:
     path = project_recipe_path(project)
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
+    payload: dict = {
         "schema": 1,
         "simple": simple or {},
         "recipe": recipe,
     }
+    if recipe_v2 is not None:
+        payload["v2"] = theme_recipe.validate(recipe_v2)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return path
 
@@ -2685,6 +2695,7 @@ def apply_theme_to_project(
     recipe: dict,
     *,
     simple: dict | None = None,
+    recipe_v2: dict | None = None,
     only_files: list[str] | None = None,
     source_map: dict[str, Path] | None = None,
     skip_xml_fonts: bool = False,
@@ -2695,6 +2706,22 @@ def apply_theme_to_project(
     ui_dir = project.ui_dir
     if not ui_dir.is_dir():
         raise FileNotFoundError(f"Pasta ui não encontrada: {ui_dir}")
+
+    base_type = recipe.get("base_type", "ui_violet")
+    if base_type == "ui_violet" and isinstance(recipe_v2, dict):
+        from . import theme_painter
+
+        return theme_painter.apply_painter_to_project(
+            project,
+            recipe,
+            recipe_v2,
+            simple=simple,
+            only_files=only_files,
+            source_map=source_map,
+            skip_xml_fonts=skip_xml_fonts,
+            create_version_backup=create_version_backup,
+            progress=progress,
+        )
 
     name = str(recipe.get("name") or "Personalizado")
     backup_path = versions.save_version(project, f"antes do tema: {name}") if create_version_backup else None
@@ -2708,7 +2735,6 @@ def apply_theme_to_project(
     repair_utf8_xmls_to_big5(ui_dir, xml_bak_dir)
     uv_map = build_xml_uv_map(ui_dir)
 
-    base_type = recipe.get("base_type", "ui_violet")
     prof = recipe.get("source_profile", DEFAULT_OFFICIAL_SOURCE_PROFILE if base_type == "official_ornate" else DEFAULT_MODERN_SOURCE_PROFILE)
     wanted = {f.lower() for f in only_files} if only_files else None
 
@@ -2813,7 +2839,7 @@ def apply_theme_to_project(
 
     # Só marca o projeto como gerenciado pelo Estúdio quando aplica o tema completo (nunca no modo cirúrgico).
     if only_files is None:
-        save_project_recipe(project, simple, recipe)
+        save_project_recipe(project, simple, recipe, recipe_v2=recipe_v2)
 
     project.invalidate_changes()
     return ThemeApplyResult(
@@ -2866,6 +2892,7 @@ def create_project_from_theme(
     simple: dict | None,
     base_files: dict[str, Path],
     *,
+    recipe_v2: dict | None = None,
     base_key: str | None = None,
     template_project: project_module.Project | None = None,
     projects_root: Path | None = None,
@@ -2945,6 +2972,7 @@ def create_project_from_theme(
             project,
             recipe,
             simple=simple,
+            recipe_v2=recipe_v2,
             source_map=base_files,
             create_version_backup=False,
             progress=progress,

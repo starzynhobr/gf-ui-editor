@@ -21,6 +21,7 @@ Revisão: **01/12/2026**. Fonte única para o editor (interface, Claude 2) e o s
   "name": "STZ-UI",
   "type": "ui" | "texts" | "partial",
   "badges": ["official" | "approved" | "tested"],
+  "rarity": "rare" | "epic" | "legendary" | null,         // só a moderação dá; continua nas versões novas
   "author": {"id": "usr_…", "name": "StarzynhoBR", "avatar_url": null},
   "summary": "Barra de HP e personagem reorganizadas…",   // ≤ 200 chars
   "language": "pt" | "en" | "es" | "fr" | null,           // obrigatório em type=texts
@@ -87,6 +88,7 @@ Limites: 3 envios por conta por dia; pacote ≤ 50 MB; capa ≤ 1 MB; capturas �
 | POST | `/v1/mod/submissions/:id/approve` | `{"badges": ["approved"] \| ["approved", "tested"]}` |
 | POST | `/v1/mod/submissions/:id/reject` | `{"reason": "…"}` |
 | POST | `/v1/mod/packages/:id/hide` / `unhide` / `remove` | esconder já, devolver, remover (apaga do R2) |
+| POST | `/v1/mod/packages/:id/rarity` | `{"rarity": "rare" \| "epic" \| "legendary" \| null}`; não muda a data |
 | GET | `/v1/mod/reports` | denúncias abertas |
 | POST | `/v1/mod/users/:id/ban` | proíbe envio, curtida e denúncia |
 
@@ -98,11 +100,12 @@ UI (`ui` e `partial` com arquivos da pasta UI), desde a 0.9.7: o mesmo formato d
 STZ-Forja/          ← `folder` no manifesto: `folder_name(name)`
   manifest.json
   *.xml, *.dds      ← no manifesto continuam `ui/<nome>`
+  1600x900/*.xml    ← versões de uma janela por resolução, como no Exportar UI; no manifesto `ui/1600x900/<nome>.xml`, só em `ui`
   extras/           ← o launcher não instala; a pessoa copia à mão
   texts.json        ← só em partial com textos
 ```
 
-`folder` ausente = formato antigo, abaixo, ainda usado por textos e ícones e aceito sempre. O editor que lê o novo manda `X-Package-Features: extras, folder`; sem isso o download responde 426 `update_editor`. O site baixa com `?launcher=1` (404 se o pacote é do formato antigo) e sabe quais têm pelo `launcher_zip` da lista.
+`folder` ausente = formato antigo, abaixo, ainda usado por textos e ícones e aceito sempre. O editor que lê o novo manda `X-Package-Features: extras, folder, screens`; sem isso o download responde 426 `update_editor`. O site baixa com `?launcher=1` (404 se o pacote é do formato antigo) e sabe quais têm pelo `launcher_zip` da lista.
 
 ```
 manifest.json
@@ -133,10 +136,10 @@ texts.json          ← só em type=texts (ou partial com textos)
 ```
 
 Regras (o editor confere antes de enviar e ao instalar; o servidor confere o que der sem abrir o zip):
-- Só `manifest.json`, `texts.json` e `ui/*.xml`, `ui/*.dds` (sem subpastas em `ui/`). Nada de caminho absoluto, `..`, link, nome reservado do Windows, `:`.
+- Só `manifest.json`, `texts.json` e `ui/*.xml`, `ui/*.dds` e `ui/<L>x<A>/*.xml` (nenhuma outra subpasta em `ui/`). Nada de caminho absoluto, `..`, link, nome reservado do Windows, `:`.
 - `extras/<caminho no jogo>.dds`: só os nomes de `game_extras.TEXTURES` (a mesma lista em `server/catalog/src/extras.ts`), até 1 MB cada; ao instalar, só entra com o tamanho da imagem original. O editor que entende manda `X-Package-Features: extras`; sem o cabeçalho, o download de um pacote com `extras/` responde 426 `update_editor`.
 - Todo arquivo listado em `files` com sha256 e tamanho batendo; nada fora da lista.
-- Limites: ≤ 600 arquivos, ≤ 200 MB descompactado, DDS ≤ 4096 em cada lado e cabeçalho coerente com o tamanho.
+- Limites: ≤ 900 arquivos, ≤ 200 MB descompactado, DDS ≤ 4096 em cada lado e cabeçalho coerente com o tamanho.
 - XML sem `<!DOCTYPE>`/`<!ENTITY>`; regravado pelo escritor do editor.
 - Textos: cp1252, sem `|`, sem linha começando com `dígitos|`, mesmo número de colunas do registro do jogo.
 
@@ -188,3 +191,10 @@ Login do Discord testado no ar em 01/12/2026 (StarzynhoBR entrou como moderador;
 - `PackageSummary` ganha `family` (id do principal) e `variant_count` (variantes ativas, contando o principal).
 - `GET /v1/packages` **sem `lang`**: uma linha por família (o principal). **Com `lang`**: uma linha por família, a variante desse idioma; sem ela, o principal.
 - `GET /v1/packages/:id` ganha `variants: [{"id", "language"}]` (todas as ativas da família, inclusive a própria).
+
+## Duas versões da mesma UI (24/12/2026)
+
+- `manifest.layout: "bottom"` (só `type: "ui"`): a mesma UI com HP e MP embaixo. É um pacote da família da principal (`variant_of` ao criar), com .zip completo e revisão própria; não aparece sozinho na lista.
+- Imagens do envio: a capa é a fotinha da versão de baixo e a primeira captura é a da versão de cima.
+- O detalhe devolve `layout` e `layouts: [{layout, id, version, size, cover_url, launcher_zip}]` (vazio se só há uma). Os downloads das duas somam na principal.
+- No editor: `alt_layout.py` monta a segunda versão numa cópia temporária, nas cores do projeto; `catalog_submit` envia as duas.

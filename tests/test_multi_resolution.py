@@ -378,3 +378,233 @@ def test_reference_against_harlem_uis(set_name, tmp_path, capsys):
         print(f"\n[{set_name}] janela / resolução / pedaço / regra / nossa posição / a dele / diferença")
         for row in report:
             print("  ", *row)
+
+
+# ---- uma UI só, com uma pasta por resolução ----------------------------------------------
+def game_pick(files: dict[str, bytes], name: str, screen) -> str:
+    """A regra do jogo: da maior área para a menor, a primeira que cabe na tela e tem o arquivo."""
+    folders = sorted({tuple(map(int, key.split("/")[0].split("x"))) for key in files}, key=lambda size: (size[0] * size[1], size[0]), reverse=True)
+    for width, height in folders:
+        if width <= screen[0] and height <= screen[1] and f"{width}x{height}/{name}" in files:
+            return f"{width}x{height}/{name}"
+    return name
+
+
+def test_layout_gives_every_screen_its_own_file(tmp_path):
+    project = make_project(tmp_path)
+    store = mr.ResolutionStore(project.root)
+    store.save(mr.ResolutionSettings(BASE, [(1920, 1080)], True))
+    art = tmp_path / "main-1920.dds"
+    art.write_bytes(b"DDS 1920")
+    store.add_variant((1920, 1080), "main.dds", art)
+    files = mr.project_layout(project)
+    assert {key.split("/")[1] for key in files} == {"ElfAttack.xml"}  # textura não entra
+    assert len(files) == len(mr.GAME_SCREENS)
+    for screen in mr.GAME_SCREENS:
+        assert game_pick(files, "ElfAttack.xml", screen) == f"{screen[0]}x{screen[1]}/ElfAttack.xml"
+    original = (project.ui_dir / "ElfAttack.xml").read_bytes() if (project.ui_dir / "ElfAttack.xml").is_file() else project.resolve("ElfAttack.xml").read_bytes()
+    assert files["1366x768/ElfAttack.xml"] == original  # a resolução de edição também tem a sua
+    assert files["1920x1080/ElfAttack.xml"] != original
+    assert game_pick(files, "ElfAttack.xml", (1900, 1000)) == "1600x900/ElfAttack.xml"
+
+    archive = project.export_zip(tmp_path / "Red.zip")
+    with zipfile.ZipFile(archive) as content:
+        assert content.read("Red/1920x1080/ElfAttack.xml") == files["1920x1080/ElfAttack.xml"]
+        assert content.read("Red/ElfAttack.xml") == original
+    store.save(mr.ResolutionSettings(BASE, [], False))
+    assert mr.project_layout(project) == {}
+    assert mr.is_layout_path("1920x1080/A.xml") and not mr.is_layout_path("map/A.xml") and not mr.is_layout_path("A.xml")
+
+
+def test_send_writes_the_folders_and_clears_those_of_another_ui(tmp_path, monkeypatch):
+    from gf_ui_editor import project as project_module
+
+    monkeypatch.setattr(project_module, "PROJECTS_ROOT", tmp_path / "projects")
+    game = tmp_path / "game"
+    (game / "UI").mkdir(parents=True)
+    (game / "Launcher.ini").write_text("[Config]\nUI=default\n", encoding="latin-1")
+    monkeypatch.setattr(project_module, "is_other_client", lambda path: False)
+    project = make_project(tmp_path)
+    project.game_dir = game
+    store = mr.ResolutionStore(project.root)
+    store.save(mr.ResolutionSettings(BASE, [], True))
+    # Outra UI, aplicada antes pelo launcher, e um XML editado à mão.
+    other = game / "UICustom" / "Outra" / "1920x1080"
+    other.mkdir(parents=True)
+    (other / "Team.xml").write_bytes(b"<outra/>")
+    ui = game / "UI" / "1920x1080"
+    ui.mkdir()
+    (ui / "Team.xml").write_bytes(b"<outra/>")
+    (ui / "Mao.xml").write_bytes(b"<feito a mao/>")
+    project.publish()
+    assert (ui / "ElfAttack.xml").is_file() and not (ui / "Team.xml").exists() and (ui / "Mao.xml").is_file()
+    assert (game / "UICustom" / "Red" / "1920x1080" / "ElfAttack.xml").read_bytes() == (ui / "ElfAttack.xml").read_bytes()
+    assert (other / "Team.xml").is_file()
+    # Desligou: o próximo envio tira as pastas que o editor tinha mandado.
+    store.save(mr.ResolutionSettings(BASE, [], False))
+    project.publish()
+    assert not (ui / "ElfAttack.xml").exists() and not (game / "UI" / "1600x900").exists()
+    assert not (game / "UICustom" / "Red" / "1920x1080").exists()
+
+
+# ---- versões de uma janela por resolução ---------------------------------------------------
+def make_versioned(tmp_path: Path, base=(1920, 1080)):
+    """Principal em 1920x1080 com a barra embaixo; a versão de 1600x900 com a barra no canto."""
+    project = make_project(tmp_path)
+    write_window(project.ui_dir, "BasicChar.xml", (0, 0, 0, 0), [element("5100", 582, 843, 756, 27, TEXTURE)])
+    project.files(refresh=True)
+    created = mr.create_version(project, "BasicChar.xml", base, (1600, 900))
+    return project, created
+
+
+def bar(content: bytes) -> tuple[int, int]:
+    from gf_ui_editor import ui_health
+
+    rect = next(item.rect for item in ui_health._controls(content.decode("cp950")) if item.window_id == "5100")
+    return rect[0], rect[1]
+
+
+def test_version_is_used_from_its_screen_until_the_next_one(tmp_path):
+    project, created = make_versioned(tmp_path)
+    assert created == project.ui_dir / "1600x900" / "BasicChar.xml"
+    assert bar(created.read_bytes())[0] == (1600 - 756) // 2  # nasce já no lugar daquela tela
+    # A pessoa redesenha a versão: a barra vai para o canto de cima.
+    write_window(created.parent, "BasicChar.xml", (0, 0, 0, 0), [element("5100", 109, 26, 142, 12, TEXTURE)])
+    project.files(refresh=True)
+    files = mr.project_layout(project)
+    spots = {screen: bar(files[game_pick(files, "BasicChar.xml", screen)]) for screen in mr.GAME_SCREENS}
+    for screen, spot in spots.items():
+        large = screen[0] >= 1920 and screen[1] >= 1080
+        assert (spot == (109, 26)) is (not large), (screen, spot)
+    assert spots[(1920, 1080)] == (582, 843) and spots[(2560, 1080)] == (902, 843)
+    screens = mr.version_screens(project, "BasicChar.xml", (1920, 1080))
+    assert (1680, 1050) in screens[(1600, 900)] and (800, 600) in screens[(1600, 900)]
+    assert (1920, 1200) in screens[(1920, 1080)]
+
+    with zipfile.ZipFile(project.export_zip(tmp_path / "Red.zip")) as content:
+        assert bar(content.read("Red/1366x768/BasicChar.xml")) == (109, 26)
+        assert bar(content.read("Red/BasicChar.xml")) == (582, 843)
+        assert len(content.namelist()) == len(set(content.namelist()))
+    # Um zip de uma tela só leva a versão certa e nenhuma pasta (ela venceria o arquivo da raiz).
+    base = (1920, 1080)
+    store = mr.ResolutionStore(project.root)
+    outputs = mr.build_outputs(mr.project_sources(project), base, [(1366, 768)], store.load(), store)
+    (_target, path, _count), = mr.export_zips(project, tmp_path / "zips", outputs, whole=True, all_resolution=False)
+    with zipfile.ZipFile(path) as content:
+        assert not any(mr.is_layout_path(name.split("/", 1)[1]) for name in content.namelist())
+        name = next(name for name in content.namelist() if name.endswith("BasicChar.xml"))
+        assert bar(content.read(name)) == (109, 26)
+
+
+def test_version_can_be_deleted_and_refuses_what_makes_no_sense(tmp_path):
+    project, created = make_versioned(tmp_path)
+    with pytest.raises(ValueError, match="já tem"):
+        mr.create_version(project, "BasicChar.xml", (1920, 1080), (1600, 900))
+    with pytest.raises(ValueError, match="em que você edita"):
+        mr.create_version(project, "BasicChar.xml", (1920, 1080), (1920, 1080))
+    write_window(project.ui_dir, "ShortcutBar.xml", (0, 0, 100, 20), [], textured_root=True)
+    project.files(refresh=True)
+    with pytest.raises(ValueError, match="igual em todas"):  # flutuante: o jogador põe onde quer
+        mr.create_version(project, "ShortcutBar.xml", (1920, 1080), (1600, 900))
+    project.delete_file(created)
+    assert mr.project_versions(project) == {}
+    assert bar(mr.project_layout(project)["1366x768/BasicChar.xml"]) == ((1366 - 756) // 2, mr.place_axis(mr.END, 843, 27, 1080, 768))
+
+
+def test_versions_receive_controls_the_main_window_gained(tmp_path):
+    project, created = make_versioned(tmp_path)
+    write_window(project.ui_dir, "BasicChar.xml", (0, 0, 0, 0), [
+        element("5100", 582, 843, 756, 27, TEXTURE), element("9547", 10, 10, 20, 20, TEXTURE),
+    ])
+    project.files(refresh=True)
+    assert mr.complete_versions(project) == ["1600x900/BasicChar.xml"]
+    assert 'WindowID="9547"' in created.read_text(encoding="cp950") and project.history(created)
+    assert mr.complete_versions(project) == []
+
+
+def test_imported_folders_stay_as_they_came(tmp_path):
+    project = make_project(tmp_path)
+    folder = project.ui_dir / "1920x1080"
+    folder.mkdir()
+    write_window(folder, "ElfAttack.xml", (900, 400, 0, 0), [element("10000", 0, 0, 295, 46, TEXTURE)])
+    project.files(refresh=True)
+    assert mr.project_layout(project) == {}  # ninguém escolheu a resolução de edição
+    raw = (folder / "ElfAttack.xml").read_bytes()
+    with zipfile.ZipFile(project.export_zip(tmp_path / "Red.zip")) as content:
+        assert content.read("Red/1920x1080/ElfAttack.xml") == raw
+
+
+def test_version_api_tabs_textures_and_screen(tmp_path, monkeypatch):
+    from gf_ui_editor import layout_paths
+
+    from gf_ui_editor.web_shell import WebApi
+
+    project, created = make_versioned(tmp_path)
+    monkeypatch.setattr("gf_ui_editor.project.PROJECTS_ROOT", tmp_path / "projects")
+    api = WebApi("pt_BR", False)
+    api._project = project
+    versions = api.resolutions_versions()
+    assert versions["base"] == [1920, 1080]
+    (tab,) = versions["tabs"]
+    assert tab["key"] == "1600x900" and tab["files"][0]["file"] == "1600x900/BasicChar.xml"
+    assert "1366x768" in tab["files"][0]["screens"] and "1920x1080" not in tab["files"][0]["screens"]
+    # As texturas da versão são as da raiz, e o canvas abre na tela dela.
+    assert layout_paths.texture_folder(project, created) == project.ui_dir
+    assert layout_paths.texture_folder(project, project.ui_dir / "Menu.xml") == project.ui_dir
+    assert "main.dds" in api.texture_names(str(created))
+    scene = api.doc_open(str(created))
+    assert tuple(scene["preview"]["screen"][2:]) == (1600, 900)
+    project.reference_layers = ["BasicChar.xml", "Menu.xml"]
+    assert [name for name, _ in api._watched_layers(project, str(created))] == ["Menu.xml"]
+    # Ajuste por arrastar numa tela atendida pela versão pertence a ela.
+    api.resolutions_adjust("BasicChar.xml", "id:5100", [1366, 768], [5, 5])
+    adjustments = mr.ResolutionStore(project.root).load().adjustments
+    assert list(adjustments) == ["1600x900/BasicChar.xml"]
+    with pytest.raises(ValueError, match="versão por resolução"):
+        api.resolutions_set_layout([1920, 1080], False)
+    # Trocar a versão por um XML de outra UI avisa das texturas que faltam.
+    other = write_window(tmp_path, "Outra.xml", (0, 0, 0, 0), [element("5100", 1, 2, 30, 4, TEXTURE.replace("main", "outra"))])
+    monkeypatch.setattr(api, "_ask_path", lambda *args, **kwargs: other)
+    result = api.resolutions_replace_version(str(created))
+    assert result["missing"] == ["outra.dds"] and bar(created.read_bytes()) == (1, 2) and project.history(created)
+    # Com a textura ao lado do XML escolhido, ela vem junto; a main.dds do projeto não é tocada.
+    (tmp_path / "outra.dds").write_bytes(b"DDS outra")
+    (tmp_path / "main.dds").write_bytes(b"DDS de outra UI")
+    result = api.resolutions_replace_version(str(created))
+    assert result["brought"] == ["outra.dds"] and not result["missing"]
+    assert (project.ui_dir / "outra.dds").read_bytes() == b"DDS outra"
+    assert project.resolve("main.dds").read_bytes() == b"DDS base"
+
+
+def test_person_chooses_where_a_version_applies(tmp_path):
+    project, created = make_versioned(tmp_path)
+    base, mine = (1920, 1080), (1600, 900)
+    write_window(created.parent, "BasicChar.xml", (0, 0, 0, 0), [element("5100", 109, 26, 142, 12, TEXTURE)])
+    project.files(refresh=True)
+
+    def used() -> set:
+        files = mr.project_layout(project)
+        real = {screen for screen in mr.GAME_SCREENS if bar(files[game_pick(files, "BasicChar.xml", screen)]) == (109, 26)}
+        shown = mr.version_screens(project, "BasicChar.xml", base)
+        assert set(shown[mine]) == real and set(shown[base]) == set(mr.GAME_SCREENS) - real  # a tela diz a verdade
+        return real
+
+    key = "1600x900/BasicChar.xml"
+    mr.set_scope(project, key, mr.ONLY)
+    assert used() == {mine}
+    mr.set_scope(project, key, mr.UP)
+    assert used() == {screen for screen in mr.GAME_SCREENS if screen[0] >= 1600 and screen[1] >= 900}
+    mr.set_scope(project, key, mr.DOWN)
+    assert used() == {screen for screen in mr.GAME_SCREENS if screen[0] <= 1600 and screen[1] <= 900}
+    mr.set_scope(project, key, None)
+    assert (1680, 1050) in used() and mr.ResolutionStore(project.root).load().scopes == {}
+    with pytest.raises(ValueError):
+        mr.set_scope(project, "BasicChar.xml", mr.ONLY)
+    # Duas versões: a feita para a própria tela vence, e entre as outras vence a mais próxima.
+    versions = {(1366, 768): mr.UP, (1600, 900): None, (2560, 1440): mr.DOWN}
+    assert mr.serving(versions, base, (1600, 900)) == (1600, 900)
+    assert mr.serving(versions, base, (1440, 900)) == (1366, 768)
+    assert mr.serving(versions, base, (2560, 1080)) == (2560, 1440)
+    assert mr.serving(versions, base, (800, 600)) == (2560, 1440)
+    assert mr.serving({(1600, 900): mr.ONLY}, base, (800, 600)) is None
+    assert mr.serving({(1600, 900): mr.ONLY}, None, (800, 600)) == (1600, 900)  # UI sem a principal

@@ -43,7 +43,7 @@ export const EXTRA_PATHS: ReadonlySet<string> = new Set([
 export const MAX_EXTRA_SIZE = 1024 * 1024;
 
 /** O editor diz neste cabeçalho o que entende (`extras`, `folder`); os anteriores recusariam o pacote inteiro. */
-export function understands(request: Request, feature: "extras" | "folder"): boolean {
+export function understands(request: Request, feature: "extras" | "folder" | "screens"): boolean {
   return (request.headers.get("x-package-features") || "").split(",").some((item) => item.trim() === feature);
 }
 

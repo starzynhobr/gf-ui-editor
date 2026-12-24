@@ -1,9 +1,13 @@
 // Chamadas do catálogo (web_api/catalog.py) e tipos do contrato (vault/catalogo-api.md).
 // Tudo que vem do servidor é dado de terceiros: mostrar só como texto (nada de HTML/Markdown).
 import { call, type CanvasDocument } from '../bridge'
+import { expireExplore } from './exploreCache'
+import type { HudModelItem } from '../themes/themeApi'
 
 export type PackageType = 'ui' | 'texts' | 'partial' | 'icons'
 export type Badge = 'official' | 'approved' | 'tested'
+/** Raridade que só a moderação dá. */
+export type Rarity = 'rare' | 'epic' | 'legendary'
 export type Sort = 'recent' | 'trending' | 'downloads' | 'likes'
 
 export interface Author {
@@ -47,6 +51,7 @@ export interface PackageSummary {
   name: string
   type: PackageType
   badges: Badge[]
+  rarity?: Rarity | null
   author: Author
   summary: string
   language: string | null
@@ -84,6 +89,19 @@ export interface PackageDetail extends PackageSummary {
   text_samples?: TextSample[]
   /** Todas as variantes ativas da família, inclusive esta. */
   variants?: Variant[]
+  /** Qual disposição este pacote é, e as duas para escolher (vazio quando só há uma). */
+  layout?: LayoutId
+  layouts?: LayoutOption[]
+}
+
+/** Onde ficam HP e MP: em cima, junto da foto, ou embaixo, no meio da tela. */
+export type LayoutId = 'top' | 'bottom'
+
+export interface LayoutOption {
+  layout: LayoutId
+  id: string
+  version: string
+  cover_url: string | null
 }
 
 export interface CatalogUser {
@@ -212,12 +230,31 @@ export interface SubmitInfo {
   icons?: string[]
   /** Nome da skill de cada ícone, quando o jogo diz (C_Spell + T_Spell). */
   icon_skills?: Record<string, string>
+  /** Versão com HP e MP embaixo: se dá para gerar e o modelo do último envio. */
+  bottom?: { available: boolean; model: string | null }
 }
 
 export interface CoverScene {
   name: string
   base: string
   scene: CanvasDocument
+}
+
+export interface CoverStudioElement {
+  id: string
+  label: string
+  image: string
+  x: number
+  y: number
+  w: number
+  h: number
+  visible: boolean
+}
+
+export interface CoverStudioScene {
+  size: [number, number]
+  background: string
+  elements: CoverStudioElement[]
 }
 
 export interface CustomCover {
@@ -251,6 +288,16 @@ export interface SubmitForm {
   files?: string[]
   /** Exemplos "antes → depois" que vão no manifesto (até 5). */
   samples?: TextSample[]
+  /** Modelo da versão com HP e MP embaixo que vai junto; nulo = não vai. */
+  bottom_model?: string | null
+}
+
+export interface SubmitResult {
+  ok: true
+  submission_id: string
+  status: string
+  /** A UI foi, mas a versão com HP e MP embaixo não. */
+  bottom_error?: CatalogError | null
 }
 
 export interface MySubmission {
@@ -263,6 +310,7 @@ export interface MySubmission {
   type?: PackageType | null
   language?: string | null
   family?: string
+  layout?: string | null
   reason?: string | null
 }
 
@@ -293,6 +341,7 @@ export interface ModQueueItem {
   created_at: string
   type: PackageType
   language: string | null
+  layout?: string | null
   package_status: string
   author_id: string
   author_name: string
@@ -370,6 +419,9 @@ export interface ModReviewOpen {
   }
 }
 
+/** Chamada que muda o que o Explorar mostra (instalado, curtidas, raridade, publicação). */
+const change = <T>(...args: Parameters<typeof call>): Promise<T> => call<T>(...args).finally(expireExplore)
+
 export const catalogApi = {
   state: () => call<CatalogState>('catalog_state'),
   visibility: () => call<CatalogVisibility>('catalog_visibility'),
@@ -377,9 +429,9 @@ export const catalogApi = {
   list: (query: { type?: string; q?: string; lang?: string; sort?: Sort; cursor?: string | null }) =>
     call<Result<{ items: PackageSummary[]; next: string | null }>>('catalog_list', query),
   detail: (id: string) => call<Result<PackageDetail & { installed: InstalledRow[] }>>('catalog_detail', id),
-  install: (id: string, mode: 'install' | 'edit') => call<Result<InstallResult | IconsInstallResult | TextsInstallResult>>('catalog_install', id, mode),
-  removeIcons: (id: string) => call<Result<{ ok: true; restored: number }>>('catalog_remove_icons', id),
-  removeTexts: (id: string) => call<Result<{ ok: true; restored: number }>>('catalog_remove_texts', id),
+  install: (id: string, mode: 'install' | 'edit') => change<Result<InstallResult | IconsInstallResult | TextsInstallResult>>('catalog_install', id, mode),
+  removeIcons: (id: string) => change<Result<{ ok: true; restored: number }>>('catalog_remove_icons', id),
+  removeTexts: (id: string) => change<Result<{ ok: true; restored: number }>>('catalog_remove_texts', id),
   reapplyTexts: () => call<Result<{ ok: true; count: number }>>('catalog_reapply_texts'),
   /** `source`: 'project' (envio), 'game' (só o oficial) ou 'package:<id>' (baixado para ver). */
   iconImages: (names: string[], source: string, projectRoot?: string | null) =>
@@ -389,7 +441,7 @@ export const catalogApi = {
   screenshotImage: (token: string) => call<string | null>('catalog_screenshot_image', token),
   installed: () => call<{ items: InstalledRow[]; offline: boolean }>('catalog_installed'),
   update: (root: string, force = false) =>
-    call<Result<{ ok: true; version: string; published: boolean; backup: string | null; text_warnings: string[]; state: import('../api').ShellState }>>(
+    change<Result<{ ok: true; version: string; published: boolean; backup: string | null; text_warnings: string[]; state: import('../api').ShellState }>>(
       'catalog_update', root, force,
     ),
   openLink: (url: string) => call<void>('catalog_open_link', url),
@@ -397,7 +449,7 @@ export const catalogApi = {
   loginCancel: () => call<void>('catalog_login_cancel'),
   me: () => call<Result<{ user: CatalogUser }>>('catalog_me'),
   logout: () => call<void>('catalog_logout'),
-  like: (id: string, liked: boolean) => call<Result<{ likes: number; liked_by_me: boolean }>>('catalog_like', id, liked),
+  like: (id: string, liked: boolean) => change<Result<{ likes: number; liked_by_me: boolean }>>('catalog_like', id, liked),
   report: (id: string, category: string, text: string) => call<Result<{ ok: true }>>('catalog_report', id, category, text),
   myPackages: () => call<Result<{ items: MySubmission[] }>>('catalog_my_packages'),
   published: (refresh = false) => call<Result<{ logged_in: boolean; items: PublishedItem[]; stale?: boolean }>>('catalog_published', refresh),
@@ -406,14 +458,20 @@ export const catalogApi = {
     projectRoot ? call<Result<SubmitInfo>>('catalog_submit_info', projectRoot) : call<Result<SubmitInfo>>('catalog_submit_info'),
   coverScenes: (files: string[], projectRoot?: string | null) =>
     projectRoot ? call<CoverScene[]>('catalog_cover_scenes', files, projectRoot) : call<CoverScene[]>('catalog_cover_scenes', files),
+  coverStudio: (projectRoot?: string | null) =>
+    projectRoot
+      ? call<Result<CoverStudioScene>>('catalog_cover_studio', projectRoot)
+      : call<Result<CoverStudioScene>>('catalog_cover_studio'),
   pickCover: () => call<Result<CustomCover> | null>('catalog_pick_cover'),
   removeCover: (token: string) => call<void>('catalog_remove_cover', token),
   pickScreenshot: () => call<Result<Screenshot> | null>('catalog_pick_screenshot'),
   removeScreenshot: (token: string) => call<void>('catalog_remove_screenshot', token),
+  bottomModels: (projectRoot: string | null) => call<Result<{ models: HudModelItem[] }>>('catalog_bottom_models', projectRoot),
+  bottomPhoto: (model: string, projectRoot: string | null) => call<Result<{ image: string }>>('catalog_bottom_photo', model, projectRoot),
   submit: (form: SubmitForm, cover: string, screenshots: string[], projectRoot?: string | null) =>
     projectRoot
-      ? call<Result<{ ok: true; submission_id: string; status: string }>>('catalog_submit', form, cover, screenshots, projectRoot)
-      : call<Result<{ ok: true; submission_id: string; status: string }>>('catalog_submit', form, cover, screenshots),
+      ? call<Result<SubmitResult>>('catalog_submit', form, cover, screenshots, projectRoot)
+      : call<Result<SubmitResult>>('catalog_submit', form, cover, screenshots),
   modQueue: () => call<Result<{ items: ModQueueItem[] }>>('catalog_mod_queue'),
   modReports: () => call<Result<{ items: ModReportItem[] }>>('catalog_mod_reports'),
   modPrepareQueue: (versionIds: string[]) =>
@@ -426,11 +484,12 @@ export const catalogApi = {
     versionId ? call<Result<ModDdsImages>>('catalog_mod_dds', name, versionId) : call<Result<ModDdsImages>>('catalog_mod_dds', name),
   modIconImages: (names: string[], versionId?: string) =>
     versionId ? call<IconPair[]>('catalog_mod_icon_images', names, versionId) : call<IconPair[]>('catalog_mod_icon_images', names),
-  modApprove: (versionId: string, badges: Badge[]) => call<Result<{ ok: true }>>('catalog_mod_approve', versionId, badges),
+  modApprove: (versionId: string, badges: Badge[]) => change<Result<{ ok: true }>>('catalog_mod_approve', versionId, badges),
   modReject: (versionId: string, reason: string) => call<Result<{ ok: true }>>('catalog_mod_reject', versionId, reason),
   modPackageStatus: (packageId: string, action: 'hide' | 'unhide' | 'remove') =>
-    call<Result<{ ok: true }>>('catalog_mod_package_status', packageId, action),
-  modBan: (userId: string) => call<Result<{ ok: true }>>('catalog_mod_ban', userId),
+    change<Result<{ ok: true }>>('catalog_mod_package_status', packageId, action),
+  modRarity: (packageId: string, rarity: Rarity | null) => change<Result<{ ok: true }>>('catalog_mod_rarity', packageId, rarity),
+  modBan: (userId: string) => change<Result<{ ok: true }>>('catalog_mod_ban', userId),
 }
 
 /** Imagem do catálogo só se vier da base dele (/v1/files/); qualquer outra vira null. */

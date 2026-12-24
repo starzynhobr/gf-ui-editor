@@ -37,6 +37,7 @@ SORTS = ("recent", "trending", "downloads", "likes")
 REPORT_CATEGORIES = ("inappropriate", "mine", "scam", "other")
 MOD_PACKAGE_ACTIONS = ("hide", "unhide", "remove")
 MOD_BADGES = ("official", "approved", "tested")
+RARITIES = ("rare", "epic", "legendary")
 
 
 class CatalogError(Exception):
@@ -135,7 +136,7 @@ class CatalogClient:
     def _headers(self, auth: bool) -> dict[str, str]:
         headers = {"User-Agent": USER_AGENT, "X-Install-Id": self.install_id, "Accept": "application/json"}
         # O servidor não entrega a um editor antigo o pacote que ele recusaria.
-        headers["X-Package-Features"] = "extras, folder"
+        headers["X-Package-Features"] = "extras, folder, screens"
         if auth:
             token = self.tokens.get()
             if not token:
@@ -393,6 +394,11 @@ class CatalogClient:
         if action not in MOD_PACKAGE_ACTIONS:
             raise ValueError(f"Ação inválida: {action}")
         return self.request("POST", f"/v1/mod/packages/{_segment(package_id)}/{action}", auth=True)
+
+    def mod_rarity(self, package_id: str, rarity: str | None) -> dict:
+        if rarity is not None and rarity not in RARITIES:
+            raise ValueError(f"Raridade inválida: {rarity}")
+        return self.request("POST", f"/v1/mod/packages/{_segment(package_id)}/rarity", body={"rarity": rarity}, auth=True)
 
     def mod_reports(self) -> dict:
         payload = self.request("GET", "/v1/mod/reports", auth=True)

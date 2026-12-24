@@ -20,6 +20,8 @@ import { openMenu, type MenuItem } from '../ui/Menu'
 import { TexturePeek, useTexturePeek } from './TexturePeek'
 import StandaloneFiles from '../doc/StandaloneFiles'
 import PendingSection from './PendingSection'
+import { ResolutionTabs, splitVersion, versionItems } from './ResolutionTabs'
+import { resolutionsApi, sizeKey, versionOf, type Versions } from '../resolutions/resolutionsApi'
 
 const ROW_HEIGHT = 24
 const HEADER_HEIGHT = 28
@@ -65,6 +67,22 @@ export default function FilesPanel() {
   }, [])
 
   const openPath = shell?.open_path ? norm(shell.open_path) : null
+  // Abas de resolução (só num projeto, na lista de XMLs). A aba segue o arquivo aberto.
+  const [versions, setVersions] = useState<Versions | null>(null)
+  const [tab, setTab] = useState<string | null>(null)
+  const uiDir = shell?.project?.ui_dir ?? null
+  const openVersion = versionOf(shell?.open_path, uiDir)
+  const openTab = openVersion ? sizeKey(openVersion) : null
+  useEffect(() => {
+    let alive = true
+    if (mode !== 'xml' || !uiDir) setVersions(null)
+    else void resolutionsApi.versions().then((value) => alive && setVersions(value), () => alive && setVersions(null))
+    return () => {
+      alive = false
+    }
+  }, [mode, uiDir, revision])
+  useEffect(() => setTab(openTab), [openTab, openPath])
+  const currentTab = mode === 'xml' && versions?.tabs.some((item) => item.key.toLowerCase() === tab?.toLowerCase()) ? tab!.toLowerCase() : null
   const modified = useMemo(() => new Set(data?.modified ?? []), [data])
   const layerSet = useMemo(() => new Set(data?.layers ?? []), [data])
   useEffect(() => {
@@ -103,16 +121,22 @@ export default function FilesPanel() {
   }, [data, mode, needle, officialDiffs])
   const sections = useMemo(() => {
     if (!data) return []
-    return data.sections.map((section) => ({
-      kind: section.kind,
-      total: section.items.length,
-      items: needle ? section.items.filter((index) => data.files[index].toLowerCase().includes(needle)) : section.items,
-    }))
-  }, [data, needle])
+    return data.sections.map((section) => {
+      const scoped = mode === 'xml' && data.in_project
+        ? section.items.filter((index) => (splitVersion(data.files[index])[0]?.toLowerCase() ?? null) === currentTab)
+        : section.items
+      return {
+        kind: section.kind,
+        total: scoped.length,
+        items: needle ? scoped.filter((index) => data.files[index].toLowerCase().includes(needle)) : scoped,
+      }
+    })
+  }, [data, needle, mode, currentTab])
   const [pendingOrder, setPendingOrder] = useState<SectionKind[] | null>(null)
   useEffect(() => setPendingOrder(null), [data])
   const ordered = pendingOrder ? pendingOrder.map((kind) => sections.find((section) => section.kind === kind)!).filter(Boolean) : sections
-  const visible = ordered.filter((section) => section.kind === 'all' || section.items.length > 0)
+  // Numa aba de resolução, os poucos arquivos dela já estão em Todos.
+  const visible = ordered.filter((section) => section.kind === 'all' || (section.items.length > 0 && !currentTab))
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
   const onDragEnd = ({ active: dragged, over }: DragEndEvent) => {
     if (!over || dragged.id === over.id) return
@@ -193,7 +217,8 @@ export default function FilesPanel() {
       .fileHistory(path)
       .catch(() => null)
       .then((history) => {
-        if (history) items.push({ separator: true }, ...projectFileItems(path, history))
+        if (history?.in_project && data.mode === 'xml') items.push(...versionItems(path, data.files[index], versions))
+        if (history) items.push({ separator: true }, ...projectFileItems(path, history, splitVersion(data.files[index])[0] !== null))
         openMenu({ x, y, items })
       })
   }
@@ -271,6 +296,9 @@ export default function FilesPanel() {
       <div className="flex items-center gap-2 px-3 pt-3 pb-2">
         <div className="flex-1 text-[13px] font-semibold text-bright">{title}</div>
       </div>
+      {versions && data?.in_project && mode === 'xml' && (
+        <ResolutionTabs versions={versions} tab={currentTab} openPath={shell?.standalone_paths?.includes(shell.open_path ?? '') ? null : shell?.open_path ?? null} onTab={setTab} />
+      )}
       <div className="relative px-3 pb-2">
         <Icon name="search" size={14} className="pointer-events-none absolute top-2 left-5.5 text-disabled" />
         <input
@@ -304,7 +332,7 @@ export default function FilesPanel() {
           )}
         </div>
       )}
-      {outdatedIndices.length > 0 && data && data.directory && (
+      {!currentTab && outdatedIndices.length > 0 && data && data.directory && (
         <div className="mb-1 shrink-0 border-t border-warning-border/60 bg-warning-bg/50" data-testid="files-outdated-section">
           <div className="flex h-7 items-center gap-1 px-3">
             <span className="section-label flex-1 text-warning">{t('DESATUALIZADOS · {count}', { count: outdatedIndices.length })}</span>
@@ -337,7 +365,7 @@ export default function FilesPanel() {
           </div>
         </div>
       )}
-      {mode === 'xml' && data?.in_project && data.directory && (
+      {!currentTab && mode === 'xml' && data?.in_project && data.directory && (
         <PendingSection directory={data.directory} filter={needle} openPath={openPath} refresh={data} />
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -549,7 +577,7 @@ function FileRows({
                 size={14}
                 className={isModified ? 'text-accent-text' : 'text-disabled'}
               />
-              <span className="min-w-0 flex-1 truncate text-[12.5px]">{relative}</span>
+              <span className="min-w-0 flex-1 truncate text-[12.5px]">{splitVersion(relative)[1]}</span>
               {(() => {
                 const diff = diffs[relative.replace(/\\/g, '/').toLowerCase()]
                 if (diff?.new_ids.length)

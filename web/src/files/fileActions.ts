@@ -88,10 +88,12 @@ export async function renameFile(path: string): Promise<void> {
   showStatus(t('{old} agora se chama {new}.', { old: current, new: renamed.name }), 8)
 }
 
-export async function deleteFile(path: string): Promise<void> {
+export async function deleteFile(path: string, version = false): Promise<void> {
   const name = baseName(path)
   const warning = await api.deleteFileInfo(path)
-  const details = warning.official
+  const details = version
+    ? t('Nesta tela, a janela volta a seguir a principal. Uma cópia fica no histórico do projeto.')
+    : warning.official
     ? t('Este arquivo existe na UI oficial: sem ele, o jogo pode usar o da UI padrão ou acusar erro. Uma cópia fica no histórico do projeto.')
     : warning.texture_users
       ? t('{count} XML(s) do projeto ainda usam esta textura e ficariam sem imagem. Uma cópia fica no histórico do projeto.', {
@@ -147,12 +149,13 @@ export async function restoreFile(path: string, source: string): Promise<void> {
 }
 
 /** Itens de projeto do menu (renomear, apagar, histórico); vazio para um arquivo solto. */
-export function projectFileItems(path: string, history: FileHistory): MenuItem[] {
+export function projectFileItems(path: string, history: FileHistory, version = false): MenuItem[] {
   const items: MenuItem[] = []
   if (history.in_project) {
     items.push(
-      { label: t('Renomear…'), icon: 'pencil', onClick: () => void renameFile(path) },
-      { label: t('Apagar…'), icon: 'trash', danger: true, onClick: () => void deleteFile(path) },
+      // O nome liga a versão de uma resolução à janela principal: renomear a soltaria dela.
+      ...(version ? [] : [{ label: t('Renomear…'), icon: 'pencil', onClick: () => void renameFile(path) }]),
+      { label: version ? t('Apagar esta versão…') : t('Apagar…'), icon: 'trash', danger: true, onClick: () => void deleteFile(path, version) },
       { separator: true },
     )
   }

@@ -1,5 +1,6 @@
 // Ponte tipada do Estúdio de Temas (`src/gf_ui_editor/web_api/theme_studio.py`).
 import { call } from '../bridge'
+import type { RecipeV2 } from './recipe'
 
 export type ThemeBase = 'modern' | 'official' | 'current'
 export type ThemeMode = 'dark' | 'light'
@@ -98,6 +99,7 @@ export interface SampledPalette {
 export interface SavedThemeRecipe {
   simple: ThemeSimple
   recipe: ThemeRecipe
+  v2?: RecipeV2
 }
 
 export interface ThemeStudioState {
@@ -109,6 +111,9 @@ export interface ThemeStudioState {
   sampled_palette: SampledPalette | null
   presets: ThemePreset[]
   atlases: ThemeAtlasOption[]
+  modules?: string[]
+  module_controls?: Record<string, string[]>
+  studio_all?: boolean
   busy: boolean
   has_backup: boolean
   bases: {
@@ -134,6 +139,7 @@ export interface ThemeSampleResult {
 
 export interface ThemePreviewResult {
   ready: boolean
+  stale?: boolean
   needs?: 'violet_launcher' | 'official_launcher' | null
   atlas?: string
   before?: string
@@ -142,6 +148,38 @@ export interface ThemePreviewResult {
   width?: number
   height?: number
   base_source?: ThemeBaseSource
+}
+
+export interface ThemeWindowPreviewItem {
+  id: string
+  label: string
+  image: string
+  width: number
+  height: number
+}
+
+export interface ThemeWindowsPreviewResult {
+  ready: boolean
+  stale?: boolean
+  windows: ThemeWindowPreviewItem[]
+  ms?: number
+}
+
+export interface ThemeSceneSpot {
+  module: string
+  window: string
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export interface ThemeSceneResult {
+  stale?: boolean
+  width: number
+  height: number
+  image: string
+  spots: ThemeSceneSpot[]
 }
 
 export interface ThemeProgressEvent {
@@ -165,19 +203,44 @@ export interface ThemeDoneEvent {
   error?: string
 }
 
+export type HudPlaceId = 'top' | 'bottom' | 'target'
+
+export interface HudModelItem {
+  id: string
+  name: string
+  image: string
+}
+
 export const themeApi = {
   state: (base: ThemeBase = 'modern') => call<ThemeStudioState>('theme_studio_state', base),
   probeBase: (base: ThemeBase) => call<ThemeStudioState>('theme_studio_probe_base', base),
   importBaseFolder: () => call<ThemeImportBaseResult>('theme_studio_import_base_folder'),
   derive: (simple: ThemeSimple) => call<{ recipe: ThemeRecipe }>('theme_studio_derive', simple),
   sampleCurrent: () => call<ThemeSampleResult>('theme_studio_sample_current'),
-  preview: (recipe: ThemeRecipe, atlas: string | null, crop = true, narrow = false) =>
-    call<ThemePreviewResult>('theme_studio_preview', recipe, atlas, crop, narrow),
-  createProject: (name: string, recipe: ThemeRecipe, simple: ThemeSimple, options?: { inherit_layout?: boolean }) =>
+  preview: (recipe: ThemeRecipe, atlas: string | null, crop = true, narrow = false, recipeV2?: RecipeV2 | null) =>
+    recipeV2
+      ? call<ThemePreviewResult>('theme_studio_preview', recipe, atlas, crop, narrow, recipeV2)
+      : call<ThemePreviewResult>('theme_studio_preview', recipe, atlas, crop, narrow),
+  previewWindows: (recipeV2: RecipeV2, windows?: string[]) =>
+    call<ThemeWindowsPreviewResult>('theme_studio_preview_windows', recipeV2, windows ?? null),
+  hudModels: (recipeV2: RecipeV2) => call<{ models: Record<HudPlaceId, HudModelItem[]> }>('theme_studio_hud_models', recipeV2),
+  scene: (recipeV2: RecipeV2, focus: string | null) => call<ThemeSceneResult>('theme_studio_scene', recipeV2, focus),
+  createProject: (
+    name: string,
+    recipe: ThemeRecipe,
+    simple: ThemeSimple,
+    options?: { inherit_layout?: boolean; recipe_v2?: RecipeV2 },
+  ) =>
     call<{ started: boolean; reason?: string }>('theme_studio_create_project', name, recipe, simple, options ?? {}),
   apply: (
     recipe: ThemeRecipe,
-    options?: { mode?: 'full' | 'missing_only'; simple?: ThemeSimple; only_files?: string[]; skip_xml_fonts?: boolean },
+    options?: {
+      mode?: 'full' | 'missing_only'
+      simple?: ThemeSimple
+      recipe_v2?: RecipeV2
+      only_files?: string[]
+      skip_xml_fonts?: boolean
+    },
   ) => call<{ started: boolean; reason?: string }>('theme_studio_apply', recipe, options ?? {}),
   restoreOriginals: () =>
     call<{ restored: number; has_backup: boolean }>('theme_studio_restore_originals'),

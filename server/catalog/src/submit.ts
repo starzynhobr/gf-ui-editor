@@ -2,17 +2,18 @@
 
 import { requireUser } from "./auth";
 import { EXTRA_PATHS, MAX_EXTRA_SIZE } from "./extras";
-import { Env, HttpError, json, LANGUAGES, newId, nowIso, parseJsonColumn, publicUrl, readJson, sign, str, TYPES, User, verifySignature } from "./util";
+import { Env, HttpError, json, LANGUAGES, LAYOUTS, newId, nowIso, parseJsonColumn, publicUrl, readJson, sign, str, TYPES, User, verifySignature } from "./util";
 
 const DAILY_LIMIT = 3;
 const UPLOAD_TTL = 15 * 60;
 const LIMITS = { package: 50 * 1024 * 1024, cover: 1024 * 1024, shot: 1024 * 1024 };
 const MAX_SCREENSHOTS = 4;
 const SHA = /^[0-9a-f]{64}$/;
-const FILE_PATH = /^(manifest\.json|texts\.json|ui\/[^/\\:*?"<>|\u0000-\u001f]+\.(xml|dds)|ui\/skillicon\/[^/\\:*?"<>|\u0000-\u001f]+\.dds)$/i;
+const FILE_PATH = /^(manifest\.json|texts\.json|ui\/[^/\\:*?"<>|\u0000-\u001f]+\.(xml|dds)|ui\/\d{3,5}x\d{3,5}\/[^/\\:*?"<>|\u0000-\u001f]+\.xml|ui\/skillicon\/[^/\\:*?"<>|\u0000-\u001f]+\.dds)$/i;
+const SCREEN_PATH = /^ui\/\d{3,5}x\d{3,5}\//i;
 const ICON_PATH = /^ui\/skillicon\/[^/]+\.dds$/i;
 // Pacote de ícones pode trocar muitos (são 4.715 ícones de 32×32 no jogo).
-const MAX_FILES: Record<string, number> = { ui: 600, partial: 600, texts: 10, icons: 5000 };
+const MAX_FILES: Record<string, number> = { ui: 900, partial: 900, texts: 10, icons: 5000 };
 const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
 const IMAGE_TYPES: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 
@@ -64,6 +65,11 @@ function validateManifest(raw: unknown, user: User) {
       throw new HttpError(400, "invalid", "folder inválido.");
     }
   }
+  let layout: string | null = null;
+  if (m.layout !== undefined && m.layout !== null) {
+    if (type !== "ui" || !(LAYOUTS as readonly unknown[]).includes(m.layout)) throw new HttpError(400, "invalid", "layout inválido.");
+    layout = m.layout as string;
+  }
   const maxFiles = MAX_FILES[type] ?? 600;
   if (!Array.isArray(m.files) || m.files.length === 0 || m.files.length > maxFiles) throw new HttpError(400, "invalid", `files deve ter de 1 a ${maxFiles} itens.`);
   let total = 0;
@@ -81,6 +87,8 @@ function validateManifest(raw: unknown, user: User) {
     if (typeof size !== "number" || !Number.isInteger(size) || size < 0) throw new HttpError(400, "invalid", `size inválido em ${path}`);
     // Ícones só em pacote de ícones, e pacote de ícones só com ícones.
     if (ICON_PATH.test(path) && type !== "icons") throw new HttpError(400, "invalid_path", "Ícones de skill só vão em pacote do tipo icons.");
+    // Versões de uma janela por resolução (ui/1600x900/BasicChar.xml): só numa UI completa.
+    if (SCREEN_PATH.test(path) && type !== "ui") throw new HttpError(400, "invalid_path", `Pastas de resolução só numa UI completa: ${path}`);
     if (type === "icons" && path.startsWith("ui/") && !ICON_PATH.test(path)) throw new HttpError(400, "invalid_path", `Pacote de ícones só leva ui/skillicon/*.dds: ${path}`);
     // Imagens de fora da pasta UI: só as da lista, pequenas, e só junto de uma UI.
     if (EXTRA_PATHS.has(path)) {
@@ -112,7 +120,7 @@ function validateManifest(raw: unknown, user: User) {
       str(after, "samples.after", 300);
     }
   }
-  return { name, type, version, summary, description, language };
+  return { name, type, version, summary, description, language, layout };
 }
 
 function slugify(name: string): string {
@@ -156,7 +164,9 @@ export async function createSubmission(request: Request, env: Env): Promise<Resp
   }
 
   const today = new Date(); today.setUTCHours(0, 0, 0, 0);
-  const sent = await env.DB.prepare("SELECT COUNT(*) AS n FROM versions WHERE submitted_by = ? AND created_at >= ?")
+  // A outra disposição vai junto da UI: não conta como mais um envio, mas tem o próprio teto.
+  const sent = await env.DB.prepare(`SELECT COUNT(*) AS n FROM versions v JOIN packages p ON p.id = v.package_id
+     WHERE v.submitted_by = ? AND v.created_at >= ? AND p.layout IS ${manifest.layout ? "NOT " : ""}NULL`)
     .bind(user.id, today.toISOString()).first<{ n: number }>();
   if ((sent?.n ?? 0) >= DAILY_LIMIT && user.role !== "moderator") throw new HttpError(429, "daily_limit", `Limite de ${DAILY_LIMIT} envios por dia.`);
 
@@ -180,14 +190,22 @@ export async function createSubmission(request: Request, env: Env): Promise<Resp
   if (variantOf !== undefined && variantOf !== null) {
     if (packageId !== null && packageId !== undefined) throw new HttpError(400, "invalid", "variant_of só ao criar um pacote novo.");
     if (typeof variantOf !== "string" || !/^pkg_[a-z0-9]{6,20}$/.test(variantOf)) throw new HttpError(400, "invalid", "variant_of inválido.");
-    const parent = await env.DB.prepare("SELECT author_id, status, type, family FROM packages WHERE id = ?").bind(variantOf)
-      .first<{ author_id: string; status: string; type: string; family: string | null }>();
+    const parent = await env.DB.prepare("SELECT author_id, status, type, family, layout FROM packages WHERE id = ?").bind(variantOf)
+      .first<{ author_id: string; status: string; type: string; family: string | null; layout: string | null }>();
     if (!parent || parent.status === "removed") throw new HttpError(404, "not_found", "Pacote de origem não encontrado.");
     if (parent.author_id !== user.id && user.role !== "moderator") throw new HttpError(403, "forbidden", "Só o autor cria variantes do próprio pacote.");
-    if (parent.type !== manifest.type || !manifest.language) throw new HttpError(400, "invalid", "Variante precisa ser do mesmo tipo e ter idioma.");
+    if (parent.type !== manifest.type || parent.layout || (!manifest.language && !manifest.layout)) throw new HttpError(400, "invalid", "Variante precisa ser do mesmo tipo e ter idioma.");
     family = parent.family || variantOf;
-    const same = await env.DB.prepare("SELECT 1 FROM packages WHERE family = ? AND language = ? AND status != 'removed'").bind(family, manifest.language).first();
+    if (manifest.layout) {
+      const twin = await env.DB.prepare("SELECT 1 FROM packages WHERE family = ? AND layout = ? AND status != 'removed'").bind(family, manifest.layout).first();
+      if (twin) throw new HttpError(409, "variant_exists", "Esta UI já tem essa versão.");
+    }
+    const same = manifest.layout ? null
+      : await env.DB.prepare("SELECT 1 FROM packages WHERE family = ? AND language = ? AND layout IS NULL AND status != 'removed'").bind(family, manifest.language).first();
     if (same) throw new HttpError(409, "variant_exists", "Já existe uma variante neste idioma.");
+  }
+  if (manifest.layout && !family && (packageId === null || packageId === undefined)) {
+    throw new HttpError(400, "invalid", "layout só junto de outro pacote (variant_of).");
   }
   if (packageId === null || packageId === undefined) {
     packageId = newId("pkg");
@@ -195,14 +213,15 @@ export async function createSubmission(request: Request, env: Env): Promise<Resp
     const taken = await env.DB.prepare("SELECT slug FROM packages WHERE slug = ? OR slug LIKE ?").bind(slug, `${slug}-%`).all<{ slug: string }>();
     if (taken.results.length) slug = `${slug}-${taken.results.length + 1}`;
     statements.push(env.DB.prepare(
-      "INSERT INTO packages (id, slug, name, type, author_id, language, family, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    ).bind(packageId, slug, manifest.name, manifest.type, user.id, manifest.language, family ?? packageId, now, now));
+      "INSERT INTO packages (id, slug, name, type, author_id, language, family, layout, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind(packageId, slug, manifest.name, manifest.type, user.id, manifest.language, family ?? packageId, manifest.layout, now, now));
   } else {
     if (typeof packageId !== "string") throw new HttpError(400, "invalid", "package_id inválido.");
-    const owner = await env.DB.prepare("SELECT author_id, status, type FROM packages WHERE id = ?").bind(packageId)
-      .first<{ author_id: string; status: string; type: string }>();
+    const owner = await env.DB.prepare("SELECT author_id, status, type, layout FROM packages WHERE id = ?").bind(packageId)
+      .first<{ author_id: string; status: string; type: string; layout: string | null }>();
     if (!owner || owner.status === "removed") throw new HttpError(404, "not_found", "Pacote não encontrado.");
     if (owner.author_id !== user.id && user.role !== "moderator") throw new HttpError(403, "forbidden", "Este pacote é de outra pessoa.");
+    if ((owner.layout ?? null) !== manifest.layout) throw new HttpError(400, "invalid", "A disposição do pacote não pode mudar.");
     if (owner.type !== manifest.type) throw new HttpError(400, "invalid", "O tipo do pacote não pode mudar.");
     const pending = await env.DB.prepare("SELECT 1 FROM versions WHERE package_id = ? AND status IN ('uploading', 'queued')").bind(packageId).first();
     if (pending) throw new HttpError(409, "pending_version", "Já existe uma versão aguardando revisão.");

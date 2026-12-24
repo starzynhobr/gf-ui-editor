@@ -1,6 +1,6 @@
 // Textos do catálogo que dependem de código (tipos, selos, ordem, erros), traduzidos.
 import { t } from '../i18n'
-import type { Badge, CatalogError, PackageType, Sort } from './catalogApi'
+import type { Badge, CatalogError, PackageType, Rarity, Sort } from './catalogApi'
 
 export const LANGUAGE_NAMES: Record<string, string> = { pt: 'Português', en: 'English', es: 'Español', fr: 'Français' }
 
@@ -25,6 +25,12 @@ export function badgeLabel(badge: Badge): string {
   if (badge === 'official') return 'STZ Labs'
   if (badge === 'tested') return t('Testado')
   return t('Aprovado')
+}
+
+export function rarityLabel(rarity: Rarity): string {
+  if (rarity === 'legendary') return t('Lendária')
+  if (rarity === 'epic') return t('Épica')
+  return t('Rara')
 }
 
 export function sortLabel(sort: Sort): string {

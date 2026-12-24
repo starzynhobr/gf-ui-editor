@@ -30,6 +30,7 @@ import time
 from typing import Any
 
 from .. import (
+    alt_layout,
     game_extras,
     catalog_client as cc,
     catalog_icons as ck,
@@ -38,6 +39,7 @@ from .. import (
     catalog_package as cp,
     catalog_submit as cs,
     catalog_texts as ct,
+    cover_studio,
     desktop,
     game_layout,
     remote_manifest,
@@ -211,7 +213,14 @@ class CatalogApi:
             detail = client.package(package_id)
         except _KNOWN as exc:
             return _error(exc)
-        detail["installed"] = self._installed_by_id().get(detail.get("id"), [])
+        layouts = [row for row in detail.get("layouts") or [] if isinstance(row, dict) and isinstance(row.get("id"), str)]
+        for row in layouts:
+            if not client.is_catalog_file(row.get("cover_url")):
+                row["cover_url"] = None
+        detail["layouts"] = layouts
+        installed = self._installed_by_id()
+        ids = dict.fromkeys([detail.get("id"), *[row["id"] for row in layouts]])
+        detail["installed"] = [row for package in ids for row in installed.get(package, [])]
         if not client.is_catalog_file(detail.get("cover_url")):
             detail["cover_url"] = None
         detail["screenshots"] = [url for url in detail.get("screenshots") or [] if client.is_catalog_file(url)][:4]
@@ -602,7 +611,7 @@ class CatalogApi:
         rows = [row for row in client.my_packages().get("items") or [] if isinstance(row, dict)]
         rows.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)  # o envio mais novo primeiro
         for row in rows:
-            if not isinstance(row.get("id"), str) or row.get("status") in ("uploading", "superseded"):
+            if not isinstance(row.get("id"), str) or row.get("status") in ("uploading", "superseded") or row.get("layout"):
                 continue
             item = packages.setdefault(row["id"], {
                 "id": row["id"], "name": str(row.get("name") or row["id"]), "version": None, "type": row.get("type"),
@@ -670,6 +679,8 @@ class CatalogApi:
                 continue
             if item.get("package_status") not in (None, "active") or item.get("status") == "removed":
                 continue
+            if item.get("layout"):
+                continue  # a outra disposição de uma UI minha, não um pacote à parte
             item_type = item.get("type")
             if isinstance(item_type, str) and item_type != package_type:
                 continue
@@ -780,7 +791,49 @@ class CatalogApi:
             "origin": {"package_id": origin.get("package_id"), "version": origin.get("version"), "name": origin.get("name")} if origin else None,
             "published": _published_meta(project.root),
             "cover_size": COVER_SIZE,
+            "bottom": {
+                "available": alt_layout.available(project),
+                "model": storage.ProjectStore(project.root).settings().get(alt_layout.MODEL_KEY),
+            },
         }
+
+    def catalog_bottom_models(self, project_root: str | None = None) -> dict:
+        """Modelos da versão com HP e MP embaixo, com miniatura nas cores do projeto."""
+        from .. import theme_scene
+
+        project = self._resolve_submit_project(project_root)
+        if project is None or not alt_layout.available(project):
+            return {"error": "no_project"}
+        return {"models": theme_scene.hud_models(alt_layout.recipe(project), (alt_layout.LAYOUT,))[alt_layout.LAYOUT]}
+
+    def catalog_bottom_photo(self, model: str, project_root: str | None = None) -> dict:
+        """A fotinha da versão com HP e MP embaixo, como vai aparecer no catálogo."""
+        project = self._resolve_submit_project(project_root)
+        if project is None or not alt_layout.available(project):
+            return {"error": "no_project"}
+        with alt_layout.project_with_plate_below(project, model) as below:
+            image = cs.cover_from_png(alt_layout.photo(below))
+        return {"image": f"data:{image.content_type};base64," + base64.b64encode(image.data).decode("ascii")}
+
+    def _bottom_package(self, client: cc.CatalogClient, main_id: str) -> str | None:
+        """O pacote "HP e MP embaixo" que já existe para esta UI, aprovado ou na fila."""
+        for row in client.my_packages().get("items") or []:
+            if (
+                isinstance(row, dict) and row.get("layout") == alt_layout.LAYOUT and row.get("family") == main_id
+                and row.get("package_status") != "removed" and row.get("status") != "removed"
+            ):
+                return row.get("id")
+        return None
+
+    def _prepare_bottom(self, project: Project, meta: dict, model: str) -> tuple[cs.Prepared, list[cs.EncodedImage]]:
+        """O pacote completo com a placa embaixo e as duas fotinhas da escolha (embaixo, em cima)."""
+        above = cs.cover_from_png(alt_layout.photo(project))
+        suffix = " HP embaixo"
+        name = meta["name"][:cp.NAME_MAX - len(suffix)].rstrip() + suffix
+        with alt_layout.project_with_plate_below(project, model) as below:
+            photo = cs.cover_from_png(alt_layout.photo(below))
+            prepared = cs.prepare(below, {**meta, "name": name, "layout": alt_layout.LAYOUT}, self._progress("catalog"))
+        return prepared, [photo, above]
 
     def catalog_cover_scenes(self, files: list[str], project_root: str | None = None) -> list[dict]:
         """Cenas das janelas escolhidas em 1280×768, cada uma onde o jogo a põe (as mesmas regras
@@ -815,6 +868,16 @@ class CatalogApi:
                 asset = ""
             scenes.append({"name": name, "base": asset, "scene": scene})
         return scenes
+
+    def catalog_cover_studio(self, project_root: str | None = None) -> dict:
+        """Monta a cena editável da capa automática (1700×1020) do projeto escolhido ou aberto."""
+        project = self._resolve_submit_project(project_root)
+        if project is None:
+            return {"error": "project_not_found" if project_root else "no_project"}
+        try:
+            return cover_studio.build(project, project.name)
+        except (OSError, ValueError, RuntimeError) as exc:
+            return {"error": "cover_studio_failed", "detail": str(exc)}
 
     def catalog_pick_screenshot(self) -> dict | None:
         """Escolhe uma captura; ela é reduzida e regravada já aqui. Volta só uma miniatura."""
@@ -900,22 +963,32 @@ class CatalogApi:
             meta["files"] = [str(name) for name in form["files"]]
         shots = self._catalog_screens()
         images = [shots[token] for token in screenshots if token in shots]
-        prepared = None
+        model = form.get("bottom_model") if meta["type"] == "ui" else None
+        model = model if isinstance(model, str) and alt_layout.available(project) else None
+        prepared = bottom = None
         try:
             cover = cover_image if cover_image is not None else cs.cover_from_png(png)
             self._emit("catalog_step", {"step": "package"})
             prepared = cs.prepare(project, meta, self._progress("catalog"))
+            if model:  # as duas ficam prontas antes de subir a primeira
+                bottom, photos = self._prepare_bottom(project, meta, model)
             result = cs.submit(
                 self._catalog(), prepared, cover, images,
                 package_id=form.get("package_id") or None, terms_accepted=bool(form.get("terms")),
                 variant_of=None if form.get("package_id") else _variant_id(form.get("variant_of")),
                 step=lambda step, done, total: self._emit("catalog_step", {"step": f"upload_{step}", "done": done, "total": total}),
             )
+            if bottom is not None:
+                result["bottom_error"] = self._submit_bottom(result["package_id"], bottom, photos)
         except _KNOWN as exc:
             return _error(exc)
         finally:
-            if prepared is not None:
-                shutil.rmtree(prepared.folder, ignore_errors=True)
+            for item in (prepared, bottom):
+                if item is not None:
+                    shutil.rmtree(item.folder, ignore_errors=True)
+        store = storage.ProjectStore(project.root)
+        if meta["type"] == "ui" and store.settings().get(alt_layout.MODEL_KEY) != model:
+            store.save_settings_values({**store.settings(), alt_layout.MODEL_KEY: model})
         shots.clear()
         self._published_expired()
         if cover_token is not None:
@@ -928,6 +1001,20 @@ class CatalogApi:
                 "type": meta["type"],
             })
         return {"ok": True, **result}
+
+    def _submit_bottom(self, main_id: str, prepared: cs.Prepared, photos: list[cs.EncodedImage]) -> dict | None:
+        """Sobe a versão de baixo junto da principal, que já foi: uma falha aqui volta como aviso."""
+        try:
+            client = self._catalog()
+            existing = self._bottom_package(client, main_id)
+            cs.submit(
+                client, prepared, photos[0], photos[1:], package_id=existing, terms_accepted=True,
+                variant_of=None if existing else main_id,
+                step=lambda step, done, total: self._emit("catalog_step", {"step": f"upload_{step}", "done": done, "total": total}),
+            )
+        except _KNOWN as exc:
+            return _error(exc)
+        return None
 
     # ---- moderação ---------------------------------------------------------------------
     def _mod_lock(self) -> threading.Lock:
@@ -1299,6 +1386,16 @@ class CatalogApi:
     def catalog_mod_package_status(self, package_id: str, action: str) -> dict:
         try:
             result = self._catalog().mod_package_status(str(package_id), str(action))
+        except ValueError as exc:
+            return {"error": "bad_action", "detail": str(exc)}
+        except _KNOWN as exc:
+            return _error(exc)
+        return {"ok": True, **result}
+
+    @_requires_catalog
+    def catalog_mod_rarity(self, package_id: str, rarity: str | None) -> dict:
+        try:
+            result = self._catalog().mod_rarity(str(package_id), str(rarity) if rarity else None)
         except ValueError as exc:
             return {"error": "bad_action", "detail": str(exc)}
         except _KNOWN as exc:

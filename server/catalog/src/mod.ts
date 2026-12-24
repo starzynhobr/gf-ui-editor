@@ -1,7 +1,7 @@
 // Moderação (contrato: vault/catalogo-api.md, "Moderação").
 
 import { requireModerator } from "./auth";
-import { Env, HttpError, json, nowIso, parseJsonColumn, publicUrl, readJson, sign, str, verifySignature } from "./util";
+import { Env, HttpError, json, nowIso, parseJsonColumn, publicUrl, RARITIES, readJson, sign, str, verifySignature } from "./util";
 
 const LINK_TTL = 30 * 60;
 
@@ -20,7 +20,7 @@ async function signedPackage(env: Env, base: string, versionId: string): Promise
 export async function queue(request: Request, env: Env): Promise<Response> {
   await requireModerator(request, env);
   const rows = await env.DB.prepare(
-    `SELECT v.id, v.package_id, v.version, v.name, v.summary, v.flags, v.created_at, p.type, p.language, p.status AS package_status,
+    `SELECT v.id, v.package_id, v.version, v.name, v.summary, v.flags, v.created_at, p.type, p.language, p.layout, p.status AS package_status,
             u.id AS author_id, u.name AS author_name
        FROM versions v JOIN packages p ON p.id = v.package_id JOIN users u ON u.id = v.submitted_by
       WHERE v.status = 'queued' ORDER BY v.created_at ASC LIMIT 100`,
@@ -31,14 +31,14 @@ export async function queue(request: Request, env: Env): Promise<Response> {
 export async function submissionDetail(request: Request, env: Env, versionId: string): Promise<Response> {
   await requireModerator(request, env);
   const row = await env.DB.prepare(
-    `SELECT v.*, p.type, p.language, p.status AS package_status, p.current_version_id, u.name AS author_name, u.discord_id AS author_discord_id
+    `SELECT v.*, p.type, p.language, p.layout, p.status AS package_status, p.current_version_id, u.name AS author_name, u.discord_id AS author_discord_id
        FROM versions v JOIN packages p ON p.id = v.package_id JOIN users u ON u.id = v.submitted_by WHERE v.id = ?`,
   ).bind(versionId).first<Record<string, string>>();
   if (!row) throw new HttpError(404, "not_found", "Submissão não encontrada.");
   const base = publicUrl(env, request);
   return json({
     id: row.id, package_id: row.package_id, version: row.version, status: row.status, name: row.name, summary: row.summary,
-    description: row.description, type: row.type, language: row.language, package_status: row.package_status,
+    description: row.description, type: row.type, language: row.language, layout: row.layout, package_status: row.package_status,
     current_version_id: row.current_version_id, author: { name: row.author_name, discord_id: row.author_discord_id },
     manifest: parseJsonColumn(row.manifest, {}), flags: parseJsonColumn(row.flags, []), sha256: row.sha256, size: Number(row.size),
     links: {
@@ -62,15 +62,19 @@ export async function submissionPackage(request: Request, env: Env, versionId: s
 }
 
 const BADGES = ["official", "approved", "tested"];
+const isRarity = (value: unknown): value is string => (RARITIES as readonly unknown[]).includes(value);
 
 export async function approve(request: Request, env: Env, versionId: string): Promise<Response> {
   await requireModerator(request, env);
   const body = await readJson<{ badges?: unknown }>(request);
   const badges = Array.isArray(body.badges) ? body.badges.filter((b): b is string => typeof b === "string" && BADGES.includes(b)) : [];
   if (!badges.includes("approved") && !badges.includes("official")) badges.push("approved");
-  const row = await env.DB.prepare("SELECT package_id, status FROM versions WHERE id = ?").bind(versionId).first<{ package_id: string; status: string }>();
+  const row = await env.DB.prepare("SELECT v.package_id, v.status, p.badges FROM versions v JOIN packages p ON p.id = v.package_id WHERE v.id = ?")
+    .bind(versionId).first<{ package_id: string; status: string; badges: string }>();
   if (!row) throw new HttpError(404, "not_found", "Submissão não encontrada.");
   if (row.status !== "queued") throw new HttpError(409, "not_queued", "Só dá para aprovar o que está na fila.");
+  // Versão nova troca os selos, mas a raridade continua.
+  badges.push(...parseJsonColumn<string[]>(row.badges, []).filter(isRarity));
   const now = nowIso();
   await env.DB.batch([
     env.DB.prepare("UPDATE versions SET status = 'superseded' WHERE package_id = ? AND status = 'approved'").bind(row.package_id),
@@ -93,6 +97,18 @@ export async function reject(request: Request, env: Env, versionId: string): Pro
     .bind(reason, nowIso(), versionId).run();
   if (!result.meta.changes) throw new HttpError(409, "not_queued", "Só dá para recusar o que está na fila.");
   return json({ ok: true });
+}
+
+/** Dá, troca ou tira (null) a raridade. A data do pacote não muda: não é uma atualização da UI. */
+export async function setRarity(request: Request, env: Env, packageId: string): Promise<Response> {
+  await requireModerator(request, env);
+  const { rarity } = await readJson<{ rarity?: unknown }>(request);
+  if (rarity !== null && !isRarity(rarity)) throw new HttpError(400, "invalid", "Raridade desconhecida.");
+  const row = await env.DB.prepare("SELECT badges FROM packages WHERE id = ?").bind(packageId).first<{ badges: string }>();
+  if (!row) throw new HttpError(404, "not_found", "Pacote não encontrado.");
+  const badges = parseJsonColumn<string[]>(row.badges, []).filter((b) => !isRarity(b));
+  await env.DB.prepare("UPDATE packages SET badges = ? WHERE id = ?").bind(JSON.stringify(rarity ? [...badges, rarity] : badges), packageId).run();
+  return json({ ok: true, rarity });
 }
 
 export async function setPackageStatus(request: Request, env: Env, packageId: string, action: string): Promise<Response> {

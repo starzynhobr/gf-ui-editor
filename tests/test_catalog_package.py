@@ -369,3 +369,34 @@ def test_manifest_samples_are_checked():
     ):
         with pytest.raises(cp.PackageError):
             cp.check_manifest({**base, **bad})
+
+
+# ---- pastas de resolução -------------------------------------------------------
+def test_screen_folders_are_accepted_only_for_xml(tmp_path):
+    path = write_package(tmp_path / "pkg.zip", {**GOOD, "ui/1600x900/Window.xml": xml(5)})
+    contents = cp.validate_package(path, tmp_path / "out")
+    assert "1600x900/Window.xml" in contents.ui_files
+    assert (tmp_path / "out" / "ui" / "1600x900" / "Window.xml").is_file()
+    refused(tmp_path / "dds", package_bytes({**GOOD, "ui/1600x900/New.dds": make_dds(8, 8)}), "not_allowed")
+    refused(tmp_path / "deep", package_bytes({**GOOD, "ui/1600x900/a/Window.xml": xml(5)}), "bad_path")
+
+
+def test_complete_ui_takes_its_screen_folders_and_installs_them(tmp_path):
+    from gf_ui_editor import multi_resolution as mr
+
+    game = make_game(tmp_path / "game")
+    project = Project.create("Telas", game / "UI", game, projects_root=tmp_path / "projects")
+    (project.ui_dir / "BasicChar.xml").write_bytes(xml(99))
+    (project.ui_dir / "1600x900").mkdir()
+    (project.ui_dir / "1600x900" / "BasicChar.xml").write_bytes(xml(42))
+    project.files(refresh=True)
+    result = cp.export_package(project, tmp_path / "pkg.zip", {"name": "Telas", "type": "ui", "version": "1.0.0"})
+    assert mr.ResolutionStore(project.root).load().base is None
+    paths = {entry["path"] for entry in result.manifest["files"]}
+    assert "ui/1600x900/BasicChar.xml" in paths
+    with zipfile.ZipFile(result.path) as archive:
+        assert "Telas/1600x900/BasicChar.xml" in archive.namelist()  # o formato que o launcher importa
+    contents = cp.validate_package(result.path, tmp_path / "out")
+    assert "1600x900/BasicChar.xml" in contents.ui_files
+    partial = cp.export_package(project, tmp_path / "partial.zip", {"name": "Parte", "type": "partial", "version": "1.0.0"})
+    assert not any("1600x900" in entry["path"] for entry in partial.manifest["files"])

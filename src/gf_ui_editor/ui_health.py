@@ -23,6 +23,7 @@ from .xml_document import ANY_TAG_RE, DocumentError, UIDocument
 
 GUIDE = (0, 255, 33)  # cor das linhas-guia das texturas da família da UI Violet
 _GUIDE_ICON = 20
+_GUIDE_RING = 40  # desenho vazado, como o anel de missão completa: traço bem mais grosso que o de uma guia
 SHIFT = 3  # maior desalinhamento procurado, em pixels
 FIXABLE = ("guide_lines", "wrong_type", "shifted", "no_mouse", "narrow_gold")
 # O jogo só entrega o mouse a um slot com Visible="1" escrito no XML (FUN_00a15090). Nem a UI Violet
@@ -177,7 +178,8 @@ def _guides(pixels: np.ndarray) -> np.ndarray:
     _, labels, stats = theme_engine.connected_components_4(green)
     boxes = np.array(stats)
     width, height, area = boxes[:, 2], boxes[:, 3], boxes[:, 4]
-    drawing = (np.maximum(width, height) <= _GUIDE_ICON) & (area > width + height)
+    largest = np.maximum(width, height)
+    drawing = ((largest <= _GUIDE_ICON) & (area > width + height)) | ((largest <= _GUIDE_RING) & (area > 3 * (width + height)))
     drawing[0] = False
     return green & ~beside & ~drawing[labels]
 
@@ -251,6 +253,10 @@ def _gap(control: _Control, root: Rect) -> int:
     """Distância entre o controle e a janela; 0 ou menos se encostam."""
     left, top, width, height = control.rect
     return max(root[0] - (left + width), left - (root[0] + root[2]), root[1] - (top + height), top - (root[1] + root[3]))
+
+
+def reference_size(controls: dict[str, _Control]) -> tuple[int, int]:
+    return max(item.rect[0] + item.rect[2] for item in controls.values()), max(item.rect[1] + item.rect[3] for item in controls.values())
 
 
 class _Checker:
@@ -327,6 +333,33 @@ class _Checker:
             return None
         window = missing_windows.window_box(_controls(self.project.resolve(relative).read_bytes().decode(UIDocument.encoding, "replace")))
         return self.gradient.paint_crop(pair[0][area], missing_windows.box_in(control.rect, window))
+
+    def coin_row(self, relative: str) -> Callable[[coins.Row, Rect], tuple[np.ndarray, dict[str, Rect]] | None]:
+        """A faixa de moedas da UI Violet, pintada nas cores desta UI, e o lugar dos controles dela."""
+
+        def make(row: coins.Row, area: Rect) -> tuple[np.ndarray, dict[str, Rect]] | None:
+            reference = self.reference(relative) if self.family.folder is not None else {}
+            ground = reference.get(row.ground)
+            path = self.reference_art.get(ground.texture.lower()) if ground is not None and ground.states else None
+            whole = _pixels(path) if path is not None else None
+            if whole is None or not self.can_paint():
+                return None
+            corner = (0, 0) if ground.is_root else ground.rect[:2]
+            left, top = ground.states[0][0] + area[0] - corner[0], ground.states[0][1] + area[1] - corner[1]
+            art = whole[top:top + area[3], left:left + area[2]]
+            if art.shape[:2] != (area[3], area[2]):
+                return None
+            if self.gradient is not None:
+                painted = self.gradient.paint_crop(art, (area[0], area[1], *reference_size(reference)))
+            else:
+                painted = self.painter.paint_all(ground.texture.lower(), art)
+            return painted, {
+                key: item.rect for key, item in reference.items()
+                if item is not ground and not item.is_root
+                and area[0] <= item.rect[0] < area[0] + area[2] and area[1] <= item.rect[1] < area[1] + area[3]
+            }
+
+        return make
 
     def pixels(self, texture: str) -> np.ndarray | None:
         return _pixels(self.textures[texture]) if texture in self.textures else None
@@ -643,11 +676,7 @@ class _Checker:
         if silent:
             issues.append(Issue("no_mouse", relative, silent))
         if not overlapping:
-            narrow = [row.field for row, _ground in coins.old_rows(relative, controls, self.pixels)]
-            narrow += coins.old_prices(relative, controls)
-            sort_button = coins.old_sort_button(relative, controls)
-            if sort_button is not None:
-                narrow.append(sort_button[0].window_id)
+            narrow = coins.plan(relative, controls, self.pixels, self.coin_row(relative)).fields
             if narrow:
                 issues.append(Issue("narrow_gold", relative, narrow))
         if outside_window:
@@ -768,12 +797,10 @@ def _place(text: str, places: dict[str, Rect]) -> str:
     return text
 
 
-def _widen_sort_button(text: str) -> str:
+def _widen_sort_button(text: str, button_id: str, like_id: str, rect: Rect) -> str:
     """O botão Organizar usa a arte e os estados do outro botão da mochila."""
-    found = coins.old_sort_button("Inventory.xml", _controls(text))
-    if found is None:
-        return text
-    button, like, rect = found
+    known = {control.window_id: control for control in _controls(text)}
+    button, like = known[button_id], known[like_id]
     art = re.compile(r"<BackGroundMap\b.*?</BackGroundMap>", re.S), re.compile(r"<ButtonNode\b.*?</ButtonNode>", re.S)
     block, source = text[button.start:button.end], text[like.start:like.end]
     for tag in art:
@@ -850,16 +877,9 @@ def _fix_gold(project: project_module.Project, checker: _Checker, relative: str,
             return checker.pixels(texture)
 
     controls = _controls(project.resolve(relative).read_bytes().decode(UIDocument.encoding, "replace"))
-    places = coins.old_prices(relative, controls)
-    grounds: dict[str, tuple[_Control, list[coins.Row]]] = {}
-    for row, ground in coins.old_rows(relative, controls, art):
-        grounds.setdefault(ground.window_id, (ground, []))[1].append(row)
-        places.update(row.moves)
-    for ground, rows in grounds.values():
-        left, top, width, height = ground.states[0]
-        pixels = art(ground.texture.lower())[top:top + height, left:left + width]
-        for row in rows:
-            pixels = coins.widen(pixels, row, *((0, 0) if ground.is_root else ground.rect[:2]))
+    found = coins.plan(relative, controls, art, checker.coin_row(relative))
+    for ground, pixels in found.grounds.values():
+        width, height = ground.states[0][2:]
         # .dds próprio: outras janelas recortam a mesma textura
         name = f"bg-{Path(relative).stem.lower()}-{ground.window_id}.dds"
         with tempfile.TemporaryDirectory() as folder:
@@ -869,10 +889,11 @@ def _fix_gold(project: project_module.Project, checker: _Checker, relative: str,
         if ground.texture.lower() != name:
             edit(relative, lambda text, i=ground.window_id, name=name: _use_texture(_move_patches(text, i, name), i, name))
         changed.append(name)
-    if places:
-        edit(relative, lambda text: _place(text, places))
-    if coins.old_sort_button(relative, controls) is not None:
-        edit(relative, _widen_sort_button)
+    if found.places:
+        edit(relative, lambda text: _place(text, found.places))
+    if found.sort is not None:
+        button, like, rect = found.sort
+        edit(relative, lambda text: _widen_sort_button(text, button.window_id, like.window_id, rect))
 
 
 def fix(

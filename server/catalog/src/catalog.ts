@@ -2,27 +2,30 @@
 
 import { currentUser, requireUser } from "./auth";
 import { extraPaths, understands } from "./extras";
-import { Env, HttpError, installId, json, LANGUAGES, newId, nowIso, parseJsonColumn, publicUrl, readJson, str, TYPES, verifySignature } from "./util";
+import { Env, HttpError, installId, json, LANGUAGES, newId, nowIso, parseJsonColumn, publicUrl, RARITIES, readJson, str, TYPES, verifySignature } from "./util";
 
 const PAGE_SIZE = 24;
 
 interface Row {
   id: string; slug: string; name: string; type: string; language: string | null; badges: string; status: string;
-  family: string; variant_count: number;
+  family: string; layout: string | null; variant_count: number;
   author_id: string; author_name: string;
   version_id: string; version: string; summary: string; description: string; manifest: string;
   sha256: string; size: number; cover_key: string; screenshot_keys: string; updated_at: string;
   downloads: number; downloads_30d: number; likes: number;
 }
 
+// Quem baixou a UI ou uma outra disposição dela (HP e MP embaixo) conta uma vez, na UI.
+const OWN = "(i.package_id = p.id OR i.package_id IN (SELECT o.id FROM packages o WHERE o.family = p.id AND o.layout IS NOT NULL))";
+
 const SELECT = `
-  SELECT p.id, p.slug, p.type, p.language, p.badges, p.status, p.author_id, p.updated_at, COALESCE(p.family, p.id) AS family,
-         (SELECT COUNT(*) FROM packages f WHERE COALESCE(f.family, f.id) = COALESCE(p.family, p.id) AND f.status = 'active') AS variant_count,
+  SELECT p.id, p.slug, p.type, p.language, p.badges, p.status, p.author_id, p.updated_at, COALESCE(p.family, p.id) AS family, p.layout,
+         (SELECT COUNT(*) FROM packages f WHERE COALESCE(f.family, f.id) = COALESCE(p.family, p.id) AND f.layout IS NULL AND f.status = 'active') AS variant_count,
          u.name AS author_name,
          v.id AS version_id, v.version, v.name, v.summary, v.description, v.manifest, v.sha256, v.size,
          v.cover_key, v.screenshot_keys,
-         (SELECT COUNT(*) FROM installs i WHERE i.package_id = p.id) AS downloads,
-         (SELECT COUNT(*) FROM installs i WHERE i.package_id = p.id AND i.created_at > ?) AS downloads_30d,
+         (SELECT COUNT(DISTINCT i.install_id) FROM installs i WHERE ${OWN}) AS downloads,
+         (SELECT COUNT(DISTINCT i.install_id) FROM installs i WHERE ${OWN} AND i.created_at > ?) AS downloads_30d,
          (SELECT COUNT(*) FROM likes l WHERE l.package_id = p.id) AS likes
     FROM packages p
     JOIN users u ON u.id = p.author_id
@@ -61,12 +64,15 @@ function changes(manifest: Manifest) {
 
 function summary(row: Row, base: string) {
   const manifest = parseJsonColumn<Manifest>(row.manifest, {});
+  const badges = parseJsonColumn<string[]>(row.badges, []);
+  const rarities: readonly string[] = RARITIES;
   return {
     id: row.id,
     slug: row.slug,
     name: row.name,
     type: row.type,
-    badges: parseJsonColumn<string[]>(row.badges, []),
+    badges: badges.filter((b) => !rarities.includes(b)),
+    rarity: badges.find((b) => rarities.includes(b)) ?? null,
     author: { id: row.author_id, name: row.author_name, avatar_url: null },
     summary: row.summary,
     language: row.language,
@@ -83,7 +89,7 @@ function summary(row: Row, base: string) {
 
 export async function listPackages(request: Request, env: Env): Promise<Response> {
   const params = new URL(request.url).searchParams;
-  const where = ["p.status = 'active'"];
+  const where = ["p.status = 'active'", "p.layout IS NULL"];
   const binds: unknown[] = [thirtyDaysAgo()];
   const type = params.get("type");
   if (type) {
@@ -95,7 +101,7 @@ export async function listPackages(request: Request, env: Env): Promise<Response
     if (!(LANGUAGES as readonly string[]).includes(lang)) throw new HttpError(400, "invalid", "lang inválido.");
     // Uma linha por família: a variante do idioma pedido; sem ela, o principal.
     where.push(`(p.language = ? OR ((p.language IS NULL OR p.id = COALESCE(p.family, p.id)) AND NOT EXISTS (
-      SELECT 1 FROM packages s WHERE COALESCE(s.family, s.id) = COALESCE(p.family, p.id) AND s.id != p.id AND s.language = ? AND s.status = 'active')))`);
+      SELECT 1 FROM packages s WHERE COALESCE(s.family, s.id) = COALESCE(p.family, p.id) AND s.id != p.id AND s.language = ? AND s.layout IS NULL AND s.status = 'active')))`);
     binds.push(lang, lang);
   } else {
     where.push("p.id = COALESCE(p.family, p.id)"); // sem idioma: só o principal de cada família
@@ -139,6 +145,13 @@ export async function packageDetail(request: Request, env: Env, id: string): Pro
     ).bind(manifest.based_on).first<{ id: string; name: string }>();
     basedOn = parent ?? null;
   }
+  // Principal primeiro. Só existe com mais de uma disposição; cada uma é um pacote com .zip próprio.
+  const layoutRows = (await env.DB.prepare(
+    `SELECT p.id, p.layout, v.version, v.cover_key, v.screenshot_keys, v.size, v.sha256, v.manifest FROM packages p JOIN versions v ON v.id = p.current_version_id
+      WHERE (p.id = ?1 OR (p.family = ?1 AND p.layout IS NOT NULL)) AND p.status = 'active' ORDER BY p.layout IS NOT NULL, p.layout`,
+  ).bind(row.layout ? row.family : row.id).all<{ id: string; layout: string | null; version: string; cover_key: string; screenshot_keys: string; size: number; sha256: string; manifest: string }>()).results;
+  // A outra disposição traz as duas fotinhas da escolha: a dela na capa, a da principal na 1ª captura.
+  const topPhoto = parseJsonColumn<string[]>(layoutRows.find((item) => item.layout)?.screenshot_keys ?? null, [])[0];
   const user = await currentUser(request, env);
   const liked = user
     ? !!(await env.DB.prepare("SELECT 1 FROM likes WHERE package_id = ? AND user_id = ?").bind(id, user.id).first())
@@ -152,8 +165,13 @@ export async function packageDetail(request: Request, env: Env, id: string): Pro
     text_samples: (manifest.samples ?? []).slice(0, 5).map((x) => ({ file: x.file, id: x.id, before: x.before ?? "", after: x.after })),
     based_on: basedOn,
     variants: (await env.DB.prepare(
-      "SELECT id, language FROM packages WHERE COALESCE(family, id) = ? AND status = 'active' ORDER BY language",
+      "SELECT id, language FROM packages WHERE COALESCE(family, id) = ? AND layout IS NULL AND status = 'active' ORDER BY language",
     ).bind(row.family).all<{ id: string; language: string | null }>()).results,
+    layout: row.layout ?? "top",
+    layouts: layoutRows.length < 2 ? [] : layoutRows.map((item) => ({
+      layout: item.layout ?? "top", id: item.id, version: item.version, size: item.size, cover_url: fileUrl(base, item.layout ? item.cover_key : topPhoto ?? item.cover_key),
+      launcher_zip: !!parseJsonColumn<Manifest>(item.manifest, {}).folder,
+    })),
     allows_derivatives: manifest.allows_derivatives !== false,
     download: { version: row.version, sha256: row.sha256, size: row.size },
     liked_by_me: liked,
@@ -168,7 +186,8 @@ export async function downloadPackage(request: Request, env: Env, id: string): P
   if (forLauncher && !manifest.folder) throw new HttpError(404, "not_found", "Esta UI ainda não tem .zip para o launcher.");
   // Editor antigo: recusa clara antes de contar o download (a mensagem aparece como está na tela dele).
   const needsUpdate = (!!manifest.folder && !understands(request, "folder"))
-    || (!understands(request, "extras") && extraPaths(manifest.files ?? []).length > 0);
+    || (!understands(request, "extras") && extraPaths(manifest.files ?? []).length > 0)
+    || (!understands(request, "screens") && (manifest.files ?? []).some((f) => /^ui\/\d+x\d+\//i.test(f.path)));
   if (!forLauncher && needsUpdate) {
     throw new HttpError(426, "update_editor", "Atualize o STZ GF UI para instalar esta UI.");
   }
@@ -286,7 +305,7 @@ export async function report(request: Request, env: Env, id: string): Promise<Re
 export async function myPackages(request: Request, env: Env): Promise<Response> {
   const user = await requireUser(request, env);
   const rows = await env.DB.prepare(
-    `SELECT p.id, p.status AS package_status, p.type, p.language, COALESCE(p.family, p.id) AS family, v.id AS submission_id, v.version, v.name,
+    `SELECT p.id, p.status AS package_status, p.type, p.language, COALESCE(p.family, p.id) AS family, p.layout, v.id AS submission_id, v.version, v.name,
             CASE WHEN p.status = 'removed' THEN 'removed' ELSE v.status END AS status, v.reason, v.created_at
        FROM packages p JOIN versions v ON v.package_id = p.id
       WHERE p.author_id = ? ORDER BY v.created_at DESC LIMIT 100`,

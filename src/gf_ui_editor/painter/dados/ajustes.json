@@ -1,0 +1,20 @@
+[
+ {
+  "xml": "ElfUI",
+  "control": "10002",
+  "texture": "main.dds",
+  "from": [
+   1,
+   10,
+   1,
+   1
+  ],
+  "to": [
+   2,
+   10,
+   1,
+   1
+  ],
+  "why": "o pixel (1,10) é a alça da rolagem de outras cinco janelas"
+ }
+]

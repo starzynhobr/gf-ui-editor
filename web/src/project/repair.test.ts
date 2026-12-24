@@ -48,6 +48,16 @@ it('sem controles faltando conserta só o que foi escolhido, em uma verificaçã
   expect(tools.uiCheck).toHaveBeenCalledTimes(1)
 })
 
+it('sem a UI de referência não conserta: explica e deixa tentar de novo', async () => {
+  tools.uiCheck.mockResolvedValue({ no_reference: true, detail: 'SSL' })
+  vi.mocked(ask).mockResolvedValueOnce({ choice: 'go', checked: false }).mockResolvedValueOnce({ choice: 'retry', checked: false }).mockResolvedValueOnce({ choice: 'close', checked: false })
+  await openUiCheck()
+  expect(tools.uiCheck).toHaveBeenCalledTimes(2)
+  expect(vi.mocked(ask).mock.calls[1][0].detail).toContain('SSL')
+  expect(dialog.openUiCheckDialog).not.toHaveBeenCalled()
+  expect(tools.uiCheckFix).not.toHaveBeenCalled()
+})
+
 it('depois de consertar oferece enviar para o jogo', async () => {
   tools.uiCheck.mockResolvedValue({ missing: [], issues: [issue('guide_lines', 'main.dds')] })
   dialog.openUiCheckDialog.mockResolvedValue({ fix: [0], controls: [] })

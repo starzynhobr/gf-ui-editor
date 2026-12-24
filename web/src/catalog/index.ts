@@ -3,7 +3,18 @@
 // A tela fica em CatalogHost.
 import { create } from 'zustand'
 import { t } from '../i18n'
-import { catalogApi, type CatalogState, type CustomCover, type PublishedItem, type Screenshot, type SubmitForm, type SubmitInfo, type VariantParent } from './catalogApi'
+import {
+  catalogApi,
+  type CatalogState,
+  type CoverStudioElement,
+  type CoverStudioScene,
+  type CustomCover,
+  type PublishedItem,
+  type Screenshot,
+  type SubmitForm,
+  type SubmitInfo,
+  type VariantParent,
+} from './catalogApi'
 
 export type CatalogTab = 'explore' | 'installed' | 'submit' | 'moderation'
 
@@ -48,6 +59,14 @@ export interface SubmitDraft {
   /** Pacote de ícones: ícones que aparecem na capa (até 12), na ordem marcada. */
   iconKeys: string[]
   cover: string | null
+  /** Modo da capa para UI completa: cena automática (padrão) ou seletor de janelas. */
+  coverMode: 'studio' | 'scenes'
+  /** Cena original vinda de `catalog_cover_studio` (usada no botão "Voltar ao padrão"). */
+  studioScene: CoverStudioScene | null
+  /** Arranjo editado pelo usuário no Cover studio (null = padrão). */
+  studioElements: CoverStudioElement[] | null
+  /** true se `catalog_cover_studio` falhou para este projeto (cai para o modo de janelas). */
+  studioFailed: boolean
   /** Capa personalizada escolhida pelo autor (substitui a gerada quando preenchida). */
   customCover: CustomCover | null
   /** Kit de textos: pacotes meus que aceitam uma variante de idioma (null = ainda não lidos). */
@@ -57,7 +76,22 @@ export interface SubmitDraft {
 }
 
 const EMPTY_DRAFT: SubmitDraft = {
-  root: null, info: null, form: null, shots: [], coverFiles: [], partialFiles: [], sampleKeys: [], iconKeys: [], cover: null, customCover: null, variantParents: null, dirty: false,
+  root: null,
+  info: null,
+  form: null,
+  shots: [],
+  coverFiles: [],
+  partialFiles: [],
+  sampleKeys: [],
+  iconKeys: [],
+  cover: null,
+  coverMode: 'studio',
+  studioScene: null,
+  studioElements: null,
+  studioFailed: false,
+  customCover: null,
+  variantParents: null,
+  dirty: false,
 }
 
 export const useSubmitDraft = create<SubmitDraft>(() => EMPTY_DRAFT)

@@ -290,6 +290,7 @@ class MaintenanceApi:
         online = prefs is None or prefs.auto_update_check  # mesmo acordo das outras consultas ao abrir
 
         def work() -> None:
+            reference_download.seed(game_dir)
             # Sem referência não há o que comparar: baixar leva segundos, varrer a pasta do jogo demora mais.
             first = online and reference_download.needed(game_dir)
             if not first:
@@ -465,11 +466,16 @@ class MaintenanceApi:
         if project is None or project.game_dir is None:
             raise ValueError("Projeto sem pasta do jogo.")
         family_base.capture(project.game_dir)
+        reference_download.seed(project.game_dir)
         if reference_download.needed(project.game_dir):
             try:
                 reference_download.ensure(project.game_dir, wait=True)
             except reference_download.DownloadError:
-                pass  # verifica com o que houver
+                pass
+            if reference_download.needed(project.game_dir):
+                # Consertar sem a referência deixa passar controle que derruba o jogo e não cria as janelas novas.
+                self._health = (None, None)
+                return {"no_reference": True, "detail": reference_download.problem()}
         progress = getattr(self, "_progress", None)
         report = ui_health.check(project, progress("check") if progress else None)
         self._health = (project.root, report)

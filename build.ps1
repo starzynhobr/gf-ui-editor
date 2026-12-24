@@ -7,11 +7,14 @@ $releaseNotes = Join-Path $projectRoot "src\gf_ui_editor\assets\release-notes.js
 $contributors = Join-Path $projectRoot "src\gf_ui_editor\assets\contributors.json"
 $stzLogo = Join-Path $projectRoot "src\gf_ui_editor\assets\stz-labs.svg"
 $stzMark = Join-Path $projectRoot "src\gf_ui_editor\assets\stz-mark.svg"
+$violetReference = Join-Path $projectRoot "src\gf_ui_editor\assets\ui-violet.zip"
+$defaultReference = Join-Path $projectRoot "src\gf_ui_editor\assets\ui-default.zip"
 $fonts = Join-Path $projectRoot "src\gf_ui_editor\assets\fonts"
 $backgrounds = Join-Path $projectRoot "src\gf_ui_editor\assets\backgrounds"
 $iconIco =Join-Path $projectRoot "packaging\app-icon.ico"
 $webDir = Join-Path $projectRoot "web"
 $webDist = Join-Path $projectRoot "src\gf_ui_editor\web_dist"
+$painterData = Join-Path $projectRoot "src\gf_ui_editor\painter\dados"
 if (-not (Test-Path -LiteralPath $python)) {
     throw "Crie o ambiente virtual antes: py -m venv .venv"
 }
@@ -43,7 +46,7 @@ try {
         $env:PATH = "$(Split-Path -Parent $python);$env:SystemRoot\System32;$env:SystemRoot"
     }
     if (-not (Test-Path -LiteralPath (Join-Path $webDist "index.html"))) { throw "Build da interface nova não encontrado em $webDist." }
-    & $python -m PyInstaller --noconfirm --clean --onedir --windowed --name GF-UI-Editor --icon $iconIco --add-data "$iconPng;gf_ui_editor\assets" --add-data "$iconIco;gf_ui_editor\assets" --add-data "$releaseNotes;gf_ui_editor\assets" --add-data "$contributors;gf_ui_editor\assets" --add-data "$stzLogo;gf_ui_editor\assets" --add-data "$stzMark;gf_ui_editor\assets" --add-data "$translations;gf_ui_editor\translations" --add-data "$fonts;gf_ui_editor\assets\fonts" --add-data "$backgrounds;gf_ui_editor\assets\backgrounds" --add-data "$webDist;gf_ui_editor\web_dist" --collect-all webview --collect-all clr_loader --collect-all pythonnet --hidden-import clr --distpath dist --workpath build --specpath build packaging\launcher.py
+    & $python -m PyInstaller --noconfirm --clean --onedir --windowed --name GF-UI-Editor --icon $iconIco --add-data "$iconPng;gf_ui_editor\assets" --add-data "$iconIco;gf_ui_editor\assets" --add-data "$releaseNotes;gf_ui_editor\assets" --add-data "$contributors;gf_ui_editor\assets" --add-data "$stzLogo;gf_ui_editor\assets" --add-data "$stzMark;gf_ui_editor\assets" --add-data "$translations;gf_ui_editor\translations" --add-data "$violetReference;gf_ui_editor\assets" --add-data "$defaultReference;gf_ui_editor\assets" --add-data "$fonts;gf_ui_editor\assets\fonts" --add-data "$backgrounds;gf_ui_editor\assets\backgrounds" --add-data "$webDist;gf_ui_editor\web_dist" --add-data "$painterData;gf_ui_editor\painter\dados" --exclude-module gf_ui_editor.painter.testes --collect-all webview --collect-all clr_loader --collect-all pythonnet --hidden-import clr --distpath dist --workpath build --specpath build packaging\launcher.py
     if ($LASTEXITCODE -ne 0) { throw "Falha ao empacotar o aplicativo." }
 
     $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"

@@ -10,6 +10,7 @@ from ..app_settings import NAVIGATION_STYLES
 from ..backgrounds import BACKGROUNDS_DIRECTORY
 from ..canvas_document import TEXT_MODES, PreviewContext, describe_document, describe_scene
 from ..game_layout import DEFAULT_HUD
+from ..layout_paths import screen_of, split as split_layout, texture_folder
 from ..game_text_raster import prepare_web_rasterizer, web_text_mask
 from ..text_preview import layer_text
 from ..web_assets import WebAssets
@@ -43,7 +44,7 @@ class CanvasApi:
         path = Path(xml_path)
         project = getattr(self, "_project", None)
         if project is not None and project.contains(path):
-            return self._canvas_assets.base(path.parent, watch=True, project=project)
+            return self._canvas_assets.base(texture_folder(project, path), watch=True, project=project)
         standalone = self._standalone_textures(path)
         if standalone is not None:
             return self._canvas_assets.base(path.parent, watch=True, standalone=standalone)
@@ -75,17 +76,18 @@ class CanvasApi:
     ) -> dict:
         prefs = self._prefs
         doc = None
+        version = screen_of(getattr(self, "_project", None), Path(path))  # uma versão só aparece na tela dela
         if key == "resolution":
             size = parse_resolution(value) if isinstance(value, str) else None
             if size is None and value not in ("game", "off"):
                 raise ValueError("Use o formato largura x altura, por exemplo 1366x768.")
             doc = self._document_session.configure_preview(
-                path, size or (tuple(game_size) if game_size else None), prefs.canvas_saved_positions,
+                path, version or size or (tuple(game_size) if game_size else None), prefs.canvas_saved_positions,
                 keep_position_override=True,
             )
             prefs.game_resolution = f"{size[0]}x{size[1]}" if size else value
         elif key == "savedPositions" and type(value) is bool:
-            size = parse_resolution(prefs.game_resolution) or (tuple(game_size) if game_size else None)
+            size = version or parse_resolution(prefs.game_resolution) or (tuple(game_size) if game_size else None)
             doc = self._document_session.configure_preview(path, size, value)
             prefs.canvas_saved_positions = value
         elif key == "character" and type(value) is bool:
@@ -148,10 +150,18 @@ class CanvasApi:
         current = Path(path).resolve()
         layers = [(name, (project.ui_dir / name).resolve()) for name in project.reference_layers]
         valid = [(name, source) for name, source in layers if project.contains(source) and source.suffix.lower() == ".xml"]
-        watched = {source for _, source in valid}
+        watched = {source for _, source in valid} | {current.parent / name for name, _ in valid}
         for source in self._layer_sources.keys() - watched:
             del self._layer_sources[source]
-        return [(name, source) for name, source in valid if source != current]
+        screen, opened = split_layout(project.relative_key(current)) if project.contains(current) else (None, "")
+        if screen is None:
+            return [(name, source) for name, source in valid if source != current]
+        # Com uma versão aberta, as outras janelas também aparecem na versão dessa tela, se tiverem.
+        folder = current.parent
+        return [
+            (name, folder / name if project.read_path(folder / name).is_file() else source)
+            for name, source in valid if name.lower() != opened.lower()
+        ]
 
     def _layer_scene(self, name: str, document: UIDocument, resolution: list[int], saved_positions: bool) -> dict:
         context = PreviewContext.load(document.path, tuple(resolution), saved_positions=saved_positions)

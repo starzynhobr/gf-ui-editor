@@ -141,6 +141,10 @@ export function str(value: unknown, field: string, max: number, { required = tru
 
 export const LANGUAGES = ["pt", "en", "es", "fr"] as const;
 export const TYPES = ["ui", "texts", "partial", "icons"] as const;
+/** Raridade que só a moderação dá. Mora na coluna `badges`, mas sai num campo próprio: editor antigo mostraria "Aprovado" para um selo que não conhece. */
+/** Disposições além da principal: 'bottom' = placa com HP e MP embaixo. */
+export const LAYOUTS = ["bottom"] as const;
+export const RARITIES = ["rare", "epic", "legendary"] as const;
 
 export function parseJsonColumn<T>(value: string | null, fallback: T): T {
   if (!value) return fallback;

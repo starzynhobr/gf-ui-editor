@@ -783,6 +783,7 @@ export default function ModerationTab({ onCountsChange }: { onCountsChange?: (co
                   <span className="chip">v{item.version}</span>
                   <span className="gf-catalog-type">{typeLabel(item.type)}</span>
                   {item.language && <span className="gf-catalog-meta">{languageName(item.language)}</span>}
+                  {item.layout === 'bottom' && <span className="gf-catalog-meta">{t('HP e MP embaixo')}</span>}
                 </div>
                 <div className="gf-catalog-meta">
                   {t('por {author}', { author: item.author_name })} · {formatDate(item.created_at)}

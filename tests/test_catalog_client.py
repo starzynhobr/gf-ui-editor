@@ -308,3 +308,17 @@ def test_a_test_server_never_touches_the_saved_session(monkeypatch):
     assert saved.get() == "real-session"
     monkeypatch.delenv(cc.ENV_BASE, raising=False)
     assert cc.CatalogClient(INSTALL_ID).logged_in()
+
+
+def test_rarity_goes_in_its_own_route_and_only_accepts_known_values(monkeypatch):
+    client = cc.CatalogClient("https://catalog.example")
+    sent = []
+    monkeypatch.setattr(client, "request", lambda method, path, **kw: sent.append((method, path, kw)) or {"ok": True})
+    client.mod_rarity("pkg_1", "epic")
+    client.mod_rarity("pkg_1", None)
+    assert sent == [
+        ("POST", "/v1/mod/packages/pkg_1/rarity", {"body": {"rarity": "epic"}, "auth": True}),
+        ("POST", "/v1/mod/packages/pkg_1/rarity", {"body": {"rarity": None}, "auth": True}),
+    ]
+    with pytest.raises(ValueError):
+        client.mod_rarity("pkg_1", "mythic")

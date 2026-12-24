@@ -11,14 +11,25 @@ import { Icon } from '../ui/Icon'
 import { Select } from '../ui/Select'
 import { confirm, message } from '../ui/dialogs'
 import {
-  catalogApi, isError, type CatalogUser, type MySubmission, type PackageType, type SubmitForm, type SubmitInfo, type SubmitProjectOption, type TextSample,
+  catalogApi,
+  isError,
+  type CatalogUser,
+  type CoverStudioElement,
+  type MySubmission,
+  type PackageType,
+  type SubmitForm,
+  type SubmitInfo,
+  type SubmitProjectOption,
+  type TextSample,
 } from './catalogApi'
 import { discardDraft, editDraft, useCatalog, useSubmitDraft } from './index'
 import { errorMessage, LANGUAGE_NAMES, statusLabel, typeHelp, typeLabel } from './labels'
 import { languageName } from './actions'
-import { ICONS_ON_COVER, renderCover } from './cover'
+import { ICONS_ON_COVER, renderCover, renderStudioCover } from './cover'
+import CoverStudio from './CoverStudio'
 import { IconPairCell, useIconPairs } from './IconGrid'
 import { ImageZoom, ZoomButton, type ZoomState } from './ImageZoom'
+import { BottomVersionField, layoutLabel } from './BottomVersion'
 
 const SEMVER = /^\d{1,4}\.\d{1,4}\.\d{1,4}(-[0-9A-Za-z.-]{1,20})?$/
 const BASED_ON_ID = /^pkg_[a-z0-9]{6,20}$/
@@ -138,6 +149,7 @@ function MySubmissions({ items }: { items: MySubmission[] | null }) {
         <div key={item.submission_id ?? item.id ?? index} className="gf-catalog-row">
           <div className="min-w-0 flex-1">
             <div className="gf-catalog-name">{item.name} <span className="text-muted">{item.version}</span></div>
+            {item.layout === 'bottom' && <div className="gf-catalog-meta">{layoutLabel('bottom', t)}</div>}
             {item.status === 'rejected' && item.reason && <div className="gf-catalog-meta">{t('Motivo: {reason}', { reason: item.reason })}</div>}
           </div>
           <span className={`chip ${item.status === 'rejected' ? 'chip-warning' : ''}`}>{statusLabel(item.status)}</span>
@@ -176,6 +188,7 @@ function initialDraft(info: SubmitInfo) {
     allows_derivatives: true,
     terms: false,
     package_id: pub?.package_id ?? null,
+    bottom_model: info.bottom?.available ? info.bottom.model : null,
   }
   return {
     info,
@@ -185,6 +198,10 @@ function initialDraft(info: SubmitInfo) {
     sampleKeys: (info.text_samples ?? []).slice(0, SAMPLES_ON_COVER).map(sampleKey),
     iconKeys: icons.slice(0, ICONS_ON_COVER),
     cover: null,
+    coverMode: 'studio' as const,
+    studioScene: null,
+    studioElements: null,
+    studioFailed: false,
   }
 }
 
@@ -388,17 +405,19 @@ export default function SubmitTab() {
   const project = useShell((store) => store.shell?.project ?? null)
   const openProjectRoot = project?.root ?? null
   const draft = useSubmitDraft()
-  const { info, form, shots, coverFiles, partialFiles, sampleKeys, iconKeys, cover, customCover } = draft
+  const { info, form, shots, coverFiles, partialFiles, sampleKeys, iconKeys, cover, coverMode, studioScene, studioElements, studioFailed, customCover } = draft
   const coverPreview = customCover?.preview ?? cover
   const coverPayload = customCover ? `custom:${customCover.token}` : cover
   const [projects, setProjects] = useState<SubmitProjectOption[]>([])
   const [selectedRoot, setSelectedRoot] = useState<string | null>(() => draft.root ?? openProjectRoot)
   const [zoom, setZoom] = useState<ZoomState | null>(null)
+  const [studioOpen, setStudioOpen] = useState(false)
   const [infoError, setInfoError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [refresh, setRefresh] = useState(0)
   const [myItems, setMyItems] = useState<MySubmission[] | null>(null)
   const kind = form?.type ?? null
+  const useStudio = kind === 'ui' && coverMode === 'studio' && !studioFailed
   const activeRoot = selectedRoot ?? openProjectRoot
   const targetRoot = activeRoot && activeRoot !== openProjectRoot ? activeRoot : undefined
 
@@ -471,21 +490,54 @@ export default function SubmitTab() {
     }
     setError(null)
     setInfoError(null)
+    setStudioOpen(false)
     discardDraft()
     setSelectedRoot(nextRoot)
   }
 
-  // A capa é sempre gerada aqui, a partir do pacote (não dá para trocar por outra imagem).
+  // Carrega a cena da capa automática para UI completa; se falhar, volta sozinho ao modo de janelas.
+  useEffect(() => {
+    if (!info || !form || form.type !== 'ui' || coverMode !== 'studio' || studioFailed || studioScene) return
+    if (typeof catalogApi.coverStudio !== 'function') {
+      useSubmitDraft.setState({ studioFailed: true, coverMode: 'scenes' })
+      return
+    }
+    let active = true
+    const req = targetRoot ? catalogApi.coverStudio(targetRoot) : catalogApi.coverStudio()
+    void Promise.resolve(req)
+      .then((result) => {
+        if (!active) return
+        if (!result || isError(result) || !Array.isArray(result.elements) || !result.elements.length) {
+          useSubmitDraft.setState({ studioFailed: true, coverMode: 'scenes' })
+          return
+        }
+        useSubmitDraft.setState({ studioScene: result })
+      })
+      .catch(() => {
+        if (active) useSubmitDraft.setState({ studioFailed: true, coverMode: 'scenes' })
+      })
+    return () => {
+      active = false
+    }
+  }, [info, form, coverMode, studioFailed, studioScene, targetRoot])
+
+  // A capa gerada pelo editor (capa automática para UI completa, seletor de janelas, cartão de textos ou grade de ícones).
   const samples = (info?.text_samples ?? []).filter((sample) => sampleKeys.includes(sampleKey(sample)))
   samples.sort((a, b) => sampleKeys.indexOf(sampleKey(a)) - sampleKeys.indexOf(sampleKey(b)))
+  const studioKey = useStudio && studioScene
+    ? (studioElements ?? studioScene.elements).map((item) => `${item.id}:${item.x},${item.y},${item.visible ? 1 : 0}`).join('|')
+    : ''
   const coverKey =
     kind === 'texts'
       ? `texts|${form?.name}|${form?.language}|${sampleKeys.join(',')}`
       : kind === 'icons'
         ? `icons|${form?.name}|${iconKeys.join(',')}`
-        : `ui|${coverFiles.join(',')}`
+        : useStudio
+          ? `studio|${studioScene ? studioKey : 'loading'}`
+          : `ui|${coverFiles.join(',')}`
   useEffect(() => {
     if (!info || !form) return
+    if (useStudio && !studioScene) return
     let active = true
     const texts = form.type === 'texts'
     const icons = form.type === 'icons'
@@ -500,8 +552,16 @@ export default function SubmitTab() {
               const ordered = iconKeys.flatMap((key) => (byName.has(key) ? [byName.get(key)!] : []))
               return renderCover([], null, { name, count: info.icons?.length ?? 0, pairs: ordered })
             })
-          : (targetRoot ? catalogApi.coverScenes(coverFiles, targetRoot) : catalogApi.coverScenes(coverFiles)).then((scenes) => renderCover(scenes, null))
-      void job.then((url) => active && useSubmitDraft.setState({ cover: url })).catch(() => active && useSubmitDraft.setState({ cover: null }))
+          : useStudio && studioScene
+            ? renderStudioCover(studioScene, studioElements ?? studioScene.elements)
+            : (targetRoot ? catalogApi.coverScenes(coverFiles, targetRoot) : catalogApi.coverScenes(coverFiles)).then((scenes) => renderCover(scenes, null))
+      void job
+        .then((url) => active && useSubmitDraft.setState({ cover: url }))
+        .catch(() => {
+          if (!active) return
+          if (useStudio) useSubmitDraft.setState({ studioFailed: true, coverMode: 'scenes', cover: null })
+          else useSubmitDraft.setState({ cover: null })
+        })
     }, texts || icons ? 250 : 0)
     return () => {
       active = false
@@ -635,6 +695,15 @@ export default function SubmitTab() {
       t('Enviado para revisão'),
       t('"{name}" entrou na fila de revisão. Nada fica público antes de ser aprovado; você vê o resultado em Meus envios.', { name: form.name }),
     )
+    if (result.bottom_error) {
+      await message(
+        'warning',
+        t('A versão com HP e MP embaixo não foi enviada'),
+        t('A UI principal foi enviada normalmente. Para tentar de novo, envie as duas juntas na próxima versão.\n\n{error}', {
+          error: errorMessage(result.bottom_error),
+        }),
+      )
+    }
   }
 
   const updateCandidates = (() => {
@@ -646,7 +715,7 @@ export default function SubmitTab() {
       list.push({ id, name: name || id, version: version || '1.0.0' })
     }
     for (const item of myItems ?? []) {
-      if (!item.id || item.status !== 'approved' || item.package_status === 'removed') continue
+      if (!item.id || item.status !== 'approved' || item.package_status === 'removed' || item.layout) continue
       if (item.type && item.type !== form.type) continue
       add(item.id, item.name, item.version)
     }
@@ -744,6 +813,9 @@ export default function SubmitTab() {
           {form.type === 'texts' && !form.package_id && (
             <VariantOfField form={form} onChange={(id) => set('variant_of', id)} />
           )}
+          {form.type === 'ui' && info.bottom?.available && (
+            <BottomVersionField model={form.bottom_model ?? null} projectRoot={targetRoot ?? null} onChange={(model) => set('bottom_model', model)} />
+          )}
           <label className="gf-catalog-check">
             <input type="checkbox" checked={form.allows_derivatives} onChange={(event) => set('allows_derivatives', event.currentTarget.checked)} />
             {t('Permitir que outras pessoas publiquem UIs baseadas nesta')}
@@ -768,7 +840,54 @@ export default function SubmitTab() {
           {partial && <PartialFiles info={info} chosen={partialFiles} />}
         </div>
         <div className="gf-catalog-media-side">
-          <div className="section-label">{customCover ? t('Capa (imagem escolhida)') : t('Capa (gerada pelo editor)')}</div>
+          <div className="section-label">
+            {customCover
+              ? t('Capa (imagem escolhida)')
+              : useStudio
+                ? t('Capa automática')
+                : t('Capa (gerada pelo editor)')}
+          </div>
+          {form.type === 'ui' && (
+            <div className="gf-catalog-cover-modes" role="group" aria-label={t('Modo da capa')} data-testid="catalog-cover-modes">
+              {!studioFailed && (
+                <button
+                  type="button"
+                  className={`gf-catalog-pill ${!customCover && coverMode === 'studio' ? 'is-active' : ''}`}
+                  aria-pressed={!customCover && coverMode === 'studio'}
+                  onClick={() => {
+                    const previous = useSubmitDraft.getState().customCover
+                    if (previous) void catalogApi.removeCover?.(previous.token)
+                    editDraft({ customCover: null, coverMode: 'studio' })
+                  }}
+                  data-testid="catalog-cover-mode-studio"
+                >
+                  {t('Capa automática')}
+                </button>
+              )}
+              <button
+                type="button"
+                className={`gf-catalog-pill ${!customCover && !useStudio ? 'is-active' : ''}`}
+                aria-pressed={!customCover && !useStudio}
+                onClick={() => {
+                  const previous = useSubmitDraft.getState().customCover
+                  if (previous) void catalogApi.removeCover?.(previous.token)
+                  editDraft({ customCover: null, coverMode: 'scenes' })
+                }}
+                data-testid="catalog-cover-mode-scenes"
+              >
+                {t('Escolher janelas')}
+              </button>
+              <button
+                type="button"
+                className={`gf-catalog-pill ${customCover ? 'is-active' : ''}`}
+                aria-pressed={!!customCover}
+                onClick={() => void pickCover()}
+                data-testid="catalog-pick-cover"
+              >
+                {t('Escolher imagem…')}
+              </button>
+            </div>
+          )}
           <div className="gf-catalog-cover-preview" data-testid="catalog-cover-preview">
             {coverPreview ? (
               <ZoomButton label={t('Capa')} testId="catalog-cover-zoom" onOpen={() => setZoom({ images: [{ src: coverPreview, alt: t('Capa') }], index: 0 })}>
@@ -779,10 +898,24 @@ export default function SubmitTab() {
             )}
           </div>
           <div className="gf-catalog-cover-actions">
-            <button className="btn btn-ghost h-7" onClick={() => void pickCover()} data-testid="catalog-pick-cover">
-              <Icon name="image" size={14} />
-              {t('Escolher imagem…')}
-            </button>
+            {form.type === 'ui' && !customCover && useStudio && (
+              <button
+                type="button"
+                className="btn h-7"
+                disabled={!studioScene}
+                onClick={() => setStudioOpen(true)}
+                data-testid="catalog-edit-cover"
+              >
+                <Icon name="layout" size={14} />
+                {t('Editar capa')}
+              </button>
+            )}
+            {form.type !== 'ui' && (
+              <button className="btn btn-ghost h-7" onClick={() => void pickCover()} data-testid="catalog-pick-cover">
+                <Icon name="image" size={14} />
+                {t('Escolher imagem…')}
+              </button>
+            )}
             {customCover && (
               <button className="btn btn-ghost h-7" onClick={resetCover} data-testid="catalog-reset-cover">
                 {t('Usar capa gerada')}
@@ -794,14 +927,25 @@ export default function SubmitTab() {
               {t('Reduzida e regravada antes de enviar (sem dados escondidos). Passa pela revisão.')}
             </p>
           )}
+          {studioOpen && studioScene && (
+            <CoverStudio
+              scene={studioScene}
+              initialElements={studioElements ?? studioScene.elements}
+              onClose={() => setStudioOpen(false)}
+              onApply={(nextElements: CoverStudioElement[]) => {
+                editDraft({ studioElements: nextElements })
+                setStudioOpen(false)
+              }}
+            />
+          )}
           {zoom && <ImageZoom zoom={zoom} onClose={() => setZoom(null)} />}
           {form.type === 'texts' ? (
             <SamplePicker info={info} chosen={sampleKeys} />
           ) : iconsKind ? (
             <IconPicker info={info} chosen={iconKeys} projectRoot={targetRoot} />
-          ) : (
+          ) : !useStudio || form.type !== 'ui' ? (
             <CoverPicker info={info} chosen={coverFiles} />
-          )}
+          ) : null}
           <div className="section-label">{t('Capturas (opcional, até 4)')}</div>
           <div className="gf-catalog-shots-edit">
             {shots.map((shot, index) => (
@@ -843,7 +987,7 @@ export default function SubmitTab() {
       </div>
       <div className="gf-catalog-terms">
         <p>
-          {t('Só entra o que poderia aparecer no próprio jogo. É proibido: nudez ou conteúdo sexual; violência gráfica, ódio ou ofensa; arte de terceiros sem permissão; golpes e propaganda; dados pessoais de alguém.')}
+          {t('Só entra o que poderia aparecer no próprio jogo. Arte de fã de personagens conhecidos pode. É proibido: enviar a UI de outra pessoa sem permissão; nudez ou conteúdo sexual; violência gráfica, ódio ou ofensa; golpes e propaganda; dados pessoais de alguém.')}
         </p>
         <label className="gf-catalog-check">
           <input type="checkbox" checked={form.terms} onChange={(event) => set('terms', event.currentTarget.checked)} data-testid="catalog-terms" />

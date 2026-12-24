@@ -110,6 +110,9 @@ def scan(project: Project, days: int = OLD_DAYS, progress=None) -> CleanupPlan:
         if custom_dir is not None:
             shipped, _skipped = project.shipped_files(progress)
             wanted = {relative.as_posix().lower() for relative in shipped}
+            from .multi_resolution import project_layout
+
+            wanted |= {key.lower() for key in project_layout(project)}
             plan.custom_dir = custom_dir
             plan.custom = [
                 path for path in _walk(custom_dir) if path.relative_to(custom_dir).as_posix().lower() not in wanted

@@ -65,7 +65,9 @@ function handler(method: string, ...args: unknown[]) {
   calls.push([method, args])
   switch (method) {
     case 'resolutions_info':
-      return { project: 'Red', base: [1366, 768], previewBase: [1366, 768], common: COMMON, presets: COMMON, targets: COMMON, hud: ['Menu.xml'] }
+      return { project: 'Red', base: [1366, 768], previewBase: [1366, 768], common: COMMON, presets: COMMON, targets: COMMON, layout: false, screens: 22, hud: ['Menu.xml'] }
+    case 'resolutions_set_layout':
+      return args[1] ? { windows: ['ElfAttack.xml'], folders: 22, ignored: ['main.dds'] } : { windows: [], folders: 0, ignored: [] }
     case 'resolutions_plan':
       return { base: args[0] as Size, targets: (args[1] as Size[]).map(target), windows: 300 } satisfies Plan
     case 'resolutions_scenes':
@@ -121,6 +123,8 @@ describe('exportar para várias resoluções', () => {
     expect(within(screen.getByTestId('resolution-card-1366x768')).getByText('1 janela(s) mudam de lugar')).toBeTruthy()
     expect(within(screen.getByTestId('resolution-card-2560x1440')).getByText('1 arquivo(s) só desta')).toBeTruthy()
     expect((screen.getByTestId('resolution-base') as HTMLSelectElement).value).toBe('1366x768')
+    expect(screen.getByTestId('layout-hint').textContent).toContain('22 resoluções')
+    fireEvent.click(screen.getByTestId('mode-zips'))
     expect(screen.getByTestId('resolutions-export').textContent).toContain('Exportar 4 zip(s)')
     // As cenas das miniaturas pedem o HUD junto (contexto).
     await waitFor(() => expect(methods('resolutions_scenes').length).toBeGreaterThanOrEqual(4))
@@ -185,8 +189,19 @@ describe('exportar para várias resoluções', () => {
     await waitFor(() => expect(methods('resolutions_add_variant')).toEqual([[[2560, 1440]]]))
   })
 
+  it('uma UI só para todas as resoluções: liga no projeto e diz o que muda e o que o jogo não lê', async () => {
+    await open()
+    fireEvent.click(screen.getByTestId('layout-on'))
+    await waitFor(() => expect(methods('resolutions_set_layout')).toEqual([[[1366, 768], true]]))
+    const done = await screen.findByText(/agora levam 22 resoluções/)
+    expect(done.textContent).toContain('ElfAttack.xml')
+    expect(done.textContent).toContain('Ficam de fora: main.dds')
+    expect(methods('resolutions_export')).toEqual([])
+  })
+
   it('exporta um zip por resolução e avisa o que ficou igual', async () => {
     await open()
+    fireEvent.click(screen.getByTestId('mode-zips'))
     fireEvent.click(screen.getByTestId('zip-changed'))
     fireEvent.click(screen.getByTestId('zip-all'))
     expect(screen.getByTestId('resolutions-export').textContent).toContain('Exportar 5 zip(s)')

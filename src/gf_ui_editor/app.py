@@ -6773,6 +6773,7 @@ class EditorWindow(QMainWindow):
         online = prefs.auto_update_check
 
         def work() -> None:
+            reference_download.seed(game_dir)
             first = online and reference_download.needed(game_dir)
             if not first:
                 compare()

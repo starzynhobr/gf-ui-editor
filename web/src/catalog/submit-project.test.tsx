@@ -6,6 +6,7 @@ const fake = vi.hoisted(() => ({
   submitProjects: vi.fn(),
   submitInfo: vi.fn(),
   coverScenes: vi.fn(),
+  coverStudio: vi.fn(),
   pickCover: vi.fn(),
   removeCover: vi.fn(),
   myPackages: vi.fn(),
@@ -65,6 +66,7 @@ beforeEach(() => {
   })
   fake.myPackages.mockResolvedValue({ items: [] })
   fake.coverScenes.mockResolvedValue([])
+  fake.coverStudio.mockResolvedValue({ error: 'cover_studio_failed' })
   fake.submit.mockResolvedValue({ ok: true, submission_id: 'sub_1', status: 'queued' })
   fake.pickCover.mockResolvedValue({ token: 'cov_123', preview: 'data:image/webp;base64,Q1VTVE9N', size: 1234, name: 'print.png' })
   fake.removeCover.mockResolvedValue(undefined)

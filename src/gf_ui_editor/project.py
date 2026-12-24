@@ -31,6 +31,7 @@ import zipfile
 from . import gamedata, storage
 from .game_layout import is_other_client, normalize_game_dir
 
+TEMP_PREFIX = ".gf-ui-embaixo-"  # cópia de trabalho do envio ao catálogo (alt_layout)
 PROJECTS_ROOT = Path.home() / "Documents" / "GF UI Projects"
 CHANGES_TTL = 2.0
 ORIGINAL_NAME = "original"
@@ -590,17 +591,22 @@ class Project:
 
     def export_zip(self, destination: Path, progress: Progress = None) -> Path:
         """Zip no formato dos presets oficiais: uma pasta raiz com os arquivos que diferem do oficial."""
-        from . import game_extras  # game_extras importa este módulo
+        from . import game_extras, multi_resolution  # importam este módulo
 
         destination.parent.mkdir(parents=True, exist_ok=True)
+        multi_resolution.complete_versions(self)
         files, skipped = self.shipped_files()
         if not files:
             raise ValueError("Nenhum arquivo do projeto difere da UI oficial: não há o que exportar.")
+        layout = multi_resolution.project_layout(self)
+        files = [relative for relative in files if relative.as_posix().lower() not in {key.lower() for key in layout}]
         with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
             for done, relative in enumerate(files, 1):
                 archive.write(self.resolve(relative), f"{self.custom_name}/{relative.as_posix()}")
                 if progress is not None:
                     progress(done, len(files))
+            for relative, content in layout.items():
+                archive.writestr(f"{self.custom_name}/{relative}", content)
             for relative, path in game_extras.files(self).items():
                 archive.write(path, f"{self.custom_name}/{relative}")
         self.last_export = (len(files), skipped)
@@ -617,9 +623,13 @@ class Project:
         if is_other_client(self.game_dir):  # OSError: quem envia já mostra a mensagem
             raise OSError("O envio direto funciona só no Grand Fantasia Violet. Use Exportar UI (.zip).")
         custom_dir = self.game_dir / "UICustom" / self.custom_name
+        from . import multi_resolution  # importa este módulo
+
+        multi_resolution.complete_versions(self)
         files = self.files(refresh=True)
         shipped, skipped = self.shipped_files()
-        wanted = {relative.as_posix().lower() for relative in shipped}
+        layout = multi_resolution.project_layout(self)
+        wanted = {relative.as_posix().lower() for relative in shipped} | {key.lower() for key in layout}
         if custom_dir.exists() and not self.publish_folder:
             for existing in sorted(custom_dir.rglob("*"), reverse=True):
                 relative = existing.relative_to(custom_dir).as_posix().lower()
@@ -642,6 +652,8 @@ class Project:
         for done, relative in enumerate(files, 1):
             source = self.resolve(relative)
             key = relative.as_posix()
+            if any(key.lower() == name.lower() for name in layout):
+                continue  # a versão gerada para esta resolução vence
             if key.lower() in wanted:
                 target = custom_dir / relative
                 if _copy_if_different(source, target) and on_copy is not None:
@@ -665,6 +677,21 @@ class Project:
                     sent_now[key.lower()] = crc
             if progress is not None:
                 progress(done, len(files))
+        for key, content in layout.items():
+            _write_if_different(custom_dir / key, content)
+            if copy_to_ui:
+                target = ui_dir / key
+                if target.is_file() and target.read_bytes() != content and game_sync.edited_outside(
+                    self.game_dir, key, target, official, sent
+                ):
+                    backup = game_sync.game_backup_path(self, self.ui_dir / key)
+                    shutil.copy2(target, backup)
+                    backups.append((key, backup))
+                copied += _write_if_different(target, content)
+                sent_now[key.lower()] = gamedata.file_crc(ui_dir / key)
+        if copy_to_ui:
+            keep = {relative.as_posix().lower() for relative in files} | {key.lower() for key in layout}
+            game_sync.clear_old_layouts(self.game_dir, keep, sent)
         game_sync.remember_sent(self.game_dir, sent_now)
         launcher_ini = self.game_dir / "Launcher.ini"
         previous = selected_ui(launcher_ini)
@@ -796,6 +823,21 @@ def _copy_if_different(source: Path, target: Path) -> bool:
     temporary = target.with_name(f".{target.name}.gf-ui-editor.tmp")
     shutil.copy2(source, temporary)
     replace_file(temporary, target)
+    return True
+
+
+def _write_if_different(target: Path, content: bytes) -> bool:
+    if target.is_file() and target.read_bytes() == content:
+        return False
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".gf-ui-", suffix=".tmp", dir=target.parent)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(content)
+        replace_file(Path(temporary), target)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
     return True
 
 
@@ -1093,4 +1135,5 @@ def delete_project(root: Path, trash: Callable[[Path], bool], remove_custom: boo
 def list_projects(projects_root: Path = PROJECTS_ROOT) -> list[Path]:
     if not projects_root.is_dir():
         return []
-    return sorted(path for path in projects_root.iterdir() if storage.is_project(path))
+    return sorted(path for path in projects_root.iterdir()
+                  if storage.is_project(path) and not path.name.startswith(TEMP_PREFIX))

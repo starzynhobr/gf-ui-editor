@@ -11,6 +11,7 @@ import { pollExternalChange } from '../doc/externalActions'
 import { AtlasHost } from '../atlas/AtlasHost'
 import { showStatus, useShell } from '../store'
 import { CanvasToolbar } from './CanvasToolbar'
+import { versionOf } from '../resolutions/resolutionsApi'
 import { drawDots, drawReferenceLayer, drawScene, drawScreen, drawsRootTexture, sceneRows, sceneTextRequests, textBox, type SceneOptions } from './drawScene'
 import {
   between, contains, draftScene, hitRows, intersects, moves, resizeHandles, resizes, visibleRows,
@@ -228,6 +229,7 @@ export default function CanvasView({ path, language, resolution, onSelect, onHov
   const sample = preferences?.character ?? true
   const text = preferences?.text ?? 'off'
   const navigation = useNavigationStyle()
+  const uiDir = useShell((state) => state.shell?.project?.ui_dir ?? null)
   const short = t[2], long = t[3]
   useEffect(() => {
     let active = true
@@ -622,7 +624,7 @@ export default function CanvasView({ path, language, resolution, onSelect, onHov
       aria-busy={!!path && error?.path !== path && (!scene || busy || loading || gameText.loading || (wantsBackground && background === undefined))}>
       {scene && preferences && <CanvasToolbar
         preferences={{ ...preferences, savedPositions: savedPositions ?? preferences.savedPositions }}
-        screen={scene.preview.screen} busy={busy}
+        screen={scene.preview.screen} busy={busy} fixedScreen={versionOf(path, uiDir) !== null}
         showCharacter={hasSample} layers={layers.names} inProject={layers.inProject}
         buttonUvs={button} buttonState={buttonState} scale={view.scale}
         onPreference={changePreference}

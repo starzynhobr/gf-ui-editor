@@ -218,6 +218,14 @@ def text_index_database(projects_root: Path) -> Database:
     return _database(projects_root / TEXT_INDEX_DB, INDEX_MIGRATIONS)
 
 
+def close(root: Path) -> None:
+    """Fecha o banco de um projeto que vai ser apagado (o Windows não apaga arquivo aberto)."""
+    with _lock:
+        database = _open.pop(str((root / PROJECT_DB).resolve()), None)
+        if database is not None:
+            database.close()
+
+
 def close_all() -> None:
     """Fecha as conexões abertas (testes e pastas temporárias no Windows)."""
     with _lock:

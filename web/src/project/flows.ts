@@ -19,7 +19,7 @@ import { openUiCheckDialog } from './UiCheckDialog'
 import { openOfficialControlsDialog, openOfficialReferenceDialog } from './OfficialDialogs'
 import { officialKey, refreshOfficialStatus, startOfficialScan, useOfficial } from './official'
 import { openPullDialog } from './PullDialog'
-import { toolsApi, type PullCandidate, type UiIssue } from './toolsApi'
+import { toolsApi, type PullCandidate, type UiCheck, type UiIssue } from './toolsApi'
 import { openVersionsDialog } from './VersionsDialog'
 
 const same = (a: string | null | undefined, b: string | null | undefined) => a != null && b != null && a.toLowerCase() === b.toLowerCase()
@@ -352,12 +352,33 @@ async function acceptRepairNotice(): Promise<boolean> {
   return true
 }
 
+/** Verifica a UI; sem a referência explica o que fazer e deixa tentar de novo. null = desistiu. */
+async function checkUi(): Promise<UiCheck | null> {
+  for (;;) {
+    const report = await withProgress(t('Verificando a UI…'), () => toolsApi.uiCheck())
+    if (!('no_reference' in report)) return report
+    const { choice } = await ask({
+      title: t('Falta a UI de referência'),
+      text: t('O editor não conseguiu a UI do jogo para comparar. Sem ela, o conserto sairia pela metade, então nada foi mudado.'),
+      detail:
+        t('Confira a internet e tente de novo. Se continuar, escolha UI Padrão no launcher, clique em Jogar uma vez, feche o jogo e tente de novo.') +
+        (report.detail ? `\n\n${t('Motivo: {detail}', { detail: report.detail })}` : ''),
+      choices: [
+        { id: 'close', label: t('Fechar') },
+        { id: 'retry', label: t('Tentar de novo'), kind: 'primary' },
+      ],
+    })
+    if (choice !== 'retry') return null
+  }
+}
+
 export async function openUiCheck(): Promise<void> {
   const title = t('Consertar UI')
   const root = useShell.getState().shell?.project?.root
   if (!root || !(await acceptRepairNotice()) || !(await saveBeforeProjectAction())) return
   try {
-    const report = await withProgress(t('Verificando a UI…'), () => toolsApi.uiCheck())
+    const report = await checkUi()
+    if (!report) return
     const choice = await openUiCheckDialog(report)
     if (!choice) return
     if (choice.open) {
@@ -375,7 +396,9 @@ export async function openUiCheck(): Promise<void> {
       // Os controles novos mudam o que há para corrigir; o que a pessoa desmarcou continua de fora.
       const key = (issue: UiIssue) => `${issue.kind}|${issue.file}`
       const refused = new Set(report.issues.filter((issue, index) => issue.fixable && !issue.inherited && !choice.fix.includes(index)).map(key))
-      current = await withProgress(t('Verificando a UI…'), () => toolsApi.uiCheck())
+      const again = await checkUi()
+      if (!again) return
+      current = again
       fix = current.issues.flatMap((issue, index) => (issue.fixable && !issue.inherited && !refused.has(key(issue)) ? [index] : []))
     }
     const result = fix.length ? await withProgress(t('Corrigindo a UI…'), () => toolsApi.uiCheckFix(fix)) : { files: [], open_affected: false }

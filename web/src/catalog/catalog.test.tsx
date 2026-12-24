@@ -2,6 +2,7 @@
 // bloqueio de kit em outro idioma e o fluxo de instalar.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearExplore, expireExplore } from './exploreCache'
 import type { CatalogState, PackageDetail, PackageSummary, SubmitInfo } from './catalogApi'
 
 const BASE = 'https://catalog.example'
@@ -68,10 +69,11 @@ const { catalogImage } = await import('./catalogApi')
 const { errorMessage } = await import('./labels')
 const { DialogHost, resetDialogs } = await import('../ui/dialogs')
 const { useShell } = await import('../store')
-const { default: SideRail } = await import('../shell/SideRail')
+const { default: StatusBar } = await import('../shell/StatusBar')
 const { refreshCatalogVisibility } = await import('./index')
 
 beforeEach(() => {
+  clearExplore()
   fake.state.mockResolvedValue(state)
   fake.list.mockResolvedValue({ items: [summary(), summary({ id: 'pkg_en', name: 'Kit EN', type: 'texts', language: 'en' })], next: null })
   fake.detail.mockResolvedValue(detail())
@@ -131,6 +133,33 @@ describe('catálogo', () => {
     expect(covers.every((img) => img.src.startsWith(`${BASE}/v1/files/`))).toBe(true)
   })
 
+  it('reabrir mostra a lista guardada sem baixar de novo, até algo mudar', async () => {
+    const open = async (cards: number) => {
+      openCatalog('explore')
+      const view = render(<CatalogHost />)
+      await waitFor(() => expect(screen.getAllByTestId('catalog-card')).toHaveLength(cards))
+      await new Promise((done) => setTimeout(done, 20))
+      return () => {
+        closeCatalog()
+        view.unmount()
+      }
+    }
+    ;(await open(2))()
+    expect(fake.list).toHaveBeenCalledTimes(1)
+    ;(await open(2))()
+    expect(fake.list).toHaveBeenCalledTimes(1)
+    // Algo mudou e a internet caiu: a lista guardada continua na tela, sem erro.
+    expireExplore()
+    fake.list.mockResolvedValueOnce({ error: 'offline', message: 'offline' })
+    const close = await open(2)
+    expect(fake.list).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).toBeNull()
+    close()
+    fake.list.mockResolvedValueOnce({ items: [summary()], next: null })
+    ;(await open(1))()
+    expect(fake.list).toHaveBeenCalledTimes(3)
+  })
+
   it('detalhe: descrição como texto, capturas de fora ignoradas e instalar', async () => {
     const shellState = { version: '0', language: 'pt_BR', ui_mode: 'web', project: null, open_path: null, loose_dir: null, pending: 0, publish_confirmed: true, publish_on_save: false }
     fake.install.mockResolvedValue({
@@ -151,6 +180,27 @@ describe('catálogo', () => {
     await waitFor(() => expect(fake.install).toHaveBeenCalledWith('pkg_ui', 'install'))
     await waitFor(() => expect(useCatalog.getState().open).toBe(false))
     expect(useShell.getState().view).toBe('workspace')
+  })
+
+  it('duas versões: a fotinha escolhida é a que instala', async () => {
+    fake.install.mockResolvedValue({ error: 'offline', message: 'offline' })
+    fake.detail.mockResolvedValue(detail({
+      layout: 'top',
+      layouts: [
+        { layout: 'top', id: 'pkg_ui', version: '1.0.0', cover_url: null },
+        { layout: 'bottom', id: 'pkg_low', version: '1.0.0', cover_url: null },
+      ],
+    }))
+    useCatalog.setState({ open: true, tab: 'explore', detail: 'pkg_ui' })
+    render(<><CatalogHost /><DialogHost /></>)
+    const picker = await screen.findByTestId('catalog-layouts')
+    expect(within(picker).getByText('HP e MP em cima').getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(within(picker).getByText('HP e MP embaixo'))
+    fireEvent.click(screen.getByTestId('catalog-install'))
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Instalar' })).toHaveLength(2))
+    const question = screen.getAllByRole('dialog').find((node) => node.getAttribute('data-testid') !== 'catalog')!
+    fireEvent.click(within(question).getByRole('button', { name: 'Instalar' }))
+    await waitFor(() => expect(fake.install).toHaveBeenCalledWith('pkg_low', 'install'))
   })
 
   it('kit de outro idioma não instala', async () => {
@@ -434,7 +484,7 @@ describe('catálogo dormente', () => {
     fake.visibility.mockResolvedValue({ visible: false, remote: false, blocked: false, preview: false })
     useCatalog.setState({ visible: true })
     expect(await refreshCatalogVisibility()).toBe(false)
-    render(<SideRail />)
+    render(<StatusBar />)
     expect(screen.queryByTestId('catalog-button')).toBeNull()
     openCatalog('explore')
     expect(useCatalog.getState().open).toBe(false)
@@ -442,12 +492,12 @@ describe('catálogo dormente', () => {
     expect(fake.list).not.toHaveBeenCalled()
   })
 
-  it('com a flag remota ou a prévia o ícone aparece', async () => {
+  it('com a flag remota ou a prévia a entrada aparece', async () => {
     for (const flags of [{ remote: true, preview: false }, { remote: false, preview: true }]) {
       fake.visibility.mockResolvedValue({ visible: true, blocked: false, ...flags })
       useCatalog.setState({ visible: false })
       expect(await refreshCatalogVisibility()).toBe(true)
-      render(<SideRail />)
+      render(<StatusBar />)
       expect(await screen.findByTestId('catalog-button')).toBeTruthy()
       cleanup()
     }

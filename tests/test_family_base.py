@@ -469,6 +469,20 @@ def test_almost_black_pixels_do_not_dot_the_border():
     assert (result[2] == 255).all() and (result[[0, 1, 3, 4], :, :3] == 0).all()
 
 
+def test_guide_cleanup_keeps_the_finished_mission_ring():
+    # o jogo desenha este anel direto da uiobj06.dds (595,258), sem passar por nenhum XML
+    pixels = np.zeros((90, 90, 4), np.uint8)
+    y, x = np.mgrid[:90, :90]
+    distance = np.hypot(y - 25, x - 25)
+    ring = (distance <= 15) & (distance > 11.5)
+    pixels[ring] = (0, 255, 33, 255)
+    pixels[50, 5:85] = pixels[50:85, 5] = (0, 255, 33, 255)
+    pixels[[55, 84], 40:71] = pixels[55:85, 40] = pixels[55:85, 70] = (0, 255, 33, 255)  # quadro em volta de uma peça
+    guides = ui_health._guides(pixels)
+    assert not guides[ring].any()
+    assert guides[50, 5:85].all() and guides[60:80, 40].all() and guides[60:80, 70].all()
+
+
 def test_guide_cleanup_keeps_small_green_icons():
     pixels = np.zeros((60, 80, 4), np.uint8)
     green = (*ui_health.GUIDE, 255)

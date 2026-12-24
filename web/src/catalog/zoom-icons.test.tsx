@@ -2,6 +2,7 @@
 // A ponte (catalogApi) e o desenho da capa (canvas) são falsos.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearExplore } from './exploreCache'
 import type { CatalogState, IconPair, PackageDetail, SubmitInfo } from './catalogApi'
 
 const BASE = 'https://catalog.example'
@@ -71,6 +72,7 @@ function openSubmit(info: SubmitInfo = submitInfo()) {
 const summaryField = async () => (await screen.findByText('Resumo')).parentElement!.querySelector('input')!
 
 beforeEach(() => {
+  clearExplore()
   fake.state.mockResolvedValue(state)
   fake.myPackages.mockResolvedValue({ items: [] })
   fake.coverScenes.mockResolvedValue([])

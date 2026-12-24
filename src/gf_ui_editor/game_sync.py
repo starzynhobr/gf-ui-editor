@@ -127,6 +127,38 @@ def edited_outside(game_dir: Path, relative: str, path: Path, official: dict, se
     return origin_of(game_dir, relative, path, official, sent)[0] == EDITED_OUTSIDE
 
 
+def clear_old_layouts(game_dir: Path, keep: set[str], sent: dict[str, str]) -> int:
+    """Tira da pasta UI os XMLs de resolução (`1920x1080/…`) de outra UI.
+
+    O launcher e o F5 copiam por cima e não limpam, e o jogo prefere a pasta de resolução ao
+    XML da raiz: sem isto, a UI nova apareceria com janelas da anterior. Só sai o que o editor
+    mandou ou o que é cópia de uma UI de UICustom; o que foi editado à mão fica.
+    """
+    from .multi_resolution import is_layout_path
+
+    ui_dir = game_dir / "UI"
+    removed = 0
+    try:
+        folders = [item for item in ui_dir.iterdir() if item.is_dir() and is_layout_path(f"{item.name}/x")]
+    except OSError:
+        return 0
+    for folder in folders:
+        for path in list(folder.glob("*.xml")):
+            relative = f"{folder.name}/{path.name}"
+            if relative.lower() in keep or origin_of(game_dir, relative, path, {}, sent)[0] not in (SENT, FROM_UI):
+                continue
+            try:
+                path.unlink()
+                removed += 1
+            except OSError:
+                pass
+        try:
+            folder.rmdir()  # só se ficou vazia
+        except OSError:
+            pass
+    return removed
+
+
 def game_backup_path(project: "project_module.Project", file_path: Path) -> Path:
     """Destino no .history da cópia de um arquivo da pasta do jogo (marcada com "-jogo")."""
     plain = project.history_path_for(file_path)

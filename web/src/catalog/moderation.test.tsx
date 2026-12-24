@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearExplore } from './exploreCache'
 import CatalogHost from './CatalogHost'
 import { useCatalog } from './index'
 import type { ModQueueItem, ModReportItem, ModReviewOpen } from './catalogApi'
@@ -23,6 +24,7 @@ const fake = vi.hoisted(() => ({
   modReject: vi.fn(),
   modPackageStatus: vi.fn(),
   modBan: vi.fn(),
+  modRarity: vi.fn(),
   confirm: vi.fn(),
   prompt: vi.fn(),
   message: vi.fn(),
@@ -96,6 +98,7 @@ const reviewPayload: ModReviewOpen = {
 }
 
 beforeEach(() => {
+  clearExplore()
   vi.clearAllMocks()
   fake.list.mockResolvedValue({ items: [], next: null })
   fake.installed.mockResolvedValue({ items: [], offline: false })
@@ -176,6 +179,40 @@ describe('modo moderador', () => {
     fireEvent.click(screen.getByTestId('mod-approve'))
 
     await waitFor(() => expect(fake.modApprove).toHaveBeenCalledWith('ver_abc123', ['approved', 'official', 'tested']))
+  })
+
+  it('dá e tira a raridade na página da UI, e só para moderador', async () => {
+    const item = {
+      id: 'pkg_1', slug: 'ui', name: 'UI', type: 'ui', badges: ['approved'], rarity: null, author: { id: 'u', name: 'A', avatar_url: null },
+      summary: 's', description: '', language: null, version: '1.0.0', cover_url: null, changes: { xml: 1, dds: 1, texts: 0 },
+      stats: { downloads: 0, downloads_30d: 0, likes: 0 }, updated_at: '2026-12-24T00:00:00Z', installed: [], screenshots: [],
+      files: { xml: [], dds: [], texts: {} }, download: { version: '1.0.0', sha256: 'a', size: 1 },
+    }
+    const open = (role: string) => {
+      fake.state.mockResolvedValue({
+        base: 'https://catalog.stzlabs.com', files_base: 'https://catalog.stzlabs.com/v1/files/',
+        logged_in: true, user: { id: 'u', name: 'A', avatar_url: null, role }, game_language: 'pt', has_game: true,
+      })
+      useCatalog.setState({ open: true, tab: 'explore', detail: 'pkg_1', state: null, visible: true })
+      render(<CatalogHost />)
+    }
+    fake.detail.mockResolvedValue(item)
+    fake.modRarity.mockImplementation(async (_id: string, rarity: string | null) => {
+      fake.detail.mockResolvedValue({ ...item, rarity })
+      return { ok: true }
+    })
+    open('moderator')
+    fireEvent.click(await screen.findByTestId('mod-rarity-legendary'))
+    expect((await screen.findByTestId('catalog-rarity')).textContent).toBe('Lendária')
+    expect(fake.modRarity).toHaveBeenCalledWith('pkg_1', 'legendary')
+    fireEvent.click(screen.getByTestId('mod-rarity-none'))
+    await waitFor(() => expect(screen.queryByTestId('catalog-rarity')).toBeNull())
+    expect(fake.modRarity).toHaveBeenLastCalledWith('pkg_1', null)
+    cleanup()
+    fake.detail.mockResolvedValue({ ...item, rarity: 'epic' })
+    open('user')
+    expect((await screen.findByTestId('catalog-rarity')).textContent).toBe('Épica')
+    expect(screen.queryByTestId('mod-rarity-none')).toBeNull()
   })
 
   it('permite recusar com motivo e remover pacote em denúncias', async () => {

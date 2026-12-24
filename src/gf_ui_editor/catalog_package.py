@@ -40,7 +40,8 @@ import struct
 import zipfile
 import zlib
 
-from . import __version__, game_extras, text_data
+from . import __version__, game_extras, multi_resolution, text_data
+from .layout_paths import is_layout_path
 from .project import Progress, Project
 
 FORMAT = 1
@@ -54,7 +55,7 @@ MAX_EXTRA_SIZE = 1024 * 1024  # a maior do jogo tem 192 KB
 TYPES = ("ui", "texts", "partial", "icons")
 LANGUAGES = ("pt", "en", "es", "fr")
 
-MAX_FILES = 600
+MAX_FILES = 900  # uma UI inteira (~400) mais as pastas de resolução (~90 a 250)
 MAX_ICON_FILES = 5000  # o jogo tem 4.715 ícones de skill
 MAX_ICON_SIDE = 128
 MAX_TOTAL_SIZE = 200 * 1024 * 1024
@@ -76,6 +77,9 @@ _FORBIDDEN_NAME = re.compile(r'[/\\:*?"<>|\x00-\x1f]')
 _SEMVER = re.compile(r"^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})(?:-[0-9A-Za-z.-]{1,20})?$")
 _PACKAGE_ID = re.compile(r"^pkg_[0-9A-Za-z_-]{1,40}$")
 _UI_MEMBER = re.compile(r"^ui/([^/]+)$")
+# Versão de uma janela para uma tela (`ui/1600x900/BasicChar.xml`): só XML, como o jogo lê.
+_LAYOUT_MEMBER = re.compile(r"^ui/\d{3,5}x\d{3,5}/([^/]+)$")
+_LAYOUT_FOLDER = re.compile(r"^ui/\d{3,5}x\d{3,5}/$")
 _ICON_MEMBER = re.compile(r"^ui/skillicon/([^/]+)$")
 _TEXT_FILE = re.compile(r"^T_[A-Za-z0-9_]{1,60}\.ini$")
 _RECORD_ID = re.compile(r"^\d{1,10}$")
@@ -153,6 +157,11 @@ def _allowed(name: str) -> str:
         if Path(icon[1]).suffix.lower() != ".dds":
             raise PackageError("not_allowed", name)
         return "icon"
+    layout = _LAYOUT_MEMBER.match(name)
+    if layout is not None:
+        if Path(layout[1]).suffix.lower() != ".xml":
+            raise PackageError("not_allowed", name)
+        return "xml"
     match = _UI_MEMBER.match(name)
     if match is None:
         raise PackageError("bad_path" if name.count("/") > 1 else "not_allowed", name)
@@ -183,6 +192,9 @@ def _text(value: object, limit: int, what: str, *, required: bool = False) -> st
     return value
 
 
+LAYOUTS = ("bottom",)  # a outra disposição de uma UI: HP e MP embaixo
+
+
 def check_manifest(manifest: object) -> dict:
     """Confere campos e tipos do manifest.json (vault/catalogo-api.md)."""
     if not isinstance(manifest, dict):
@@ -203,6 +215,8 @@ def check_manifest(manifest: object) -> dict:
         raise PackageError("bad_manifest", "language")
     if manifest["type"] == "texts" and language is None:
         raise PackageError("language_required", "language")
+    if manifest.get("layout") is not None and (manifest["layout"] not in LAYOUTS or manifest["type"] != "ui"):
+        raise PackageError("bad_manifest", "layout")
     based_on = manifest.get("based_on")
     if based_on is not None and (not isinstance(based_on, str) or not _PACKAGE_ID.match(based_on)):
         raise PackageError("bad_manifest", "based_on")
@@ -302,11 +316,20 @@ _LOOSE_BRACKET = re.compile(rb">(\s*)>(?=\s*<)")
 
 
 def tidy_xml(raw: bytes) -> bytes:
-    """Limpa dois defeitos que a própria UI Violet traz e o jogo aceita, para toda UI feita sobre ela
-    poder ser publicada: `&` solto na descrição interna e `>` sobrando entre as tags.
+    """Limpa três defeitos que a própria UI Violet traz e o jogo aceita, para toda UI feita sobre ela
+    poder ser publicada: `&` solto na descrição interna, `>` sobrando entre as tags e arquivo salvo
+    em UTF-8 no lugar de Big5 (4 janelas da referência).
 
     O `&` vira `+`, não `&amp;`: nenhum XML do jogo usa entidades.
     """
+    from .xml_document import UIDocument, utf8_text_convertible_to_big5
+
+    try:
+        raw.decode(UIDocument.encoding)
+    except UnicodeError:
+        text = utf8_text_convertible_to_big5(raw)
+        if text is not None:
+            raw = text.encode(UIDocument.encoding)
     raw = _DESCRIPTION.sub(lambda match: match[0].replace(b"&", b"+"), raw)
     return _LOOSE_BRACKET.sub(rb">\1", raw)
 
@@ -504,6 +527,8 @@ def validate_package(archive_path: Path, destination: Path, *, expected_sha256: 
         root = _root_folder([info.filename for info in infos])
         for info in infos:
             if info.is_dir():
+                if _LAYOUT_FOLDER.match(_logical_name(info.filename, root) if info.filename != f"{root}/" else ""):
+                    continue
                 if info.filename in ((f"{root}/",) if root else (f"{UI_FOLDER}/", ICON_PREFIX)):
                     continue
                 raise PackageError("bad_path", info.filename)
@@ -756,10 +781,17 @@ def export_package(
     shipped, _official = project.shipped_files(progress)
     ui_files: list[tuple[str, Path]] = []
     skipped: list[str] = []
+    # As pastas de resolução, como no Exportar UI (só numa UI completa).
+    layout = multi_resolution.project_layout(project) if kind == "ui" else {}
+    layout = {key: raw for key, raw in layout.items() if key.lower().endswith(".xml")}
+    generated = {key.lower() for key in layout}
     for relative in shipped:
         key = relative.as_posix()
         if len(relative.parts) == 1 and relative.suffix.lower() in (".xml", ".dds"):
             ui_files.append((key, project.resolve(relative)))
+        elif kind == "ui" and is_layout_path(key) and relative.suffix.lower() == ".xml":
+            if key.lower() not in generated:  # pastas prontas de uma UI importada
+                layout[key] = project.resolve(relative).read_bytes()
         else:
             skipped.append(key)
     if kind == "texts":
@@ -780,6 +812,10 @@ def export_package(
         check_member_name(name)
         raw = check_xml(name, tidy_xml(raw)) if key.lower().endswith(".xml") else check_dds(name, raw)
         entries.append((name, raw))
+    for key, raw in sorted(layout.items()):
+        name = f"{UI_FOLDER}/{key.lower().split('/')[0]}/{key.split('/', 1)[1]}"
+        check_member_name(name)
+        entries.append((name, check_xml(name, tidy_xml(raw))))
     entries += [(name, check_extra(name, source.read_bytes())) for name, source in extras.items()]
     if texts is not None:
         check_texts(texts, meta.get("language"))
@@ -809,6 +845,7 @@ def _manifest(project: Project, meta: dict, kind: str, entries: list[tuple[str, 
         "language": meta.get("language") or None,
         "based_on": meta.get("based_on") or None,
         "allows_derivatives": bool(meta.get("allows_derivatives", True)),
+        **({"layout": meta["layout"]} if meta.get("layout") else {}),
         "game": game_crcs(project.game_dir),
         "editor_version": __version__,
         "files": [

@@ -110,6 +110,12 @@ export interface UiIssue {
   path: string
 }
 
+/** Falta a UI de referência (o download falhou): sem ela o conserto sairia pela metade. */
+export interface NoReference {
+  no_reference: true
+  detail: string
+}
+
 export interface UiCheck {
   family: 'violet' | 'official' | 'unknown'
   match: number
@@ -165,7 +171,7 @@ export const toolsApi = {
   officialScan: () => call<void>('official_scan'),
   officialControls: (path: string) => call<OfficialControls>('official_controls', path),
   officialFixAll: (files?: string[]) => call<OfficialFixAllResult>('official_fix_all', files ?? null),
-  uiCheck: () => call<UiCheck>('ui_check'),
+  uiCheck: () => call<UiCheck | NoReference>('ui_check'),
   pendingFiles: () => call<PendingFiles>('pending_files'),
   pendingReviewed: (file: string) => call<PendingFiles>('pending_reviewed', file),
   uiCheckRecord: () => call<void>('ui_check_record'),

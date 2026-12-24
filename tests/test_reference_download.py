@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import io
 from pathlib import Path
+import urllib.error
+import urllib.request
 import zipfile
 import zlib
 
@@ -11,6 +13,7 @@ import pytest
 
 from gf_ui_editor import family_base, game_updates, project as project_module, reference_download as download, theme_engine
 
+REAL_GET, REAL_BUNDLED = download._get, download.BUNDLED
 FULL = f"{download.SITE}/assets/downloads/launcher_files/full/UI"
 DEFAULT, VIOLET = f"{download.SITE}/UIs/ui-default.zip", f"{download.SITE}/UIs/ui-violet.zip"
 
@@ -110,3 +113,54 @@ def test_offline_is_reported_and_changes_nothing(monkeypatch, tmp_path: Path) ->
     with pytest.raises(download.DownloadError):
         download.ensure(game)
     assert not download.busy()
+    assert download.problem().startswith("DownloadError")
+
+
+def test_system_curl_covers_a_certificate_python_does_not_know(monkeypatch) -> None:
+    def refuse(*_args, **_kwargs):
+        raise urllib.error.URLError("CERTIFICATE_VERIFY_FAILED")
+
+    monkeypatch.setattr(urllib.request, "urlopen", refuse)
+    monkeypatch.setattr(download, "_get_with_curl", lambda url, limit: b"pacote")
+    assert REAL_GET(VIOLET, 100) == (b"pacote", "")
+    monkeypatch.setattr(download, "_get_with_curl", lambda url, limit: None)
+    with pytest.raises(download.DownloadError, match="CERTIFICATE_VERIFY_FAILED"):
+        REAL_GET(VIOLET, 100)
+
+
+def test_bundled_copy_works_without_internet(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(project_module, "PROJECTS_ROOT", tmp_path / "projects")
+    files = {f"W{i}.xml": f"<w{i}/>".encode() for i in range(20)}
+    game = _game(tmp_path, files)
+    monkeypatch.setattr(download, "BUNDLED", tmp_path)
+    (tmp_path / "ui-violet.zip").write_bytes(_violet(tmp_path))
+    (tmp_path / "ui-default.zip").write_bytes(_zip({**files, "W3.xml": b"<outra versao/>"}))
+    assert download.needed(game) and download.seed(game) and not download.needed(game)
+    assert game_updates.cached_count(game) == (19, 20)  # o que não confere com este jogo fica de fora
+    assert family_base.base_folder().name == "violet" and not list((game / "UI").iterdir())
+    assert not download.seed(game)
+
+
+def test_site_version_only_replaces_the_bundled_one_if_the_plan_is_the_same(site, monkeypatch, tmp_path: Path) -> None:
+    def xml(left: int, extra: bytes = b"") -> bytes:
+        return b''.join(
+            b'<BaseWndProperty WindowID="%d"><BackGroundMap BGmap="main.dds"><NorUV NorUVLeft="%d" NorUVTop="0" NorUVWidth="9" NorUVHeight="9">' % (i, left + i)
+            for i in range(5)
+        ) + extra
+
+    monkeypatch.setattr(download, "BUNDLED", tmp_path)
+    (tmp_path / "ui-violet.zip").write_bytes(_violet(tmp_path, text=xml(0)))
+    assert download.seed(None)
+    base = theme_engine.modern_base_dir()
+    site[VIOLET] = _violet(tmp_path, text=xml(50))
+    assert not download.fetch_violet(force=True) and (base / "W1.xml").read_bytes() == xml(0)
+    site[VIOLET] = _violet(tmp_path, text=xml(0, b"<novo/>"))
+    assert download.fetch_violet(force=True) and (base / "W1.xml").read_bytes() == xml(0, b"<novo/>")
+
+
+def test_the_real_bundled_files_are_the_violet_ui(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(project_module, "PROJECTS_ROOT", tmp_path / "projects")
+    monkeypatch.setattr(download, "BUNDLED", REAL_BUNDLED)
+    assert download.seed(None) and theme_engine.modern_base_ready()
+    assert {"SelfEquipment.xml", "FamilyTreeWnd.xml", "uiobj-charsheet.dds"} <= {path.name for path in theme_engine.modern_base_dir().iterdir()}
+    assert len(zipfile.ZipFile(REAL_BUNDLED / "ui-default.zip").namelist()) > 300

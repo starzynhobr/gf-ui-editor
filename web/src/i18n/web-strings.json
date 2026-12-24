@@ -2019,10 +2019,10 @@
     "es_ES": "Las capturas se reducen y se vuelven a guardar antes de enviar (sin datos ocultos). Pasan por la revisión como la portada.",
     "fr_FR": "Les captures sont réduites et réenregistrées avant l'envoi (sans données cachées). Elles sont vérifiées comme la couverture."
   },
-  "Só entra o que poderia aparecer no próprio jogo. É proibido: nudez ou conteúdo sexual; violência gráfica, ódio ou ofensa; arte de terceiros sem permissão; golpes e propaganda; dados pessoais de alguém.": {
-    "en_US": "Only what could appear in the game itself is allowed. Forbidden: nudity or sexual content; graphic violence, hate or insults; third-party art without permission; scams and advertising; anyone's personal data.",
-    "es_ES": "Solo entra lo que podría aparecer en el propio juego. Está prohibido: desnudos o contenido sexual; violencia gráfica, odio u ofensas; arte de terceros sin permiso; estafas y publicidad; datos personales de alguien.",
-    "fr_FR": "Seul ce qui pourrait apparaître dans le jeu lui-même est accepté. Interdit : nudité ou contenu sexuel ; violence graphique, haine ou insultes ; art de tiers sans permission ; arnaques et publicité ; données personnelles de quelqu'un."
+  "Só entra o que poderia aparecer no próprio jogo. Arte de fã de personagens conhecidos pode. É proibido: enviar a UI de outra pessoa sem permissão; nudez ou conteúdo sexual; violência gráfica, ódio ou ofensa; golpes e propaganda; dados pessoais de alguém.": {
+    "en_US": "Only what could appear in the game itself is allowed. Fan art of well-known characters is fine. Forbidden: submitting someone else's UI without permission; nudity or sexual content; graphic violence, hate or insults; scams and advertising; anyone's personal data.",
+    "es_ES": "Solo entra lo que podría aparecer en el propio juego. Se permite el fan art de personajes conocidos. Está prohibido: enviar la UI de otra persona sin permiso; desnudos o contenido sexual; violencia gráfica, odio u ofensas; estafas y publicidad; datos personales de alguien.",
+    "fr_FR": "Seul ce qui pourrait apparaître dans le jeu lui-même est accepté. Le fan art de personnages connus est accepté. Interdit : envoyer l'UI de quelqu'un d'autre sans permission ; nudité ou contenu sexuel ; violence graphique, haine ou insultes ; arnaques et publicité ; données personnelles de quelqu'un."
   },
   "Li e aceito os termos de envio. A UI é minha ou tenho permissão para publicá-la.": {
     "en_US": "I have read and accept the submission terms. The UI is mine or I have permission to publish it.",
@@ -2894,25 +2894,10 @@
     "es_ES": "Automática",
     "fr_FR": "Automatique"
   },
-  "Acabamento": {
-    "en_US": "Finish",
-    "es_ES": "Acabado",
-    "fr_FR": "Finition"
-  },
-  "Clean": {
-    "en_US": "Flat",
-    "es_ES": "Plano",
-    "fr_FR": "Plat"
-  },
   "Suave": {
     "en_US": "Soft",
     "es_ES": "Suave",
     "fr_FR": "Doux"
-  },
-  "Tátil 3D": {
-    "en_US": "Tactile 3D",
-    "es_ES": "Táctil 3D",
-    "fr_FR": "Tactile 3D"
   },
   "Barras HP / MP": {
     "en_US": "HP / MP bars",
@@ -2943,16 +2928,6 @@
     "en_US": "Adjust text contrast in XMLs",
     "es_ES": "Ajustar el contraste del texto en los XML",
     "fr_FR": "Ajuster le contraste du texte dans les XML"
-  },
-  "Brilho da borda": {
-    "en_US": "Edge highlight",
-    "es_ES": "Brillo del borde",
-    "fr_FR": "Éclat de bordure"
-  },
-  "Profundidade da sombra": {
-    "en_US": "Shadow depth",
-    "es_ES": "Profundidad de sombra",
-    "fr_FR": "Profondeur d’ombre"
   },
   "Importar JSON": {
     "en_US": "Import JSON",
@@ -4198,5 +4173,1475 @@
     "en_US": "Direct sending only works on Grand Fantasia Violet, which has the UICustom folder. For this game, export the UI and copy the files by hand, keeping a copy of the original UI folder.",
     "es_ES": "El envío directo solo funciona en Grand Fantasia Violet, que tiene la carpeta UICustom. Para este juego, exporta la UI y copia los archivos a mano, guardando una copia de la carpeta UI original.",
     "fr_FR": "L’envoi direct ne fonctionne que sur Grand Fantasia Violet, qui possède le dossier UICustom. Pour ce jeu, exportez l’UI et copiez les fichiers à la main, en gardant une copie du dossier UI d’origine."
+  },
+  "Como levar as resoluções": {
+    "en_US": "How to include the resolutions",
+    "es_ES": "Cómo incluir las resoluciones",
+    "fr_FR": "Comment inclure les résolutions"
+  },
+  "Uma UI só": {
+    "en_US": "A single UI",
+    "es_ES": "Una sola UI",
+    "fr_FR": "Une seule UI"
+  },
+  "Um zip por resolução": {
+    "en_US": "One zip per resolution",
+    "es_ES": "Un zip por resolución",
+    "fr_FR": "Un zip par résolution"
+  },
+  "Desligar": {
+    "en_US": "Turn off",
+    "es_ES": "Desactivar",
+    "fr_FR": "Désactiver"
+  },
+  "Usar em todas as resoluções": {
+    "en_US": "Use in every resolution",
+    "es_ES": "Usar en todas las resoluciones",
+    "fr_FR": "Utiliser dans toutes les résolutions"
+  },
+  "Uma UI para todas as resoluções": {
+    "en_US": "One UI for every resolution",
+    "es_ES": "Una UI para todas las resoluciones",
+    "fr_FR": "Une UI pour toutes les résolutions"
+  },
+  "Já está ligado neste projeto.": {
+    "en_US": "Already on in this project.",
+    "es_ES": "Ya está activado en este proyecto.",
+    "fr_FR": "Déjà activé dans ce projet."
+  },
+  "A UI leva as {count} resoluções do jogo, cada uma na sua pasta, e o jogo usa a da tela de quem joga. As marcadas abaixo são só para conferir.": {
+    "en_US": "The UI carries the game's {count} resolutions, each in its own folder, and the game uses the one for the player's screen. The ones checked below are only for review.",
+    "es_ES": "La UI lleva las {count} resoluciones del juego, cada una en su carpeta, y el juego usa la de la pantalla de quien juega. Las marcadas abajo son solo para revisar.",
+    "fr_FR": "L'UI contient les {count} résolutions du jeu, chacune dans son dossier, et le jeu utilise celle de l'écran du joueur. Celles cochées ci-dessous servent seulement à vérifier."
+  },
+  "Exportar UI e Enviar para o jogo voltam a levar só a sua resolução.": {
+    "en_US": "Export UI and Send to game now carry only your resolution again.",
+    "es_ES": "Exportar UI y Enviar al juego vuelven a llevar solo tu resolución.",
+    "fr_FR": "Exporter l'UI et Envoyer au jeu n'emportent de nouveau que votre résolution."
+  },
+  "Pronto: Exportar UI e Enviar para o jogo agora levam {count} resoluções na mesma UI. O jogo escolhe pela tela de cada um.": {
+    "en_US": "Done: Export UI and Send to game now carry {count} resolutions in the same UI. The game picks by each player's screen.",
+    "es_ES": "Listo: Exportar UI y Enviar al juego ahora llevan {count} resoluciones en la misma UI. El juego elige según la pantalla de cada uno.",
+    "fr_FR": "Terminé : Exporter l'UI et Envoyer au jeu emportent maintenant {count} résolutions dans la même UI. Le jeu choisit selon l'écran de chacun."
+  },
+  "Janelas que mudam de lugar: {list}.": {
+    "en_US": "Windows that move: {list}.",
+    "es_ES": "Ventanas que cambian de lugar: {list}.",
+    "fr_FR": "Fenêtres qui changent de place : {list}."
+  },
+  "Esta UI já serve em todas as resoluções: o jogo põe todas as janelas no lugar sozinho. Se você mover alguma, o editor cria as pastas no próximo envio.": {
+    "en_US": "This UI already fits every resolution: the game places every window by itself. If you move one, the editor creates the folders the next time you send.",
+    "es_ES": "Esta UI ya sirve en todas las resoluciones: el juego coloca todas las ventanas solo. Si mueves alguna, el editor crea las carpetas en el próximo envío.",
+    "fr_FR": "Cette UI convient déjà à toutes les résolutions : le jeu place toutes les fenêtres lui-même. Si vous en déplacez une, l'éditeur crée les dossiers au prochain envoi."
+  },
+  "Ficam de fora: {list}. O jogo só lê XML das pastas de resolução.": {
+    "en_US": "Left out: {list}. The game only reads XML from the resolution folders.",
+    "es_ES": "Quedan fuera: {list}. El juego solo lee XML de las carpetas de resolución.",
+    "fr_FR": "Laissés de côté : {list}. Le jeu ne lit que les XML des dossiers de résolution."
+  },
+  "Criar versão": {
+    "en_US": "Create version",
+    "es_ES": "Crear versión",
+    "fr_FR": "Créer une version"
+  },
+  "Trocar por outro XML…": {
+    "en_US": "Replace with another XML…",
+    "es_ES": "Reemplazar por otro XML…",
+    "fr_FR": "Remplacer par un autre XML…"
+  },
+  "A versão foi trocada, mas o projeto não tem estas texturas: {list}. Arraste os arquivos para a janela do editor.": {
+    "en_US": "The version was replaced, but the project doesn't have these textures: {list}. Drag the files into the editor window.",
+    "es_ES": "La versión fue reemplazada, pero el proyecto no tiene estas texturas: {list}. Arrastra los archivos a la ventana del editor.",
+    "fr_FR": "La version a été remplacée, mais le projet n'a pas ces textures : {list}. Glissez les fichiers dans la fenêtre de l'éditeur."
+  },
+  "Versão trocada. A anterior ficou no histórico.": {
+    "en_US": "Version replaced. The previous one is in the history.",
+    "es_ES": "Versión reemplazada. La anterior quedó en el historial.",
+    "fr_FR": "Version remplacée. La précédente est dans l'historique."
+  },
+  "Outras do jogo": {
+    "en_US": "Other game screens",
+    "es_ES": "Otras del juego",
+    "fr_FR": "Autres du jeu"
+  },
+  "Use o formato largura x altura, por exemplo 1366x768.": {
+    "en_US": "Use width x height, for example 1366x768.",
+    "es_ES": "Usa el formato ancho x alto, por ejemplo 1366x768.",
+    "fr_FR": "Utilisez le format largeur x hauteur, par exemple 1366x768."
+  },
+  "Criar versão para outra resolução": {
+    "en_US": "Create version for another resolution",
+    "es_ES": "Crear versión para otra resolución",
+    "fr_FR": "Créer une version pour une autre résolution"
+  },
+  "Resoluções": {
+    "en_US": "Resolutions",
+    "es_ES": "Resoluciones",
+    "fr_FR": "Résolutions"
+  },
+  "A principal: a resolução em que você edita a UI": {
+    "en_US": "The main one: the resolution you edit the UI in",
+    "es_ES": "La principal: la resolución en la que editas la UI",
+    "fr_FR": "La principale : la résolution dans laquelle vous éditez l'UI"
+  },
+  "Só as janelas que têm uma versão para esta tela": {
+    "en_US": "Only the windows that have a version for this screen",
+    "es_ES": "Solo las ventanas que tienen una versión para esta pantalla",
+    "fr_FR": "Seulement les fenêtres qui ont une version pour cet écran"
+  },
+  "Criar outra versão da janela aberta": {
+    "en_US": "Create another version of the open window",
+    "es_ES": "Crear otra versión de la ventana abierta",
+    "fr_FR": "Créer une autre version de la fenêtre ouverte"
+  },
+  "{name} em outra resolução:": {
+    "en_US": "{name} in another resolution:",
+    "es_ES": "{name} en otra resolución:",
+    "fr_FR": "{name} dans une autre résolution :"
+  },
+  "Só estas janelas mudam aqui. As outras seguem a principal.": {
+    "en_US": "Only these windows change here. The others follow the main one.",
+    "es_ES": "Solo estas ventanas cambian aquí. Las otras siguen la principal.",
+    "fr_FR": "Seules ces fenêtres changent ici. Les autres suivent la principale."
+  },
+  "Apagar esta versão…": {
+    "en_US": "Delete this version…",
+    "es_ES": "Eliminar esta versión…",
+    "fr_FR": "Supprimer cette version…"
+  },
+  "Nesta tela, a janela volta a seguir a principal. Uma cópia fica no histórico do projeto.": {
+    "en_US": "On this screen, the window goes back to following the main one. A copy stays in the project history.",
+    "es_ES": "En esta pantalla, la ventana vuelve a seguir la principal. Una copia queda en el historial del proyecto.",
+    "fr_FR": "Sur cet écran, la fenêtre suit à nouveau la principale. Une copie reste dans l'historique du projet."
+  },
+  "Esta versão da janela é para esta resolução": {
+    "en_US": "This version of the window is made for this resolution",
+    "es_ES": "Esta versión de la ventana es para esta resolución",
+    "fr_FR": "Cette version de la fenêtre est faite pour cette résolution"
+  },
+  "{name} agora tem uma versão para {size}.": {
+    "en_US": "{name} now has a version for {size}.",
+    "es_ES": "{name} ahora tiene una versión para {size}.",
+    "fr_FR": "{name} a maintenant une version pour {size}."
+  },
+  "Versão trocada, com estas texturas: {list}. A anterior ficou no histórico.": {
+    "en_US": "Version replaced, along with these textures: {list}. The previous one is in the history.",
+    "es_ES": "Versión reemplazada, con estas texturas: {list}. La anterior quedó en el historial.",
+    "fr_FR": "Version remplacée, avec ces textures : {list}. La précédente est dans l'historique."
+  },
+  "O jogo usa esta versão em {count} telas, de {first} a {last}.": {
+    "en_US": "The game uses this version on {count} screens, from {first} to {last}.",
+    "es_ES": "El juego usa esta versión en {count} pantallas, de {first} a {last}.",
+    "fr_FR": "Le jeu utilise cette version sur {count} écrans, de {first} à {last}."
+  },
+  "Vale em": {
+    "en_US": "Applies to",
+    "es_ES": "Vale en",
+    "fr_FR": "S'applique à"
+  },
+  "Automático: até a próxima versão": {
+    "en_US": "Automatic: up to the next version",
+    "es_ES": "Automático: hasta la próxima versión",
+    "fr_FR": "Automatique : jusqu'à la version suivante"
+  },
+  "Só em {size}": {
+    "en_US": "Only on {size}",
+    "es_ES": "Solo en {size}",
+    "fr_FR": "Seulement en {size}"
+  },
+  "{size} e todas as maiores": {
+    "en_US": "{size} and all larger ones",
+    "es_ES": "{size} y todas las mayores",
+    "fr_FR": "{size} et toutes les plus grandes"
+  },
+  "{size} e todas as menores": {
+    "en_US": "{size} and all smaller ones",
+    "es_ES": "{size} y todas las menores",
+    "fr_FR": "{size} et toutes les plus petites"
+  },
+  "O jogo usa esta versão só em {first}.": {
+    "en_US": "The game uses this version only on {first}.",
+    "es_ES": "El juego usa esta versión solo en {first}.",
+    "fr_FR": "Le jeu utilise cette version seulement en {first}."
+  },
+  "Mudar": {
+    "en_US": "Change",
+    "es_ES": "Cambiar",
+    "fr_FR": "Modifier"
+  },
+  "Raridade": {
+    "en_US": "Rarity",
+    "es_ES": "Rareza",
+    "fr_FR": "Rareté"
+  },
+  "Sem raridade": {
+    "en_US": "No rarity",
+    "es_ES": "Sin rareza",
+    "fr_FR": "Sans rareté"
+  },
+  "Rara": {
+    "en_US": "Rare",
+    "es_ES": "Rara",
+    "fr_FR": "Rare"
+  },
+  "Épica": {
+    "en_US": "Epic",
+    "es_ES": "Épica",
+    "fr_FR": "Épique"
+  },
+  "Lendária": {
+    "en_US": "Legendary",
+    "es_ES": "Legendaria",
+    "fr_FR": "Légendaire"
+  },
+  "Raridade dada pela STZ Labs": {
+    "en_US": "Rarity given by STZ Labs",
+    "es_ES": "Rareza otorgada por STZ Labs",
+    "fr_FR": "Rareté attribuée par STZ Labs"
+  },
+  "Motivo: {detail}": {
+    "en_US": "Reason: {detail}",
+    "es_ES": "Motivo: {detail}",
+    "fr_FR": "Raison : {detail}"
+  },
+  "Tentar de novo": {
+    "en_US": "Try again",
+    "es_ES": "Intentar de nuevo",
+    "fr_FR": "Réessayer"
+  },
+  "Falta a UI de referência": {
+    "en_US": "The reference UI is missing",
+    "es_ES": "Falta la UI de referencia",
+    "fr_FR": "Il manque l’UI de référence"
+  },
+  "O editor não conseguiu a UI do jogo para comparar. Sem ela, o conserto sairia pela metade, então nada foi mudado.": {
+    "en_US": "The editor could not get the game UI to compare with. Without it the repair would be incomplete, so nothing was changed.",
+    "es_ES": "El editor no pudo obtener la UI del juego para comparar. Sin ella la reparación quedaría a medias, así que no se cambió nada.",
+    "fr_FR": "L’éditeur n’a pas pu obtenir l’UI du jeu pour comparer. Sans elle, la réparation serait incomplète : rien n’a été modifié."
+  },
+  "Confira a internet e tente de novo. Se continuar, escolha UI Padrão no launcher, clique em Jogar uma vez, feche o jogo e tente de novo.": {
+    "en_US": "Check your internet connection and try again. If it keeps failing, choose the default UI in the launcher, click Play once, close the game and try again.",
+    "es_ES": "Revisa la conexión a internet e inténtalo de nuevo. Si sigue fallando, elige la UI predeterminada en el launcher, haz clic en Jugar una vez, cierra el juego e inténtalo de nuevo.",
+    "fr_FR": "Vérifiez la connexion internet et réessayez. Si cela continue, choisissez l’UI par défaut dans le launcher, cliquez une fois sur Jouer, fermez le jeu et réessayez."
+  },
+  "Capa automática": {
+    "en_US": "Auto cover",
+    "es_ES": "Portada automática",
+    "fr_FR": "Couverture automatique"
+  },
+  "Modo da capa": {
+    "en_US": "Cover mode",
+    "es_ES": "Modo de portada",
+    "fr_FR": "Mode de couverture"
+  },
+  "Escolher janelas": {
+    "en_US": "Pick windows",
+    "es_ES": "Elegir ventanas",
+    "fr_FR": "Choisir des fenêtres"
+  },
+  "Editar capa": {
+    "en_US": "Edit cover",
+    "es_ES": "Editar portada",
+    "fr_FR": "Modifier la couverture"
+  },
+  "Arraste as janelas para reorganizar. Setas movem 1 px (Shift + setas: 10 px).": {
+    "en_US": "Drag windows to rearrange. Arrow keys move 1 px (Shift + arrows: 10 px).",
+    "es_ES": "Arrastra las ventanas para reorganizarlas. Las flechas mueven 1 px (Shift + flechas: 10 px).",
+    "fr_FR": "Faites glisser les fenêtres pour les réorganiser. Les flèches déplacent de 1 px (Maj + flèches : 10 px)."
+  },
+  "Elementos da capa": {
+    "en_US": "Cover elements",
+    "es_ES": "Elementos de la portada",
+    "fr_FR": "Éléments de la couverture"
+  },
+  "Voltar ao padrão": {
+    "en_US": "Reset to default",
+    "es_ES": "Restablecer predeterminado",
+    "fr_FR": "Rétablir par défaut"
+  },
+  "Usar esta capa": {
+    "en_US": "Use this cover",
+    "es_ES": "Usar esta portada",
+    "fr_FR": "Utiliser cette couverture"
+  },
+  "Personagem": {
+    "en_US": "Character",
+    "es_ES": "Personaje",
+    "fr_FR": "Personnage"
+  },
+  "Alvo": {
+    "en_US": "Target",
+    "es_ES": "Objetivo",
+    "fr_FR": "Cible"
+  },
+  "Seleção de personagem": {
+    "en_US": "Character select",
+    "es_ES": "Selección de personaje",
+    "fr_FR": "Sélection de personnage"
+  },
+  "Equipamentos": {
+    "en_US": "Equipment",
+    "es_ES": "Equipo",
+    "fr_FR": "Équipement"
+  },
+  "Eventos recomendados": {
+    "en_US": "Recommended events",
+    "es_ES": "Eventos recomendados",
+    "fr_FR": "Événements recommandés"
+  },
+  "Alquimia": {
+    "en_US": "Alchemy",
+    "es_ES": "Alquimia",
+    "fr_FR": "Alchimie"
+  },
+  "Loja de itens": {
+    "en_US": "Item mall",
+    "es_ES": "Tienda de objetos",
+    "fr_FR": "Boutique d’objets"
+  },
+  "Mochila": {
+    "en_US": "Inventory",
+    "es_ES": "Mochila",
+    "fr_FR": "Inventaire"
+  },
+  "Mochila do Sprite": {
+    "en_US": "Sprite inventory",
+    "es_ES": "Mochila del Sprite",
+    "fr_FR": "Inventaire du Sprite"
+  },
+  "Barra de atalhos": {
+    "en_US": "Shortcut bar",
+    "es_ES": "Barra de atajos",
+    "fr_FR": "Barre de raccourcis"
+  },
+  "Letreiro": {
+    "en_US": "Title logo",
+    "es_ES": "Letrero",
+    "fr_FR": "Logo titre"
+  },
+  "Criar UI": {
+    "en_US": "Create UI",
+    "es_ES": "Crear UI",
+    "fr_FR": "Créer une UI"
+  },
+  "Nome do projeto": {
+    "en_US": "Project name",
+    "es_ES": "Nombre del proyecto",
+    "fr_FR": "Nom du projet"
+  },
+  "Certo": {
+    "en_US": "Good",
+    "es_ES": "Bien",
+    "fr_FR": "Bon"
+  },
+  "Atenção": {
+    "en_US": "Warning",
+    "es_ES": "Atención",
+    "fr_FR": "Attention"
+  },
+  "Os textos têm bom contraste com o fundo.": {
+    "en_US": "Text has good contrast against the background.",
+    "es_ES": "Los textos tienen buen contraste con el fondo.",
+    "fr_FR": "Les textes ont un bon contraste sur le fond."
+  },
+  "Os textos estão difíceis de ler no fundo.": {
+    "en_US": "Text is hard to read on this background.",
+    "es_ES": "Los textos son difíciles de leer sobre el fondo.",
+    "fr_FR": "Les textes sont difficiles à lire sur ce fond."
+  },
+  "327 janelas recebem este estilo, {count} com ajuste próprio.": {
+    "en_US": "327 windows get this style, {count} with custom tweaks.",
+    "es_ES": "327 ventanas reciben este estilo, {count} con ajuste propio.",
+    "fr_FR": "327 fenêtres reçoivent ce style, dont {count} personnalisée(s)."
+  },
+  "327 janelas recebem este estilo.": {
+    "en_US": "327 windows get this style.",
+    "es_ES": "327 ventanas reciben este estilo.",
+    "fr_FR": "327 fenêtres reçoivent ce style."
+  },
+  "O letreiro do login vai mostrar \"{name}\".": {
+    "en_US": "The login banner will show \"{name}\".",
+    "es_ES": "El letrero de acceso mostrará \"{name}\".",
+    "fr_FR": "La bannière de connexion affichera « {name} »."
+  },
+  "Sem letreiro: o login fica com o logo do jogo.": {
+    "en_US": "No banner: login keeps the game logo.",
+    "es_ES": "Sin letrero: el acceso conserva el logo del juego.",
+    "fr_FR": "Sans bannière : la connexion garde le logo du jeu."
+  },
+  "A base selecionada ainda não está pronta. Configure na parte Base.": {
+    "en_US": "The chosen base is not ready yet. Set it up in Base.",
+    "es_ES": "La base elegida aún no está lista. Configúrala en Base.",
+    "fr_FR": "La base choisie n’est pas encore prête. Configurez-la dans Base."
+  },
+  "UI externa aberta: criar projeto novo mantém a original intacta.": {
+    "en_US": "External UI open: creating a new project keeps the original intact.",
+    "es_ES": "UI externa abierta: crear un proyecto nuevo mantiene la original intacta.",
+    "fr_FR": "UI externe ouverte : créer un nouveau projet garde l’originale intacte."
+  },
+  "Colorir só faltantes ({count})": {
+    "en_US": "Color missing only ({count})",
+    "es_ES": "Colorear solo faltantes ({count})",
+    "fr_FR": "Colorer les manquants ({count})"
+  },
+  "Equip.": {
+    "en_US": "Equip",
+    "es_ES": "Equip.",
+    "fr_FR": "Équip."
+  },
+  "Fantasia": {
+    "en_US": "Costume",
+    "es_ES": "Disfraz",
+    "fr_FR": "Costume"
+  },
+  "Comprar": {
+    "en_US": "Buy",
+    "es_ES": "Comprar",
+    "fr_FR": "Acheter"
+  },
+  "Organizar": {
+    "en_US": "Sort",
+    "es_ES": "Ordenar",
+    "fr_FR": "Trier"
+  },
+  "Vender 3 itens?": {
+    "en_US": "Sell 3 items?",
+    "es_ES": "¿Vender 3 objetos?",
+    "fr_FR": "Vendre 3 objets ?"
+  },
+  "Topo": {
+    "en_US": "Header",
+    "es_ES": "Cabecera",
+    "fr_FR": "En-tête"
+  },
+  "Fechar, ? e config": {
+    "en_US": "Close, ? & settings",
+    "es_ES": "Cerrar, ? y ajustes",
+    "fr_FR": "Fermer, ? et réglages"
+  },
+  "Imagem da tela C": {
+    "en_US": "Character screen art",
+    "es_ES": "Imagen de pantalla C",
+    "fr_FR": "Image écran C"
+  },
+  "Botões": {
+    "en_US": "Buttons",
+    "es_ES": "Botones",
+    "fr_FR": "Boutons"
+  },
+  "Slots": {
+    "en_US": "Slots",
+    "es_ES": "Ranuras",
+    "fr_FR": "Emplacements"
+  },
+  "Experiência": {
+    "en_US": "Experience",
+    "es_ES": "Experiencia",
+    "fr_FR": "Expérience"
+  },
+  "Cantos": {
+    "en_US": "Corners",
+    "es_ES": "Esquinas",
+    "fr_FR": "Coins"
+  },
+  "Jogador": {
+    "en_US": "Player",
+    "es_ES": "Jugador",
+    "fr_FR": "Joueur"
+  },
+  "Pontos de partida": {
+    "en_US": "Starting points",
+    "es_ES": "Puntos de partida",
+    "fr_FR": "Points de départ"
+  },
+  "Quadro": {
+    "en_US": "Frame",
+    "es_ES": "Cuadro",
+    "fr_FR": "Cadre"
+  },
+  "Redondo": {
+    "en_US": "Round",
+    "es_ES": "Redondo",
+    "fr_FR": "Rond"
+  },
+  "Cristal": {
+    "en_US": "Crystal",
+    "es_ES": "Cristal",
+    "fr_FR": "Cristal"
+  },
+  "Timão": {
+    "en_US": "Helm",
+    "es_ES": "Timón",
+    "fr_FR": "Gouvernail"
+  },
+  "Escudo": {
+    "en_US": "Shield",
+    "es_ES": "Escudo",
+    "fr_FR": "Bouclier"
+  },
+  "Losango": {
+    "en_US": "Diamond",
+    "es_ES": "Rombo",
+    "fr_FR": "Losange"
+  },
+  "Coração": {
+    "en_US": "Heart",
+    "es_ES": "Corazón",
+    "fr_FR": "Cœur"
+  },
+  "Reta": {
+    "en_US": "Straight",
+    "es_ES": "Recta",
+    "fr_FR": "Droite"
+  },
+  "Chanfro": {
+    "en_US": "Chamfer",
+    "es_ES": "Bisel",
+    "fr_FR": "Chanfrein"
+  },
+  "Lâmina": {
+    "en_US": "Blade",
+    "es_ES": "Hoja",
+    "fr_FR": "Lame"
+  },
+  "Fita": {
+    "en_US": "Ribbon",
+    "es_ES": "Cinta",
+    "fr_FR": "Ruban"
+  },
+  "Asa": {
+    "en_US": "Wing",
+    "es_ES": "Ala",
+    "fr_FR": "Aile"
+  },
+  "Carbono": {
+    "en_US": "Carbon",
+    "es_ES": "Carbono",
+    "fr_FR": "Carbone"
+  },
+  "Losangos": {
+    "en_US": "Diamonds",
+    "es_ES": "Rombos",
+    "fr_FR": "Losanges"
+  },
+  "Linhas": {
+    "en_US": "Lines",
+    "es_ES": "Líneas",
+    "fr_FR": "Lignes"
+  },
+  "Tábuas": {
+    "en_US": "Planks",
+    "es_ES": "Tablas",
+    "fr_FR": "Planches"
+  },
+  "Ajustes": {
+    "en_US": "Settings",
+    "es_ES": "Ajustes",
+    "fr_FR": "Réglages"
+  },
+  "Vale para": {
+    "en_US": "Applies to",
+    "es_ES": "Se aplica a",
+    "fr_FR": "S’applique à"
+  },
+  "Todas as janelas": {
+    "en_US": "All windows",
+    "es_ES": "Todas las ventanas",
+    "fr_FR": "Toutes les fenêtres"
+  },
+  "Só {name}": {
+    "en_US": "Only {name}",
+    "es_ES": "Solo {name}",
+    "fr_FR": "Seulement {name}"
+  },
+  "Voltar a seguir as outras janelas": {
+    "en_US": "Follow other windows again",
+    "es_ES": "Volver a seguir las demás ventanas",
+    "fr_FR": "Suivre à nouveau les autres fenêtres"
+  },
+  "Receita": {
+    "en_US": "Recipe",
+    "es_ES": "Receta",
+    "fr_FR": "Recette"
+  },
+  "Preenchimento": {
+    "en_US": "Fill",
+    "es_ES": "Relleno",
+    "fr_FR": "Remplissage"
+  },
+  "Fim do degradê": {
+    "en_US": "Gradient end",
+    "es_ES": "Fin del degradado",
+    "fr_FR": "Fin du dégradé"
+  },
+  "Cores do degradê": {
+    "en_US": "Gradient colors",
+    "es_ES": "Colores del degradado",
+    "fr_FR": "Couleurs du dégradé"
+  },
+  "Direção do degradê": {
+    "en_US": "Gradient direction",
+    "es_ES": "Dirección del degradado",
+    "fr_FR": "Direction du dégradé"
+  },
+  "Painéis de dentro": {
+    "en_US": "Inner panels",
+    "es_ES": "Paneles interiores",
+    "fr_FR": "Panneaux internes"
+  },
+  "Grossura do contorno": {
+    "en_US": "Border width",
+    "es_ES": "Grosor del borde",
+    "fr_FR": "Épaisseur du contour"
+  },
+  "Formato": {
+    "en_US": "Shape",
+    "es_ES": "Forma",
+    "fr_FR": "Forme"
+  },
+  "Faixa": {
+    "en_US": "Band",
+    "es_ES": "Franja",
+    "fr_FR": "Bande"
+  },
+  "Placa": {
+    "en_US": "Plate",
+    "es_ES": "Placa",
+    "fr_FR": "Plaque"
+  },
+  "Só a linha": {
+    "en_US": "Line only",
+    "es_ES": "Solo línea",
+    "fr_FR": "Ligne seule"
+  },
+  "Cor de cima": {
+    "en_US": "Top color",
+    "es_ES": "Color superior",
+    "fr_FR": "Couleur haute"
+  },
+  "Cor de baixo": {
+    "en_US": "Bottom color",
+    "es_ES": "Color inferior",
+    "fr_FR": "Couleur basse"
+  },
+  "Título": {
+    "en_US": "Title",
+    "es_ES": "Título",
+    "fr_FR": "Titre"
+  },
+  "No centro": {
+    "en_US": "Centered",
+    "es_ES": "Centrado",
+    "fr_FR": "Centré"
+  },
+  "À esquerda": {
+    "en_US": "Left",
+    "es_ES": "Izquierda",
+    "fr_FR": "À gauche"
+  },
+  "Filete embaixo do topo": {
+    "en_US": "Line under header",
+    "es_ES": "Línea bajo la cabecera",
+    "fr_FR": "Filet sous l’en-tête"
+  },
+  "Cor do filete": {
+    "en_US": "Line color",
+    "es_ES": "Color de la línea",
+    "fr_FR": "Couleur du filet"
+  },
+  "Corte": {
+    "en_US": "Cut",
+    "es_ES": "Corte",
+    "fr_FR": "Coupe"
+  },
+  "Reto": {
+    "en_US": "Square",
+    "es_ES": "Recto",
+    "fr_FR": "Droit"
+  },
+  "Entalhe": {
+    "en_US": "Notch",
+    "es_ES": "Muesca",
+    "fr_FR": "Encoche"
+  },
+  "Degrau": {
+    "en_US": "Step",
+    "es_ES": "Escalón",
+    "fr_FR": "Gradin"
+  },
+  "Quais cantos": {
+    "en_US": "Which corners",
+    "es_ES": "Qué esquinas",
+    "fr_FR": "Quels coins"
+  },
+  "Cima": {
+    "en_US": "Top",
+    "es_ES": "Arriba",
+    "fr_FR": "Haut"
+  },
+  "Baixo": {
+    "en_US": "Bottom",
+    "es_ES": "Abajo",
+    "fr_FR": "Bas"
+  },
+  "Enfeite": {
+    "en_US": "Ornament",
+    "es_ES": "Adorno",
+    "fr_FR": "Ornement"
+  },
+  "Cantoneira": {
+    "en_US": "Bracket",
+    "es_ES": "Esquinera",
+    "fr_FR": "Équerre"
+  },
+  "Rebite": {
+    "en_US": "Rivet",
+    "es_ES": "Remache",
+    "fr_FR": "Rivet"
+  },
+  "Folha": {
+    "en_US": "Leaf",
+    "es_ES": "Hoja",
+    "fr_FR": "Feuille"
+  },
+  "Cor do enfeite": {
+    "en_US": "Ornament color",
+    "es_ES": "Color del adorno",
+    "fr_FR": "Couleur de l’ornement"
+  },
+  "A base Oficial não usa trama no fundo. Troque para Moderna ou Projeto atual em Base.": {
+    "en_US": "Official base does not use background patterns. Switch to Modern or Current project in Base.",
+    "es_ES": "La base Oficial no usa trama de fondo. Cambia a Moderna o Proyecto actual en Base.",
+    "fr_FR": "La base Officielle n’utilise pas de motif de fond. Passez à Moderne ou Projet actuel dans Base."
+  },
+  "Desenho": {
+    "en_US": "Pattern",
+    "es_ES": "Diseño",
+    "fr_FR": "Motif"
+  },
+  "Intensidade": {
+    "en_US": "Strength",
+    "es_ES": "Intensidad",
+    "fr_FR": "Intensité"
+  },
+  "Cor da trama": {
+    "en_US": "Pattern color",
+    "es_ES": "Color de la trama",
+    "fr_FR": "Couleur du motif"
+  },
+  "Usar também no topo": {
+    "en_US": "Use on header too",
+    "es_ES": "Usar también en la cabecera",
+    "fr_FR": "Utiliser aussi sur l’en-tête"
+  },
+  "Cápsula": {
+    "en_US": "Pill",
+    "es_ES": "Cápsula",
+    "fr_FR": "Pilule"
+  },
+  "Ponta": {
+    "en_US": "Point",
+    "es_ES": "Punta",
+    "fr_FR": "Pointe"
+  },
+  "Liso": {
+    "en_US": "Flat",
+    "es_ES": "Liso",
+    "fr_FR": "Uni"
+  },
+  "Cor": {
+    "en_US": "Color",
+    "es_ES": "Color",
+    "fr_FR": "Couleur"
+  },
+  "Quadrado": {
+    "en_US": "Square",
+    "es_ES": "Cuadrado",
+    "fr_FR": "Carré"
+  },
+  "Só o símbolo": {
+    "en_US": "Symbol only",
+    "es_ES": "Solo el símbolo",
+    "fr_FR": "Symbole seul"
+  },
+  "Fechar em vermelho": {
+    "en_US": "Red close button",
+    "es_ES": "Cerrar en rojo",
+    "fr_FR": "Bouton fermer en rouge"
+  },
+  "Círculo": {
+    "en_US": "Circle",
+    "es_ES": "Círculo",
+    "fr_FR": "Cercle"
+  },
+  "Nenhuma": {
+    "en_US": "None",
+    "es_ES": "Ninguna",
+    "fr_FR": "Aucune"
+  },
+  "Bandeira": {
+    "en_US": "Flag",
+    "es_ES": "Bandera",
+    "fr_FR": "Drapeau"
+  },
+  "Velas": {
+    "en_US": "Sails",
+    "es_ES": "Velas",
+    "fr_FR": "Voiles"
+  },
+  "Floresta": {
+    "en_US": "Forest",
+    "es_ES": "Bosque",
+    "fr_FR": "Forêt"
+  },
+  "Minha": {
+    "en_US": "Custom",
+    "es_ES": "Propia",
+    "fr_FR": "Perso"
+  },
+  "Usar uma imagem minha…": {
+    "en_US": "Use my own image…",
+    "es_ES": "Usar mi propia imagen…",
+    "fr_FR": "Utiliser mon image…"
+  },
+  "Modelo da tela": {
+    "en_US": "Screen layout",
+    "es_ES": "Diseño de pantalla",
+    "fr_FR": "Disposition"
+  },
+  "Colunas": {
+    "en_US": "Columns",
+    "es_ES": "Columnas",
+    "fr_FR": "Colonnes"
+  },
+  "Lateral": {
+    "en_US": "Side",
+    "es_ES": "Lateral",
+    "fr_FR": "Latéral"
+  },
+  "Cena cheia": {
+    "en_US": "Full scene",
+    "es_ES": "Escena completa",
+    "fr_FR": "Pleine scène"
+  },
+  "Opacidade": {
+    "en_US": "Opacity",
+    "es_ES": "Opacidad",
+    "fr_FR": "Opacité"
+  },
+  "Escurecer as bordas": {
+    "en_US": "Darken edges",
+    "es_ES": "Oscurecer bordes",
+    "fr_FR": "Assombrir les bords"
+  },
+  "Moldura da sua foto": {
+    "en_US": "Your portrait frame",
+    "es_ES": "Marco de tu retrato",
+    "fr_FR": "Cadre de votre portrait"
+  },
+  "Sua placa": {
+    "en_US": "Your plate",
+    "es_ES": "Tu placa",
+    "fr_FR": "Votre plaque"
+  },
+  "Moldura do alvo": {
+    "en_US": "Target portrait frame",
+    "es_ES": "Marco del objetivo",
+    "fr_FR": "Cadre de la cible"
+  },
+  "Placa do alvo": {
+    "en_US": "Target plate",
+    "es_ES": "Placa del objetivo",
+    "fr_FR": "Plaque de la cible"
+  },
+  "Cargas": {
+    "en_US": "Charges",
+    "es_ES": "Cargas",
+    "fr_FR": "Charges"
+  },
+  "Bolinha": {
+    "en_US": "Dot",
+    "es_ES": "Bolita",
+    "fr_FR": "Rond"
+  },
+  "Estrela": {
+    "en_US": "Star",
+    "es_ES": "Estrella",
+    "fr_FR": "Étoile"
+  },
+  "HP": {
+    "en_US": "HP",
+    "es_ES": "HP",
+    "fr_FR": "PV"
+  },
+  "MP": {
+    "en_US": "MP",
+    "es_ES": "MP",
+    "fr_FR": "PM"
+  },
+  "Cores dos ícones": {
+    "en_US": "Icon colors",
+    "es_ES": "Colores de iconos",
+    "fr_FR": "Couleurs des icônes"
+  },
+  "Uma para cada": {
+    "en_US": "One each",
+    "es_ES": "Uno para cada",
+    "fr_FR": "Une chacune"
+  },
+  "Uma só": {
+    "en_US": "Single color",
+    "es_ES": "Un solo color",
+    "fr_FR": "Une seule"
+  },
+  "Medalhas dos sprites": {
+    "en_US": "Sprite medals",
+    "es_ES": "Medallas de sprites",
+    "fr_FR": "Médailles de sprites"
+  },
+  "Redonda": {
+    "en_US": "Round",
+    "es_ES": "Redonda",
+    "fr_FR": "Ronde"
+  },
+  "Quadrada": {
+    "en_US": "Square",
+    "es_ES": "Cuadrada",
+    "fr_FR": "Carrée"
+  },
+  "Títulos": {
+    "en_US": "Titles",
+    "es_ES": "Títulos",
+    "fr_FR": "Titres"
+  },
+  "Dá para ler bem em todas as janelas.": {
+    "en_US": "Easy to read on all windows.",
+    "es_ES": "Se lee bien en todas las ventanas.",
+    "fr_FR": "Facile à lire sur toutes les fenêtres."
+  },
+  "Os textos somem no fundo. Use uma cor mais clara ou mais escura.": {
+    "en_US": "Text blends into the background. Pick a lighter or darker color.",
+    "es_ES": "El texto se pierde en el fondo. Usa un color más claro u oscuro.",
+    "fr_FR": "Le texte se fond dans le fond. Choisissez une couleur plus claire ou plus sombre."
+  },
+  "Os títulos somem no topo. Use uma cor mais clara ou mais escura.": {
+    "en_US": "Titles blend into the header. Pick a lighter or darker color.",
+    "es_ES": "Los títulos se pierden en la cabecera. Usa un color más claro u oscuro.",
+    "fr_FR": "Les titres se fondent dans l’en-tête. Choisissez une couleur plus claire ou plus sombre."
+  },
+  "Base": {
+    "en_US": "Base",
+    "es_ES": "Base",
+    "fr_FR": "Base"
+  },
+  "Fundo e borda": {
+    "en_US": "Background & border",
+    "es_ES": "Fondo y borde",
+    "fr_FR": "Fond et bordure"
+  },
+  "A cor de dentro das janelas, dos painéis e o contorno.": {
+    "en_US": "Window fill, inner panels, and outer border.",
+    "es_ES": "Color interior de ventanas, paneles y contorno.",
+    "fr_FR": "Couleur intérieure des fenêtres, panneaux et contour."
+  },
+  "A faixa do título, de ponta a ponta ou só em volta do nome.": {
+    "en_US": "Title bar across the top or centered behind the name.",
+    "es_ES": "Franja del título, de lado a lado o solo bajo el nombre.",
+    "fr_FR": "Bande de titre, de bout en bout ou autour du nom."
+  },
+  "O corte dos cantos e o enfeite que vai em cima deles.": {
+    "en_US": "Corner shape and corner ornament.",
+    "es_ES": "Corte de las esquinas y su adorno.",
+    "fr_FR": "Forme des coins et ornement posé dessus."
+  },
+  "O desenho repetido por cima da cor de fundo.": {
+    "en_US": "Repeating pattern layered over the background.",
+    "es_ES": "Patrón repetido sobre el color de fondo.",
+    "fr_FR": "Motif répété par-dessus la couleur de fond."
+  },
+  "Um ajuste vale para os quatro estados: normal, com o mouse, apertado e desativado.": {
+    "en_US": "One setting covers all four states: normal, hover, pressed, and disabled.",
+    "es_ES": "Un ajuste sirve para los cuatro estados: normal, al pasar el ratón, pulsado y desactivado.",
+    "fr_FR": "Un réglage couvre les quatre états : normal, survolé, pressé et désactivé."
+  },
+  "Os botões pequenos no topo de cada janela.": {
+    "en_US": "Small buttons at the top of each window.",
+    "es_ES": "Botones pequeños en la parte superior de cada ventana.",
+    "fr_FR": "Petits boutons en haut de chaque fenêtre."
+  },
+  "Slots e campos": {
+    "en_US": "Slots & fields",
+    "es_ES": "Ranuras y campos",
+    "fr_FR": "Emplacements et champs"
+  },
+  "Mochila, loja, atalhos e as caixinhas de número.": {
+    "en_US": "Inventory, shop, shortcuts, and number boxes.",
+    "es_ES": "Mochila, tienda, atajos y cuadros numéricos.",
+    "fr_FR": "Inventaire, boutique, raccourcis et champs numériques."
+  },
+  "Tela C": {
+    "en_US": "Character screen",
+    "es_ES": "Pantalla C",
+    "fr_FR": "Écran C"
+  },
+  "A tela do personagem, com a sua imagem de fundo.": {
+    "en_US": "Character window with your background image.",
+    "es_ES": "Ventana de personaje con tu imagen de fondo.",
+    "fr_FR": "Fenêtre du personnage avec votre image de fond."
+  },
+  "Foto e barras": {
+    "en_US": "Portrait & bars",
+    "es_ES": "Retrato y barras",
+    "fr_FR": "Portrait et barres"
+  },
+  "A moldura da foto, a placa e as barras.": {
+    "en_US": "Portrait frame, plate, and status bars.",
+    "es_ES": "Marco del retrato, placa y barras.",
+    "fr_FR": "Cadre du portrait, plaque et barres."
+  },
+  "Os botões da barra de baixo e as medalhas dos sprites.": {
+    "en_US": "Bottom bar buttons and sprite medals.",
+    "es_ES": "Botones de la barra inferior y medallas de sprites.",
+    "fr_FR": "Boutons de la barre du bas et médailles de sprites."
+  },
+  "A cor das letras e o nome que aparece no login.": {
+    "en_US": "Text colors and the name shown on login.",
+    "es_ES": "Color del texto y el nombre que sale al iniciar sesión.",
+    "fr_FR": "Couleur du texte et nom affiché à la connexion."
+  },
+  "Janelas": {
+    "en_US": "Windows",
+    "es_ES": "Ventanas",
+    "fr_FR": "Fenêtres"
+  },
+  "Telas": {
+    "en_US": "Screens",
+    "es_ES": "Pantallas",
+    "fr_FR": "Écrans"
+  },
+  "Você fez ajustes que ainda não foram aplicados. Fechar o Estúdio mesmo assim?": {
+    "en_US": "You have unapplied changes. Close the Studio anyway?",
+    "es_ES": "Tienes cambios sin aplicar. ¿Cerrar el Estudio de todos modos?",
+    "fr_FR": "Vous avez des modifications non appliquées. Fermer le Studio quand même ?"
+  },
+  "Cores puxadas da imagem": {
+    "en_US": "Colors pulled from image",
+    "es_ES": "Colores extraídos de la imagen",
+    "fr_FR": "Couleurs extraites de l’image"
+  },
+  "Mistura cores e formas. O que estiver travado não muda.": {
+    "en_US": "Shuffles colors and shapes. Locked parts stay untouched.",
+    "es_ES": "Mezcla colores y formas. Lo bloqueado no cambia.",
+    "fr_FR": "Mélange couleurs et formes. Ce qui est verrouillé ne change pas."
+  },
+  "Sortear": {
+    "en_US": "Shuffle",
+    "es_ES": "Sortear",
+    "fr_FR": "Aléatoire"
+  },
+  "Cores de uma imagem": {
+    "en_US": "Colors from image",
+    "es_ES": "Colores de una imagen",
+    "fr_FR": "Couleurs d’une image"
+  },
+  "Puxar cores de uma imagem": {
+    "en_US": "Pick colors from an image",
+    "es_ES": "Extraer colores de una imagen",
+    "fr_FR": "Extraire les couleurs d’une image"
+  },
+  "Criar UI…": {
+    "en_US": "Create UI…",
+    "es_ES": "Crear UI…",
+    "fr_FR": "Créer l’UI…"
+  },
+  "Partes da UI": {
+    "en_US": "UI parts",
+    "es_ES": "Partes de la UI",
+    "fr_FR": "Parties de l’UI"
+  },
+  "Destravar {name}": {
+    "en_US": "Unlock {name}",
+    "es_ES": "Desbloquear {name}",
+    "fr_FR": "Déverrouiller {name}"
+  },
+  "Travar {name}": {
+    "en_US": "Lock {name}",
+    "es_ES": "Bloquear {name}",
+    "fr_FR": "Verrouiller {name}"
+  },
+  "Visão": {
+    "en_US": "View",
+    "es_ES": "Vista",
+    "fr_FR": "Vue"
+  },
+  "Ver antes": {
+    "en_US": "Compare before",
+    "es_ES": "Ver antes",
+    "fr_FR": "Voir avant"
+  },
+  "Clique em qualquer peça para editar.": {
+    "en_US": "Click any piece to edit it.",
+    "es_ES": "Haz clic en cualquier pieza para editarla.",
+    "fr_FR": "Cliquez sur n’importe quelle pièce pour la modifier."
+  },
+  "Gerando janelas…": {
+    "en_US": "Rendering windows…",
+    "es_ES": "Generando ventanas…",
+    "fr_FR": "Génération des fenêtres…"
+  },
+  "Janelas do jogo com o seu tema": {
+    "en_US": "Game windows with your theme",
+    "es_ES": "Ventanas del juego con tu tema",
+    "fr_FR": "Fenêtres du jeu avec votre thème"
+  },
+  "Pintando as janelas…": {
+    "en_US": "Painting the windows…",
+    "es_ES": "Pintando las ventanas…",
+    "fr_FR": "Peinture des fenêtres…"
+  },
+  "Combinar cores": {
+    "en_US": "Match colors",
+    "es_ES": "Combinar colores",
+    "fr_FR": "Accorder les couleurs"
+  },
+  "Uma cor só": {
+    "en_US": "Single color",
+    "es_ES": "Un solo color",
+    "fr_FR": "Une seule couleur"
+  },
+  "Tons da mesma cor": {
+    "en_US": "Shades of one color",
+    "es_ES": "Tonos del mismo color",
+    "fr_FR": "Nuances d'une même couleur"
+  },
+  "Análogas": {
+    "en_US": "Analogous",
+    "es_ES": "Análogos",
+    "fr_FR": "Analogues"
+  },
+  "Vizinhas: suave": {
+    "en_US": "Neighbors: soft",
+    "es_ES": "Vecinos: suave",
+    "fr_FR": "Voisines : doux"
+  },
+  "Complementar": {
+    "en_US": "Complementary",
+    "es_ES": "Complementario",
+    "fr_FR": "Complémentaire"
+  },
+  "Opostas: contraste forte": {
+    "en_US": "Opposites: strong contrast",
+    "es_ES": "Opuestos: contraste fuerte",
+    "fr_FR": "Opposées : fort contraste"
+  },
+  "Complementar dividida": {
+    "en_US": "Split complementary",
+    "es_ES": "Complementario dividido",
+    "fr_FR": "Complémentaire divisée"
+  },
+  "Contraste mais leve": {
+    "en_US": "Softer contrast",
+    "es_ES": "Contraste más suave",
+    "fr_FR": "Contraste plus doux"
+  },
+  "Tríade": {
+    "en_US": "Triad",
+    "es_ES": "Tríada",
+    "fr_FR": "Triade"
+  },
+  "Três cores distantes": {
+    "en_US": "Three distant colors",
+    "es_ES": "Tres colores distantes",
+    "fr_FR": "Trois couleurs éloignées"
+  },
+  "Quatro cores: mais colorido": {
+    "en_US": "Four colors: more colorful",
+    "es_ES": "Cuatro colores: más colorido",
+    "fr_FR": "Quatre couleurs : plus coloré"
+  },
+  "Cor de destaque": {
+    "en_US": "Accent color",
+    "es_ES": "Color de acento",
+    "fr_FR": "Couleur d'accent"
+  },
+  "Muda só as cores. Formas e partes travadas ficam como estão.": {
+    "en_US": "Changes only the colors. Shapes and locked parts stay as they are.",
+    "es_ES": "Cambia solo los colores. Las formas y las partes bloqueadas quedan como están.",
+    "fr_FR": "Change seulement les couleurs. Les formes et les parties verrouillées restent telles quelles."
+  },
+  "Imagens": {
+    "en_US": "Images",
+    "es_ES": "Imágenes",
+    "fr_FR": "Images"
+  },
+  "Uma imagem sua no fundo de uma janela. Slots, botões e textos ficam por cima.": {
+    "en_US": "Your own image behind a window. Slots, buttons and text stay on top.",
+    "es_ES": "Una imagen tuya en el fondo de una ventana. Las casillas, botones y textos quedan encima.",
+    "fr_FR": "Votre image en fond de fenêtre. Les cases, boutons et textes restent au-dessus."
+  },
+  "Personagem (tela C)": {
+    "en_US": "Character (C window)",
+    "es_ES": "Personaje (ventana C)",
+    "fr_FR": "Personnage (fenêtre C)"
+  },
+  "Loja de Itens": {
+    "en_US": "Item Shop",
+    "es_ES": "Tienda de objetos",
+    "fr_FR": "Boutique d'objets"
+  },
+  "Leilão: comprar": {
+    "en_US": "Auction: buy",
+    "es_ES": "Subasta: comprar",
+    "fr_FR": "Enchères : acheter"
+  },
+  "Leilão: vender": {
+    "en_US": "Auction: sell",
+    "es_ES": "Subasta: vender",
+    "fr_FR": "Enchères : vendre"
+  },
+  "Loja de NPC": {
+    "en_US": "NPC shop",
+    "es_ES": "Tienda de NPC",
+    "fr_FR": "Boutique de PNJ"
+  },
+  "Correio: lista": {
+    "en_US": "Mail: list",
+    "es_ES": "Correo: lista",
+    "fr_FR": "Courrier : liste"
+  },
+  "Correio: ler": {
+    "en_US": "Mail: read",
+    "es_ES": "Correo: leer",
+    "fr_FR": "Courrier : lire"
+  },
+  "Correio: enviar": {
+    "en_US": "Mail: send",
+    "es_ES": "Correo: enviar",
+    "fr_FR": "Courrier : envoyer"
+  },
+  "Amigos": {
+    "en_US": "Friends",
+    "es_ES": "Amigos",
+    "fr_FR": "Amis"
+  },
+  "Família": {
+    "en_US": "Family",
+    "es_ES": "Familia",
+    "fr_FR": "Famille"
+  },
+  "Conquistas": {
+    "en_US": "Achievements",
+    "es_ES": "Logros",
+    "fr_FR": "Succès"
+  },
+  "Galeria": {
+    "en_US": "Gallery",
+    "es_ES": "Galería",
+    "fr_FR": "Galerie"
+  },
+  "Território": {
+    "en_US": "Territory",
+    "es_ES": "Territorio",
+    "fr_FR": "Territoire"
+  },
+  "Não deu para abrir essa imagem. Tente um PNG ou JPG.": {
+    "en_US": "Couldn't open that image. Try a PNG or JPG.",
+    "es_ES": "No se pudo abrir esa imagen. Prueba con un PNG o JPG.",
+    "fr_FR": "Impossible d'ouvrir cette image. Essayez un PNG ou un JPG."
+  },
+  "Janela": {
+    "en_US": "Window",
+    "es_ES": "Ventana",
+    "fr_FR": "Fenêtre"
+  },
+  "Imagem escolhida": {
+    "en_US": "Chosen image",
+    "es_ES": "Imagen elegida",
+    "fr_FR": "Image choisie"
+  },
+  "Abrindo…": {
+    "en_US": "Opening…",
+    "es_ES": "Abriendo…",
+    "fr_FR": "Ouverture…"
+  },
+  "Trocar imagem…": {
+    "en_US": "Change image…",
+    "es_ES": "Cambiar imagen…",
+    "fr_FR": "Changer l'image…"
+  },
+  "Ou teste com um exemplo": {
+    "en_US": "Or try an example",
+    "es_ES": "O prueba con un ejemplo",
+    "fr_FR": "Ou essayez un exemple"
+  },
+  "Imagem de exemplo": {
+    "en_US": "Sample image",
+    "es_ES": "Imagen de ejemplo",
+    "fr_FR": "Image d'exemple"
+  },
+  "Janela toda": {
+    "en_US": "Whole window",
+    "es_ES": "Toda la ventana",
+    "fr_FR": "Toute la fenêtre"
+  },
+  "Só o painel maior": {
+    "en_US": "Largest panel only",
+    "es_ES": "Solo el panel mayor",
+    "fr_FR": "Seulement le plus grand panneau"
+  },
+  "Zoom": {
+    "en_US": "Zoom",
+    "es_ES": "Zoom",
+    "fr_FR": "Zoom"
+  },
+  "Posição horizontal": {
+    "en_US": "Horizontal position",
+    "es_ES": "Posición horizontal",
+    "fr_FR": "Position horizontale"
+  },
+  "Posição vertical": {
+    "en_US": "Vertical position",
+    "es_ES": "Posición vertical",
+    "fr_FR": "Position verticale"
+  },
+  "Mantém os enfeites do desenho oficial e muda só as cores.": {
+    "en_US": "Keeps the ornaments of the official design and only changes the colors.",
+    "es_ES": "Mantiene los adornos del diseño oficial y solo cambia los colores.",
+    "fr_FR": "Garde les ornements du design officiel et ne change que les couleurs."
+  },
+  "Recolore a UI que está aberta, sem trocar o desenho dela.": {
+    "en_US": "Recolors the open UI without changing its design.",
+    "es_ES": "Recolorea la UI abierta sin cambiar su diseño.",
+    "fr_FR": "Recolore l’UI ouverte sans changer son dessin."
+  },
+  "Desenha a UI inteira do zero com as suas escolhas. É a base mais completa.": {
+    "en_US": "Draws the whole UI from scratch with your choices. This is the most complete base.",
+    "es_ES": "Dibuja toda la UI desde cero con tus elecciones. Es la base más completa.",
+    "fr_FR": "Dessine toute l’UI à partir de zéro avec vos choix. C’est la base la plus complète."
+  },
+  "De qual desenho a sua UI parte.": {
+    "en_US": "The design your UI starts from.",
+    "es_ES": "El diseño del que parte tu UI.",
+    "fr_FR": "Le dessin dont part votre UI."
+  },
+  "Sua placa (nome, HP e MP)": {
+    "en_US": "Your plate (name, HP and MP)",
+    "es_ES": "Tu placa (nombre, HP y MP)",
+    "fr_FR": "Votre plaque (nom, HP et MP)"
+  },
+  "Em cima": {
+    "en_US": "Top",
+    "es_ES": "Arriba",
+    "fr_FR": "En haut"
+  },
+  "Embaixo": {
+    "en_US": "Bottom",
+    "es_ES": "Abajo",
+    "fr_FR": "En bas"
+  },
+  "Fica acima da barra de skills, no lugar certo em cada resolução. A foto continua no canto: o jogo não deixa mover.": {
+    "en_US": "Sits above the skill bar, in the right place at every resolution. The portrait stays in the corner: the game doesn't let it move.",
+    "es_ES": "Queda encima de la barra de habilidades, en el lugar correcto en cada resolución. La foto sigue en la esquina: el juego no permite moverla.",
+    "fr_FR": "Se place au-dessus de la barre de compétences, au bon endroit dans chaque résolution. Le portrait reste dans le coin : le jeu ne permet pas de le déplacer."
+  },
+  "Fica ao lado da foto, no canto da tela.": {
+    "en_US": "Sits next to the portrait, in the corner of the screen.",
+    "es_ES": "Queda junto a la foto, en la esquina de la pantalla.",
+    "fr_FR": "Se place à côté du portrait, dans le coin de l'écran."
+  },
+  "Modelo da placa": {
+    "en_US": "Plate style",
+    "es_ES": "Modelo de la placa",
+    "fr_FR": "Modèle de la plaque"
+  },
+  "Modelo do alvo": {
+    "en_US": "Target style",
+    "es_ES": "Modelo del objetivo",
+    "fr_FR": "Modèle de la cible"
+  },
+  "Duelo": {
+    "en_US": "Duel",
+    "es_ES": "Duelo",
+    "fr_FR": "Duel"
+  },
+  "Cartas": {
+    "en_US": "Letters",
+    "es_ES": "Cartas",
+    "fr_FR": "Lettres"
+  },
+  "Xadrez": {
+    "en_US": "Chess",
+    "es_ES": "Ajedrez",
+    "fr_FR": "Échecs"
+  },
+  "Apoteca": {
+    "en_US": "Apothecary",
+    "es_ES": "Botica",
+    "fr_FR": "Apothicaire"
+  },
+  "Navio": {
+    "en_US": "Ship",
+    "es_ES": "Barco",
+    "fr_FR": "Navire"
+  },
+  "Neon": {
+    "en_US": "Neon",
+    "es_ES": "Neón",
+    "fr_FR": "Néon"
+  },
+  "Chifres": {
+    "en_US": "Horns",
+    "es_ES": "Cuernos",
+    "fr_FR": "Cornes"
+  },
+  "Trio": {
+    "en_US": "Trio",
+    "es_ES": "Trío",
+    "fr_FR": "Trio"
+  },
+  "HP e MP embaixo": {
+    "en_US": "HP and MP at the bottom",
+    "es_ES": "HP y MP abajo",
+    "fr_FR": "HP et MP en bas"
+  },
+  "HP e MP em cima": {
+    "en_US": "HP and MP at the top",
+    "es_ES": "HP y MP arriba",
+    "fr_FR": "HP et MP en haut"
+  },
+  "Incluir também a versão com HP e MP embaixo": {
+    "en_US": "Also include the version with HP and MP at the bottom",
+    "es_ES": "Incluir también la versión con HP y MP abajo",
+    "fr_FR": "Inclure aussi la version avec HP et MP en bas"
+  },
+  "O editor monta a segunda versão nas cores da sua UI. No catálogo continua uma UI só, e quem baixa escolhe uma das duas.": {
+    "en_US": "The editor builds the second version in your UI's colors. It stays a single UI in the catalog, and people pick one of the two when downloading.",
+    "es_ES": "El editor crea la segunda versión con los colores de tu UI. En el catálogo sigue siendo una sola UI, y quien la descarga elige una de las dos.",
+    "fr_FR": "L'éditeur crée la seconde version aux couleurs de votre UI. Elle reste une seule UI dans le catalogue, et chacun choisit l'une des deux au téléchargement."
+  },
+  "Não foi possível montar a versão com HP e MP embaixo.": {
+    "en_US": "Could not build the version with HP and MP at the bottom.",
+    "es_ES": "No se pudo crear la versión con HP y MP abajo.",
+    "fr_FR": "Impossible de créer la version avec HP et MP en bas."
+  },
+  "Escolha a versão": {
+    "en_US": "Choose the version",
+    "es_ES": "Elige la versión",
+    "fr_FR": "Choisissez la version"
+  },
+  "A versão com HP e MP embaixo não foi enviada": {
+    "en_US": "The version with HP and MP at the bottom was not sent",
+    "es_ES": "No se envió la versión con HP y MP abajo",
+    "fr_FR": "La version avec HP et MP en bas n'a pas été envoyée"
+  },
+  "A UI principal foi enviada normalmente. Para tentar de novo, envie as duas juntas na próxima versão.\n\n{error}": {
+    "en_US": "The main UI was sent normally. To try again, send both together in the next version.\n\n{error}",
+    "es_ES": "La UI principal se envió normalmente. Para volver a intentarlo, envía las dos juntas en la próxima versión.\n\n{error}",
+    "fr_FR": "L'UI principale a bien été envoyée. Pour réessayer, envoyez les deux ensemble dans la prochaine version.\n\n{error}"
+  },
+  "Modelo": {
+    "en_US": "Model",
+    "es_ES": "Modelo",
+    "fr_FR": "Modèle"
   }
 }

@@ -23,6 +23,8 @@ interface Props {
   onZoom: (factor: number) => void
   onResetZoom: () => void
   onFit: () => void
+  /** Uma versão de resolução aberta: a tela é a dela, não a da preferência. */
+  fixedScreen?: boolean
   children?: ReactNode
 }
 
@@ -54,7 +56,7 @@ export function AtlasResizeCheckbox({ label, checked, disabled, onChange }: {
 export function CanvasToolbar({
   preferences, screen: [, , width, height], busy, showCharacter, layers, inProject,
   buttonState, buttonUvs, scale, onPreference, onBackground, onLayers, onButtonState,
-  onZoom, onResetZoom, onFit, children,
+  onZoom, onResetZoom, onFit, fixedScreen, children,
 }: Props) {
   const t = useT()
   const [custom, setCustom] = useState<string | null>(null)
@@ -62,7 +64,7 @@ export function CanvasToolbar({
   const preview = resolution !== 'off'
   const isCustom = preview && resolution !== 'game' && !presets.some(([w, h]) => resolution === w + 'x' + h)
   const screenLabel = preview
-    ? t('Tela {width} × {height}', { width, height }) + (resolution === 'game' ? ' · ' + t('jogo') : '')
+    ? t('Tela {width} × {height}', { width, height }) + (resolution === 'game' && !fixedScreen ? ' · ' + t('jogo') : '')
     : t('Sem tela do jogo')
   const backgroundName = backgroundPath.split(/[\\/]/).at(-1)
   return <>
@@ -77,7 +79,7 @@ export function CanvasToolbar({
           <path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16" />
         </svg>
       </button>
-      <ToolbarSelect icon="layout" label={t('Tela')} caption={screenLabel} value={isCustom ? 'current' : resolution} disabled={busy}
+      <ToolbarSelect icon="layout" label={t('Tela')} caption={screenLabel} value={isCustom ? 'current' : resolution} disabled={busy || (preview && fixedScreen)}
         onChange={(value) => {
           if (value === 'custom') setCustom(width + 'x' + height)
           else {

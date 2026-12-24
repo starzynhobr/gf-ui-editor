@@ -37,3 +37,11 @@ Caminho | tamanho | **CRC32 do conteúdo oficial** | provável tamanho compactad
 ## Imagens fora da pasta UI
 
 Números de dano (`effect/texture`) e balões dos sprites (`elf/texture`) não são copiados pelo launcher. O projeto os guarda em `extras/<caminho no jogo>` e o `.zip` os leva em `<UI>/extras/`; só o editor os instala (`game_extras.py`). O pacote do catálogo também os leva em `extras/` (ver [catalogo-api](catalogo-api.md)).
+
+## Pastas de resolução (24/12/2026)
+
+Uma UI pode trazer `1920x1080/<janela>.xml` etc.; o jogo escolhe pela tela, arquivo por arquivo (regra em `multi_resolution.layout_files`). Só XML.
+
+Teste no jogo: aplicada pelo launcher uma UI com 22 pastas (`TESTE-Mahito-todas`) e depois outra sem nenhuma. O launcher (versão de 19/12/2026) **apagou os XMLs das pastas** e deixou só as pastas vazias, que o jogo ignora: nada da UI anterior sobrou. Ele guarda em `UserSetting/.launcherui` a lista do que aplicou. O teste de 25/11, em que nada era limpo, é de um launcher mais antigo e só olhou a raiz; não foi refeito.
+
+Não testado: pastas mandadas pelo F5 do editor e troca pelo launcher em seguida (elas podem não estar na lista dele). O F5 seguinte as limpa de qualquer jeito (`game_sync.clear_old_layouts`).

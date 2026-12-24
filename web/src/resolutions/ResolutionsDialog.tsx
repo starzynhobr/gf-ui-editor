@@ -1,7 +1,8 @@
 // "Exportar para várias resoluções…" (menu Exportar da barra superior). Sem perguntas técnicas:
 // o editor decide onde cada janela fica em cada resolução, mostra as prévias lado a lado e a
 // pessoa só confere e, se algo ficou fora do lugar, abre a resolução e arrasta. Gera um zip
-// por resolução (`<Projeto> 1920x1080.zip`) e, se quiser, o "All Resolution".
+// por resolução (`<Projeto> 1920x1080.zip`) e, se quiser, o "All Resolution". O padrão é a UI
+// única: uma pasta por resolução dentro dela, e o jogo escolhe pela tela (multi_resolution.layout_files).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { api, errorText } from '../api'
@@ -218,6 +219,7 @@ function ResolutionsDialog({ onClose }: { onClose: () => void }) {
   const [plan, setPlan] = useState<Plan | null>(null)
   const [layers, setLayers] = useState<Record<string, SceneLayer[]>>({})
   const [focus, setFocus] = useState<string | null>(null)
+  const [single, setSingle] = useState(true)
   const [whole, setWhole] = useState(true)
   const [allResolution, setAllResolution] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -317,6 +319,28 @@ function ResolutionsDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
+  const applyLayout = async (on: boolean) => {
+    if (!base || !info) return
+    let result
+    try {
+      result = await withProgress(t('Calculando…'), () => resolutionsApi.setLayout(base, on))
+    } catch (reason) {
+      await message('error', t('Exportar para várias resoluções'), errorText(reason))
+      return
+    }
+    setInfo({ ...info, layout: on })
+    if (!on) {
+      showStatus(t('Exportar UI e Enviar para o jogo voltam a levar só a sua resolução.'), 10)
+      return
+    }
+    onClose()
+    const text = result.windows.length
+      ? t('Pronto: Exportar UI e Enviar para o jogo agora levam {count} resoluções na mesma UI. O jogo escolhe pela tela de cada um.', { count: result.folders }) + '\n\n' + t('Janelas que mudam de lugar: {list}.', { list: result.windows.join(', ') })
+      : t('Esta UI já serve em todas as resoluções: o jogo põe todas as janelas no lugar sozinho. Se você mover alguma, o editor cria as pastas no próximo envio.')
+    const ignored = result.ignored.length ? '\n\n' + t('Ficam de fora: {list}. O jogo só lê XML das pastas de resolução.', { list: result.ignored.join(', ') }) : ''
+    await message('info', t('Uma UI para todas as resoluções'), text + ignored)
+  }
+
   const zipCount = ordered.length + (allResolution ? 1 : 0)
   const runExport = async () => {
     if (!base || !info || !ordered.length) return
@@ -364,6 +388,21 @@ function ResolutionsDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <div className="flex w-full flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1 rounded-lg border border-border-input bg-input p-0.5" role="radiogroup" aria-label={t('Como levar as resoluções')}>
+            {([[true, t('Uma UI só')], [false, t('Um zip por resolução')]] as const).map(([value, label]) => (
+              <button
+                key={label}
+                role="radio"
+                aria-checked={single === value}
+                data-testid={value ? 'mode-single' : 'mode-zips'}
+                onClick={() => setSingle(value)}
+                className={`h-7 rounded-md px-3 text-[12.5px] transition-colors ${single === value ? 'bg-accent text-on-accent' : 'text-muted hover:text-text'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {!single && <>
           <div className="flex items-center gap-1 rounded-lg border border-border-input bg-input p-0.5" role="radiogroup" aria-label={t('O que vai em cada zip')}>
             {([[true, t('A UI inteira')], [false, t('Só o que muda')]] as const).map(([value, label]) => (
               <button
@@ -382,14 +421,32 @@ function ResolutionsDialog({ onClose }: { onClose: () => void }) {
             <input type="checkbox" checked={allResolution} onChange={(event) => setAllResolution(event.target.checked)} data-testid="zip-all" />
             {t('Também o "All Resolution"')}
           </label>
+          </>}
           <div className="flex-1" />
           <button className="btn" onClick={onClose}>
             {t('Cancelar')}
           </button>
-          <button className="btn btn-primary" disabled={!ordered.length || !plan} onClick={() => void runExport()} data-testid="resolutions-export">
-            <Icon name="package" size={15} />
-            {t('Exportar {count} zip(s)…', { count: zipCount })}
-          </button>
+          {single ? (
+            info?.layout ? (
+              <>
+                <button className="btn" onClick={() => void applyLayout(false)} data-testid="layout-off">{t('Desligar')}</button>
+                <button className="btn btn-primary" disabled={!base} onClick={() => void applyLayout(true)} data-testid="layout-on">
+                  <Icon name="check" size={15} />
+                  {t('Atualizar')}
+                </button>
+              </>
+            ) : (
+              <button className="btn btn-primary" disabled={!base} onClick={() => void applyLayout(true)} data-testid="layout-on">
+                <Icon name="check" size={15} />
+                {t('Usar em todas as resoluções')}
+              </button>
+            )
+          ) : (
+            <button className="btn btn-primary" disabled={!ordered.length || !plan} onClick={() => void runExport()} data-testid="resolutions-export">
+              <Icon name="package" size={15} />
+              {t('Exportar {count} zip(s)…', { count: zipCount })}
+            </button>
+          )}
         </div>
       }
     >
@@ -400,6 +457,12 @@ function ResolutionsDialog({ onClose }: { onClose: () => void }) {
             <p className="text-[12.5px] leading-snug text-muted">
               {t('O jogo não aumenta a interface: numa tela maior, cada janela continua do mesmo tamanho. O editor põe cada uma no mesmo lugar em cada resolução. Confira as prévias; se algo ficou fora do lugar, clique na resolução e arraste.')}
             </p>
+            {single && (
+              <p className="rounded-lg border border-accent-border/50 bg-accent-soft px-3 py-2 text-[12.5px] leading-snug text-text" data-testid="layout-hint">
+                {t('A UI leva as {count} resoluções do jogo, cada uma na sua pasta, e o jogo usa a da tela de quem joga. As marcadas abaixo são só para conferir.', { count: info?.screens ?? 0 })}
+                {info?.layout && <strong className="ml-1 text-accent-text">{t('Já está ligado neste projeto.')}</strong>}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[12.5px] text-muted">{t('Você edita em')}</span>
               <select

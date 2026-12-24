@@ -7,7 +7,7 @@ from pathlib import Path
 from threading import Lock, Thread
 import time
 
-from .. import game_updates, project as project_module, reference_download, theme_engine, theme_family
+from .. import game_updates, project as project_module, reference_download, theme_engine, theme_family, theme_painter, theme_recipe
 
 
 def _base_summary(info: dict) -> dict:
@@ -90,6 +90,7 @@ class ThemeStudioApi:
         game_dir = self._theme_game_dir()
 
         def work() -> None:
+            reference_download.seed(game_dir)
             try:
                 reference_download.ensure(game_dir)
             except reference_download.DownloadError:
@@ -106,6 +107,9 @@ class ThemeStudioApi:
         active = official if key == "official" else (current if key == "current" else modern)
         atlases = theme_engine.list_preview_atlases(active["files"]) if active["ready"] else []
 
+        modules, controls = theme_painter.capabilities_for_base(key)
+        studio_all = theme_recipe.is_studio_all()
+
         if project is None:
             return {
                 "has_project": False,
@@ -116,6 +120,9 @@ class ThemeStudioApi:
                 "sampled_palette": None,
                 "presets": theme_engine.PRESETS,
                 "atlases": atlases,
+                "modules": modules,
+                "module_controls": controls,
+                "studio_all": studio_all,
                 "busy": bool(getattr(self, "_theme_busy", False)),
                 "has_backup": False,
                 "bases": {
@@ -142,6 +149,9 @@ class ThemeStudioApi:
             "sampled_palette": sampled,
             "presets": theme_engine.PRESETS,
             "atlases": atlases,
+            "modules": modules,
+            "module_controls": controls,
+            "studio_all": studio_all,
             "busy": bool(getattr(self, "_theme_busy", False)),
             "has_backup": theme_engine.has_theme_backup(project),
             "bases": {
@@ -205,7 +215,16 @@ class ThemeStudioApi:
             "recipe": theme_engine.derive_theme_from_simple(simple),
         }
 
-    def theme_studio_preview(self, recipe: dict, atlas: str | None = None, crop: bool = True, narrow: bool = False) -> dict:
+    def theme_studio_preview(
+        self,
+        recipe: dict,
+        atlas: str | None = None,
+        crop: bool = True,
+        narrow: bool = False,
+        recipe_v2: dict | None = None,
+    ) -> dict:
+        gen = getattr(self, "_theme_preview_gen", 0) + 1
+        self._theme_preview_gen = gen
         validated = theme_engine.validate_recipe_json(recipe)
         base_key = self._theme_base_key(validated)
         game_dir = self._theme_game_dir()
@@ -220,15 +239,34 @@ class ThemeStudioApi:
         wanted = atlas.strip().lower() if isinstance(atlas, str) and atlas.strip() else atlases[0]["file"]
         chosen_key = next((item["file"] for item in atlases if item["file"] == wanted), atlases[0]["file"])
         source = files[chosen_key]
-        uv_dir = project.ui_dir if project is not None else ((game_dir / "UI") if game_dir is not None else None)
-        uv_map = self._theme_uv_cache_map(uv_dir)
         started = time.perf_counter()
-        before_png, after_png, width, height = theme_engine.render_preview_png(
-            source, validated, xml_uv_map=uv_map, atlas_key=chosen_key, max_dim=0, crop=bool(crop), narrow=bool(narrow),
-            styler=self._theme_styler(
-                validated, files, project.ui_dir if base_key == "current" and project is not None else theme_engine.modern_base_dir()
-            ),
-        )
+        if gen != getattr(self, "_theme_preview_gen", gen):
+            return {"ready": False, "stale": True}
+
+        rendered = None
+        if theme_painter.should_use_painter(base_key, recipe_v2):
+            rendered = theme_painter.render_preview_png(
+                source,
+                recipe_v2,
+                atlas_key=chosen_key,
+                protected_recipe=validated,
+                max_dim=0,
+                crop=bool(crop),
+                narrow=bool(narrow),
+            )
+        if rendered is not None:
+            before_png, after_png, width, height = rendered
+        else:
+            uv_dir = project.ui_dir if project is not None else ((game_dir / "UI") if game_dir is not None else None)
+            uv_map = self._theme_uv_cache_map(uv_dir)
+            before_png, after_png, width, height = theme_engine.render_preview_png(
+                source, validated, xml_uv_map=uv_map, atlas_key=chosen_key, max_dim=0, crop=bool(crop), narrow=bool(narrow),
+                styler=self._theme_styler(
+                    validated, files, project.ui_dir if base_key == "current" and project is not None else theme_engine.modern_base_dir()
+                ),
+            )
+        if gen != getattr(self, "_theme_preview_gen", gen):
+            return {"ready": False, "stale": True}
         return {
             "ready": True,
             "atlas": chosen_key,
@@ -240,16 +278,48 @@ class ThemeStudioApi:
             "base_source": resolved["source"],
         }
 
+    def theme_studio_preview_windows(self, recipe_v2: dict, windows: list[str] | None = None) -> dict:
+        gen = getattr(self, "_theme_windows_gen", 0) + 1
+        self._theme_windows_gen = gen
+        started = time.perf_counter()
+        if gen != getattr(self, "_theme_windows_gen", gen):
+            return {"ready": False, "stale": True, "windows": []}
+        items = theme_painter.render_windows_preview(recipe_v2 or {}, windows)
+        if gen != getattr(self, "_theme_windows_gen", gen):
+            return {"ready": False, "stale": True, "windows": []}
+        return {
+            "ready": True,
+            "windows": items,
+            "ms": int((time.perf_counter() - started) * 1000),
+        }
+
+    def theme_studio_scene(self, recipe_v2: dict, focus: str | None = None) -> dict:
+        """Cena com as janelas reais pintadas; um pedido mais novo descarta este."""
+        from .. import theme_scene
+
+        gen = getattr(self, "_theme_scene_gen", 0) + 1
+        self._theme_scene_gen = gen
+        scene = theme_scene.build(recipe_v2 or {}, self._theme_game_dir(), focus)
+        return {"stale": True} if gen != self._theme_scene_gen else scene
+
+    def theme_studio_hud_models(self, recipe_v2: dict) -> dict:
+        """Miniaturas dos modelos de placa e de alvo, nas cores da receita."""
+        from .. import theme_scene
+
+        return {"models": theme_scene.hud_models(recipe_v2 or {})}
+
     def theme_studio_create_project(
         self, name: str, recipe: dict, simple: dict | None = None, options: dict | None = None,
     ) -> dict:
         validated = theme_engine.validate_recipe_json(recipe)
         base_key = self._theme_base_key(validated)
         game_dir = self._theme_game_dir()
+        opts = options or {}
+        recipe_v2 = theme_recipe.validate(opts["recipe_v2"]) if isinstance(opts.get("recipe_v2"), dict) else None
         template = None
         if base_key == "current":
             template = self._project
-        elif (options or {}).get("inherit_layout", False) and self._project is not None:
+        elif opts.get("inherit_layout", False) and self._project is not None:
             saved = theme_engine.load_project_recipe(self._project)
             if saved is not None and self._theme_base_key(saved.get("recipe")) == base_key:
                 template = self._project
@@ -274,7 +344,7 @@ class ThemeStudioApi:
 
                 created, result = theme_engine.create_project_from_theme(
                     name, game_dir, validated, simple, resolved["files"],
-                    base_key=base_key, template_project=template, progress=_progress,
+                    recipe_v2=recipe_v2, base_key=base_key, template_project=template, progress=_progress,
                 )
                 self._emit("theme_done", {
                     "ok": True,
@@ -307,6 +377,7 @@ class ThemeStudioApi:
         opts = options or {}
         mode = str(opts.get("mode") or "full")
         simple = opts.get("simple") if isinstance(opts.get("simple"), dict) else None
+        recipe_v2 = theme_recipe.validate(opts["recipe_v2"]) if isinstance(opts.get("recipe_v2"), dict) else None
         if mode == "missing_only":
             only_files = theme_engine.find_missing_or_official_atlases(project, resolved["files"])
             if not only_files:
@@ -336,6 +407,7 @@ class ThemeStudioApi:
                 result = theme_engine.apply_theme_to_project(
                     project, validated,
                     simple=simple,
+                    recipe_v2=recipe_v2,
                     only_files=only_files,
                     source_map=source_map,
                     skip_xml_fonts=skip_xml_fonts,

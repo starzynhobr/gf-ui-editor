@@ -1,8 +1,8 @@
-// Barrinha da esquerda: Arquivos XML, Texturas, Elementos, Textos (Ctrl+1..4) e, embaixo, separado
-// das ferramentas de edição, o Catálogo de UIs (flutuante, com o acento num fundo suave; só com o
-// manifesto remoto ou a prévia das Configurações ligando) e
+// Barrinha da esquerda: Arquivos XML, Texturas, Elementos, Textos (Ctrl+1..4) e, embaixo, separados
+// das ferramentas de edição, o Estúdio de Temas e
 // a engrenagem enxuta: Configurações… (idioma, tema e interface ficam lá), Como usar (F1), Novidades,
 // Voltar para a clássica, Verificar atualizações e Sobre. Idioma e tema também saem pela paleta (Ctrl+K).
+// O Catálogo de UIs abre pela barra de baixo (StatusBar).
 import { useT } from '../i18n'
 import { useShell, type SidePage } from '../store'
 import { openAbout } from './StzPill'
@@ -14,7 +14,6 @@ import { backToClassic } from '../settings/interfaceSwitch'
 import { openHowTo } from '../home/HowToDialog'
 import { Icon } from '../ui/Icon'
 import { openMenu } from '../ui/Menu'
-import { toggleCatalog, useCatalog } from '../catalog'
 import { toggleThemeStudio, useThemeStudio } from '../themes'
 
 export default function SideRail() {
@@ -22,10 +21,7 @@ export default function SideRail() {
   const page = useShell((state) => state.page)
   const view = useShell((state) => state.view)
   const workspace = view === 'workspace'
-  const catalogOpen = useCatalog((state) => state.open)
   const themeStudioOpen = useThemeStudio((state) => state.open)
-  // Catálogo dormente: escondido até o manifesto remoto (enabled_features) ou a prévia local ligar.
-  const catalogVisible = useCatalog((state) => state.visible)
   const buttons: [SidePage, string, string][] = [
     ['xml', 'file', t('Arquivos XML')],
     ['textures', 'image', t('Texturas')],
@@ -83,22 +79,6 @@ export default function SideRail() {
       >
         <Icon name="palette" size={20} />
       </button>
-      {catalogVisible && (
-      <button
-        className={`relative flex h-10 w-10 items-center justify-center rounded-lg border transition-colors ${
-          catalogOpen
-            ? 'border-accent-border/70 bg-accent-soft text-accent-text'
-            : 'border-accent-border/25 bg-accent-soft/50 text-accent-text hover:border-accent-border/60 hover:bg-accent-soft'
-        }`}
-        title={t('Catálogo de UIs')}
-        aria-label={t('Catálogo de UIs')}
-        aria-pressed={catalogOpen}
-        data-testid="catalog-button"
-        onClick={toggleCatalog}
-      >
-        <Icon name="package" size={20} />
-      </button>
-      )}
       <button className="icon-button h-10 w-10" data-testid="settings-button" title={t('Configurações')} aria-label={t('Configurações')} onClick={(event) => settings(event.currentTarget)}>
         <Icon name="settings" size={20} />
       </button>

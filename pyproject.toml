@@ -29,12 +29,14 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+exclude = ["gf_ui_editor.painter.testes", "gf_ui_editor.painter.testes.*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "gf_ui_editor.__version__"}
 
 [tool.setuptools.package-data]
-gf_ui_editor = ["assets/*.png", "assets/*.json", "assets/*.svg", "assets/fonts/*.ttf", "assets/fonts/OFL.txt", "assets/backgrounds/*.jpg", "translations/*.qm"]
+gf_ui_editor = ["assets/*.png", "assets/*.json", "assets/*.zip", "assets/*.svg", "assets/fonts/*.ttf", "assets/fonts/OFL.txt", "assets/backgrounds/*.jpg", "translations/*.qm"]
+"gf_ui_editor.painter" = ["dados/*.json", "dados/fontes/*.png"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

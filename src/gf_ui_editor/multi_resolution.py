@@ -39,7 +39,8 @@ import tempfile
 from typing import TYPE_CHECKING
 import zipfile
 
-from . import game_extras, game_layout
+from . import game_extras, game_layout, game_updates
+from .layout_paths import is_layout_path, split as split_layout
 from .xml_document import DocumentError, UIDocument
 
 if TYPE_CHECKING:
@@ -51,12 +52,21 @@ Resolution = tuple[int, int]
 # As quatro resoluções das UIs do Harlem (e as mais comuns entre os jogadores).
 COMMON_RESOLUTIONS: tuple[Resolution, ...] = ((1366, 768), (1600, 900), (1920, 1080), (2560, 1440))
 DEFAULT_BASE: Resolution = (1366, 768)
+# As telas que o jogo oferece em Configuração > Resolução, mais as comuns de monitores maiores.
+GAME_SCREENS: tuple[Resolution, ...] = (
+    (800, 600), (1024, 768), (1152, 864), (1176, 664), (1280, 720), (1280, 768), (1280, 800), (1280, 960),
+    (1280, 1024), (1360, 768), (1366, 768), (1440, 900), (1440, 1080), (1600, 900), (1600, 1024), (1680, 1050),
+    (1920, 1080), (1920, 1200), (2560, 1080), (2560, 1440), (3440, 1440), (3840, 2160),
+)
 # Distância (px) até a qual dois elementos contam como o mesmo pedaço: junta botões e
 # linhas de uma lista (os quadros do Team, por exemplo) e separa o que está longe de verdade
 # (as barras de vida do BasicChar, a centenas de pixels do retrato).
 GAP = 48
 # Regras por eixo. "game": o jogo leva o pedaço junto da janela (fica igual).
 START, MIDDLE, END, GAME = "start", "middle", "end", "game"
+# Em que telas vale uma versão, quando a pessoa escolhe: só na dela, dela para cima ou dela para baixo.
+ONLY, UP, DOWN = "only", "up", "down"
+SCOPES = (ONLY, UP, DOWN)
 STORE_NAME = "resolutions.json"
 VARIANTS_DIR = "resolutions"
 STORE_FORMAT = 1
@@ -145,6 +155,13 @@ class WindowSource:
     document: UIDocument
     mode: str = "auto"
     game_dir: Path | None = None
+    # Tela para a qual este XML foi desenhado (`1600x900/BasicChar.xml`); None: a resolução de edição.
+    screen: Resolution | None = None
+
+    @property
+    def output(self) -> str:
+        """O arquivo que o jogo pede: a versão de uma resolução responde pelo mesmo nome da principal."""
+        return split_layout(self.relative)[1]
 
     @property
     def name(self) -> str:
@@ -157,6 +174,8 @@ class WindowSource:
 
 
 GAME_PLACED, FIXED, UNKNOWN = "game", "fixed", "unknown"
+# Flutuantes: o jogador arrasta e o jogo guarda o lugar (User.ini). O XML não decide onde ficam.
+FLOATING = frozenset({"shortcutbar.xml"})
 
 
 def window_kind(name: str, mode: str = "auto", game_dir: Path | None = None) -> str | None:
@@ -164,8 +183,10 @@ def window_kind(name: str, mode: str = "auto", game_dir: Path | None = None) -> 
 
     "game": o jogo (centraliza ou ancora); "fixed": o X/Y do XML (confirmado no executável,
     ou a escolha "X/Y do XML" da pessoa); "unknown": ainda não mapeado, então fica como
-    está; None: arquivo que o jogo não carrega.
+    está; None: arquivo que o jogo não carrega, ou flutuante (o jogador põe onde quiser).
     """
+    if name.lower() in FLOATING:
+        return None
     if mode == "center":
         return GAME_PLACED
     if mode == "xml":
@@ -220,8 +241,14 @@ def screen_rects(source: WindowSource, resolution: Resolution, document: UIDocum
 
 
 def analyze(source: WindowSource, base: Resolution) -> WindowPlan | None:
-    """Pedaços da janela e a regra de cada um. None: arquivo que o jogo não usa ou sem elementos."""
+    """Pedaços da janela e a regra de cada um. None: arquivo que o jogo não usa ou sem elementos.
+
+    Uma versão feita para uma tela é medida nela, não na resolução de edição.
+    """
+    from . import hud_layout  # só aqui: ele puxa módulos que importam este
+
     document = source.document
+    base = source.screen or base
     kind = window_kind(source.name, source.mode, source.game_dir)
     if kind is None or not document.elements:
         return None
@@ -231,7 +258,12 @@ def analyze(source: WindowSource, base: Resolution) -> WindowPlan | None:
     solid: list[int] = []  # semeiam pedaços
     points: list[int] = []  # tamanho zero: entram no pedaço mais próximo
     parked: list[int] = []
+    # A área do clique vai da foto até a placa: juntaria as duas. Ela é refeita em `generate`.
+    click_area = hud_layout.is_click_area(document.text)
     for index, rect in enumerate(rects):
+        if click_area and document.elements[index].window_id == hud_layout.CLICK_AREA:
+            parked.append(index)
+            continue
         sized = (rect[0], rect[1], max(1, rect[2]), max(1, rect[3]))
         if index == 0 and not _has_texture(document, 0):
             continue  # raiz sem fundo é só o ponto de referência da janela
@@ -291,7 +323,7 @@ def analyze(source: WindowSource, base: Resolution) -> WindowPlan | None:
         if any(piece.key == key for piece in pieces):
             key = f"{key}#{members[0]}"
         pieces.append(Piece(key, tuple(members), rect, rule))
-    return WindowPlan(source.relative, kind, base, tuple(pieces), tuple(parked))
+    return WindowPlan(source.output, kind, base, tuple(pieces), tuple(parked))
 
 
 def target_rect(piece: Piece, base: Resolution, target: Resolution, adjusted: tuple[int, int] | None = None) -> Rect:
@@ -339,6 +371,8 @@ def generate(
     adjustments: Mapping[str, tuple[int, int]] | None = None,
 ) -> WindowResult:
     """Coordenadas do XML que deixam cada pedaço no lugar certo na resolução alvo."""
+    from . import hud_layout
+
     adjustments = adjustments or {}
     document = source.document
     now = screen_rects(source, target)  # com o XML como está
@@ -388,11 +422,11 @@ def generate(
         try:
             for index, geometry in geometries.items():
                 document.set_geometry(index, geometry)
-            text = document.render_text()
+            text = hud_layout.fit_click_area(document.render_text())
         finally:
             for index, geometry in originals.items():
                 document.set_geometry(index, geometry)
-    return WindowResult(source.relative, plan.kind, placements, geometries, text)
+    return WindowResult(source.output, plan.kind, placements, geometries, text)
 
 
 # ---- ajustes e variantes guardados no projeto ----------------------------------------------
@@ -400,8 +434,12 @@ def generate(
 class ResolutionSettings:
     base: Resolution | None = None
     targets: list[Resolution] = field(default_factory=list)
+    # Exportar UI e Enviar para o jogo levam as pastas de resolução (uma UI só para todas as telas).
+    layout: bool = False
     # arquivo -> "LxA" -> pedaço -> (x, y) na tela daquela resolução
     adjustments: dict[str, dict[str, dict[str, tuple[int, int]]]] = field(default_factory=dict)
+    # "1600x900/BasicChar.xml" (minúsculas) -> ONLY, UP ou DOWN; ausente: até a próxima versão
+    scopes: dict[str, str] = field(default_factory=dict)
 
     def for_file(self, relative: str, target: Resolution) -> dict[str, tuple[int, int]]:
         for name, by_resolution in self.adjustments.items():
@@ -443,7 +481,10 @@ class ResolutionStore:
                 for piece, point in pieces.items():
                     if isinstance(point, list) and len(point) == 2 and all(type(v) is int for v in point):
                         adjustments.setdefault(str(name), {}).setdefault(key, {})[str(piece)] = (point[0], point[1])
-        return ResolutionSettings(base if valid_resolution(base) else None, targets, adjustments)
+        return ResolutionSettings(
+            base if valid_resolution(base) else None, targets, data.get("layout") is True, adjustments,
+            {str(name): scope for name, scope in (data.get("scopes") or {}).items() if scope in SCOPES},
+        )
 
     def save(self, settings: ResolutionSettings) -> None:
         adjustments = {
@@ -455,7 +496,9 @@ class ResolutionStore:
             "format": STORE_FORMAT,
             "base": list(settings.base) if settings.base else None,
             "targets": [list(item) for item in settings.targets],
+            "layout": settings.layout,
             "adjustments": adjustments,
+            "scopes": dict(sorted(settings.scopes.items())),
         }
         self.root.mkdir(parents=True, exist_ok=True)
         fd, temporary = tempfile.mkstemp(prefix=".resolutions.", suffix=".tmp", dir=self.root)
@@ -529,14 +572,66 @@ def project_sources(project: "Project", relatives: Iterable[str] | None = None) 
     sources = []
     for relative in project.files():
         key = relative.as_posix()
+        screen, name = split_layout(key)
         if relative.suffix.lower() != ".xml" or (wanted is not None and key.lower() not in wanted):
             continue
         try:
             document = project.load_document(project.ui_dir / relative)
         except (DocumentError, OSError):
             continue
-        sources.append(WindowSource(key, document, modes.get(key.lower(), "auto"), project.game_dir))
+        sources.append(WindowSource(key, document, modes.get(name.lower(), "auto"), project.game_dir, screen))
     return sources
+
+
+PlannedWindow = tuple[WindowSource, WindowPlan]
+
+
+def pick_screen(sizes: Iterable[Resolution], target: Resolution) -> Resolution:
+    """A versão que vale numa tela, como o jogo escolhe: a maior que cabe nela (ou a menor de todas)."""
+    sizes = list(sizes)
+    fits = [size for size in sizes if size[0] <= target[0] and size[1] <= target[1]]
+    return max(fits, key=lambda size: size[0] * size[1]) if fits else min(sizes, key=lambda size: size[0] * size[1])
+
+
+def serving(
+    versions: Mapping[Resolution, str | None], base: Resolution | None, target: Resolution,
+) -> Resolution | None:
+    """A versão (pela tela dela) que vale em `target`, ou None para a principal.
+
+    `versions`: tela -> escolha da pessoa (ONLY, UP, DOWN) ou None. `base`: a resolução de edição,
+    ou None se a UI não tem a principal. A versão feita para a própria tela vence; depois, a mais
+    próxima entre as que a pessoa mandou valer ali; sem nenhuma, a regra do jogo (`pick_screen`).
+    """
+    if target in versions:
+        return target
+    area = target[0] * target[1]
+    chosen = [
+        size for size, scope in versions.items()
+        if (scope == UP and size[0] <= target[0] and size[1] <= target[1])
+        or (scope == DOWN and size[0] >= target[0] and size[1] >= target[1])
+    ]
+    if chosen:
+        return min(chosen, key=lambda size: (abs(size[0] * size[1] - area), size))
+    sizes = [size for size, scope in versions.items() if scope is None]
+    if base is not None:
+        picked = pick_screen([*sizes, base], target)
+        return picked if picked in versions and versions[picked] is None else None
+    return pick_screen(sizes or versions, target)
+
+
+def plans_for(
+    plans: Iterable[PlannedWindow], base: Resolution, target: Resolution, scopes: Mapping[str, str] | None = None,
+) -> list[PlannedWindow]:
+    """Uma janela por arquivo: a principal ou a versão que vale em `target`."""
+    scopes = scopes or {}
+    groups: dict[str, dict[Resolution | None, PlannedWindow]] = {}
+    for item in plans:
+        groups.setdefault(item[0].output.lower(), {})[item[0].screen] = item
+    result = []
+    for group in groups.values():
+        versions = {size: scopes.get(item[0].relative.lower()) for size, item in group.items() if size is not None}
+        result.append(group[serving(versions, base if None in group else None, target) if versions else None])
+    return result
 
 
 @dataclass
@@ -554,7 +649,7 @@ def build_outputs(
     store: ResolutionStore | None = None,
 ) -> list[ResolutionOutput]:
     plans = [(source, plan) for source in sources if (plan := analyze(source, base)) is not None]
-    return outputs_from_plans(plans, targets, settings, store)
+    return outputs_from_plans(plans, targets, settings, store, base)
 
 
 def outputs_from_plans(
@@ -562,18 +657,22 @@ def outputs_from_plans(
     targets: Iterable[Resolution],
     settings: ResolutionSettings,
     store: ResolutionStore | None = None,
+    base: Resolution | None = None,
 ) -> list[ResolutionOutput]:
     """O que vai no zip de cada resolução: XML gerados e, por cima, as variantes da pessoa."""
     plans = list(plans)
+    base = base or settings.base or DEFAULT_BASE
     outputs = []
     for target in targets:
         windows: list[WindowResult] = []
         files: dict[str, bytes | Path] = {}
-        for source, plan in plans:
+        for source, plan in plans_for(plans, base, target, settings.scopes):
             result = generate(source, plan, target, settings.for_file(source.relative, target))
             windows.append(result)
             if result.text is not None:
-                files[source.relative] = result.text.encode(UIDocument.encoding)
+                files[source.output] = result.text.encode(UIDocument.encoding)
+            elif source.screen is not None:
+                files[source.output] = source.document.raw
         if store is not None:
             for relative, path in store.variants(target).items():
                 for name in [name for name in files if name.lower() == relative.lower()]:
@@ -581,6 +680,170 @@ def outputs_from_plans(
                 files[relative] = path
         outputs.append(ResolutionOutput(target, windows, files))
     return outputs
+
+
+# ---- uma UI só, com uma pasta por resolução --------------------------------------------------
+def layout_files(
+    project: "Project",
+    base: Resolution,
+    settings: ResolutionSettings,
+    store: ResolutionStore | None = None,
+    plans: Iterable[tuple[WindowSource, WindowPlan]] | None = None,
+) -> dict[str, bytes]:
+    """`<LxA>/<janela>.xml` para todas as telas do jogo (vazio: a UI já serve em todas).
+
+    Como o jogo escolhe (lido na Violet.dll, 24/12/2026): para cada XML, percorre as pastas da
+    maior área para a menor, pula as que passam da largura ou da altura da tela e usa a
+    primeira que tem o arquivo; sem nenhuma, o XML da raiz. Só vale para XML (textura não).
+    Por isso todas as pastas levam os mesmos arquivos, inclusive a da resolução de edição:
+    um XML que só existisse na 1600x900 valeria também em 1920x1080.
+    """
+    if plans is None:
+        plans = [(source, plan) for source in project_sources(project) if (plan := analyze(source, base)) is not None]
+    plans = list(plans)
+    versions = [source.screen for source, _plan in plans if source.screen is not None]
+    targets = resolution_list([*GAME_SCREENS, *settings.targets, base, *versions])
+    changed: dict[Resolution, dict[str, bytes]] = {}
+    names: dict[str, str] = {}
+    for output in outputs_from_plans(plans, targets, settings, store, base):
+        files = {}
+        for relative, content in output.files.items():
+            if "/" in relative or not relative.lower().endswith(".xml"):
+                continue
+            files[relative.lower()] = content.read_bytes() if isinstance(content, Path) else content
+            names.setdefault(relative.lower(), relative)
+        changed[output.target] = files
+    known = {relative.as_posix().lower(): relative for relative in project.files()}
+    originals = {key: project.resolve(known[key]).read_bytes() for key in names if key in known}
+    result = {}
+    for target in targets:
+        for key, name in names.items():
+            content = changed[target].get(key, originals.get(key))
+            if content is not None:
+                result[f"{resolution_key(target)}/{name}"] = content
+    return result
+
+
+def project_layout(project: "Project") -> dict[str, bytes]:
+    """As pastas de resolução do projeto, se a pessoa ligou a opção ou criou uma versão de alguma janela.
+
+    Sem resolução de edição guardada, as pastas vieram prontas numa UI importada: seguem como estão.
+    """
+    store = ResolutionStore(project.root)
+    settings = store.load()
+    if settings.base is None or not (settings.layout or project_versions(project)):
+        return {}
+    return layout_files(project, settings.base, settings, store)
+
+
+# ---- versões de uma janela por resolução (`ui/1600x900/BasicChar.xml`) -------------------------
+def project_versions(project: "Project") -> dict[Resolution, list[Path]]:
+    """Os XMLs do projeto que valem só a partir de uma tela, por resolução."""
+    found: dict[Resolution, list[Path]] = {}
+    for relative in project.files():
+        screen, _name = split_layout(relative.as_posix())
+        if screen is not None and relative.suffix.lower() == ".xml":
+            found.setdefault(screen, []).append(relative)
+    return dict(sorted(found.items(), key=lambda item: (item[0][0] * item[0][1], item[0])))
+
+
+def version_screens(project: "Project", name: str, base: Resolution) -> dict[Resolution, list[Resolution]]:
+    """Em que telas do jogo vale cada versão de `name` (a principal entra com a resolução de edição)."""
+    scopes = ResolutionStore(project.root).load().scopes
+    versions = {
+        screen: scopes.get(path.as_posix().lower())
+        for screen, files in project_versions(project).items() for path in files
+        if split_layout(path.as_posix())[1].lower() == name.lower()
+    }
+    main = base if any(path.as_posix().lower() == name.lower() for path in project.files()) else None
+    result: dict[Resolution, list[Resolution]] = {size: [] for size in versions}
+    if main is not None:
+        result.setdefault(main, [])
+    for screen in resolution_list([*GAME_SCREENS, base, *versions]) if result else ():
+        size = serving(versions, main, screen) if versions else None
+        result[size if size is not None else base].append(screen)
+    return {size: sorted(screens, key=lambda item: item[0] * item[1]) for size, screens in result.items()}
+
+
+def create_version(project: "Project", relative: str, base: Resolution, target: Resolution) -> Path:
+    """Copia a janela para `target`, já no lugar certo naquela tela. Devolve o arquivo novo."""
+    screen, name = split_layout(relative.replace("\\", "/"))
+    if target == base:
+        raise ValueError("Esta já é a resolução em que você edita a UI.")
+    if "/" in name or not name.lower().endswith(".xml"):
+        raise ValueError("Só dá para criar versões das janelas (.xml) da pasta principal.")
+    destination = project.ui_dir / resolution_key(target) / name
+    if project.read_path(destination).is_file():
+        raise ValueError("Esta janela já tem uma versão para essa resolução.")
+    source = next((item for item in project_sources(project, [relative]) if item.screen == screen), None)
+    plan = analyze(source, base) if source is not None else None
+    if source is None or plan is None:
+        raise ValueError("O jogo não usa o tamanho da tela para esta janela: ela fica igual em todas.")
+    store = ResolutionStore(project.root)
+    settings = store.load()
+    result = generate(source, plan, target, settings.for_file(source.relative, target))
+    content = result.text.encode(UIDocument.encoding) if result.text is not None else source.document.raw
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".version-", suffix=".tmp", dir=destination.parent)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(content)
+        os.replace(temporary, destination)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+    project.files(refresh=True)
+    settings.base, settings.layout = settings.base or base, True
+    settings.scopes.pop(f"{resolution_key(target)}/{name}".lower(), None)  # de uma versão apagada antes
+    store.save(settings)
+    return destination
+
+
+def set_scope(project: "Project", relative: str, scope: str | None) -> None:
+    """Em que telas a versão vale: ONLY, UP, DOWN, ou None (da tela dela até a próxima versão)."""
+    if split_layout(relative)[0] is None or (scope is not None and scope not in SCOPES):
+        raise ValueError("Escolha uma versão de resolução.")
+    store = ResolutionStore(project.root)
+    settings = store.load()
+    if scope is None:
+        settings.scopes.pop(relative.lower(), None)
+    else:
+        settings.scopes[relative.lower()] = scope
+    store.save(settings)
+
+
+def complete_versions(project: "Project") -> list[str]:
+    """Leva às versões os controles que a principal ganhou depois (sem eles, o jogo fecha naquela tela)."""
+    changed = []
+    originals = {path.as_posix().lower(): path for path in project.files()}
+    for files in project_versions(project).values():
+        for relative in files:
+            main = originals.get(split_layout(relative.as_posix())[1].lower())
+            if main is None:
+                continue
+            path = project.ui_dir / relative
+            try:
+                text = project.load_document(path).raw.decode(UIDocument.encoding)
+                reference = project.load_document(project.ui_dir / main).raw.decode(UIDocument.encoding)
+                # Só o que o jogo pede: a principal pode ter enfeites que não combinam com a versão.
+                official = game_updates.official_text_for(project.game_dir, main.as_posix()) if project.game_dir else None
+                wanted = game_updates.window_ids(official) if official else None
+                completed, inserted = game_updates.insert_controls(text, reference, wanted, relative=main.as_posix())
+                if not inserted:
+                    continue
+                content = completed.encode(UIDocument.encoding)
+                UIDocument.from_bytes(path, content)
+            except (DocumentError, UnicodeError, ValueError):
+                continue  # XML quebrado: quem envia ou exporta não perde os outros por causa dele
+            fd, temporary = tempfile.mkstemp(suffix=".xml")
+            try:
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(content)
+                project.write_from(relative, Path(temporary))  # guarda a anterior no histórico
+            finally:
+                Path(temporary).unlink(missing_ok=True)
+            changed.append(relative.as_posix())
+    return changed
 
 
 def zip_name(custom_name: str, target: Resolution | None) -> str:
@@ -605,11 +868,13 @@ def export_zips(
     """
     folder.mkdir(parents=True, exist_ok=True)
     shipped: list[Path] = project.shipped_files()[0] if whole or all_resolution else []
+    # O jogo prefere as pastas de resolução: num zip de uma tela só, elas passariam por cima dele.
+    plain = [relative for relative in shipped if not is_layout_path(relative.as_posix())]
     jobs: list[tuple[Resolution | None, dict[str, bytes | Path]]] = []
     for output in outputs:
         files: dict[str, bytes | Path] = {}
         if whole:
-            files = {relative.as_posix(): project.resolve(relative) for relative in shipped}
+            files = {relative.as_posix(): project.resolve(relative) for relative in plain}
             for name, content in output.files.items():
                 for existing in [key for key in files if key.lower() == name.lower()]:
                     del files[existing]
@@ -697,6 +962,7 @@ def resolution_list(values: Iterable[object]) -> list[Resolution]:
 __all__ = [
     "COMMON_RESOLUTIONS", "WindowSource", "WindowPlan", "Piece", "analyze", "generate", "target_rect",
     "ResolutionStore", "ResolutionSettings", "build_outputs", "outputs_from_plans", "export_zips", "project_sources",
-    "window_summary", "resolution_key", "parse_resolution_key", "window_kind", "screen_rects",
+    "layout_files", "project_layout", "is_layout_path", "project_versions", "version_screens", "create_version",
+    "complete_versions", "plans_for", "pick_screen", "serving", "set_scope", "ONLY", "UP", "DOWN", "GAME_SCREENS", "window_summary", "resolution_key", "parse_resolution_key", "window_kind", "screen_rects",
 ]
 

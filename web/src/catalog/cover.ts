@@ -7,11 +7,12 @@ import { drawReferenceLayer, drawScreen, type SceneOptions } from '../canvas/dra
 import { TextureCache } from '../canvas/dds/cache'
 import type { CanvasPalette } from '../canvas/palette'
 import { t } from '../i18n'
-import type { CoverScene, IconPair, TextSample } from './catalogApi'
+import type { CoverScene, CoverStudioElement, CoverStudioScene, IconPair, TextSample } from './catalogApi'
 import { LANGUAGE_NAMES } from './labels'
 
 export const COVER_WIDTH = 1280
 export const COVER_HEIGHT = 768
+export const COVER_MAX_BYTES = 12 * 1024 * 1024
 
 const OPTIONS: SceneOptions = {
   sample: false, text: 'off', short: '', long: '', outlines: false, labels: false, preview: true, textMasks: new Map(),
@@ -283,4 +284,50 @@ export async function renderCover(scenes: CoverScene[], card: TextCard | null, i
   } finally {
     cache.dispose()
   }
+}
+
+/** Desenha a capa automática (1280×768) a partir da cena do Cover studio com sombra leve atrás das janelas. */
+export async function renderStudioCover(
+  scene: CoverStudioScene,
+  elements: CoverStudioElement[] = scene.elements,
+): Promise<string> {
+  const canvas = document.createElement('canvas')
+  canvas.width = COVER_WIDTH
+  canvas.height = COVER_HEIGHT
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('canvas 2d indisponível')
+  const [sceneW, sceneH] = scene.size
+  const scaleX = COVER_WIDTH / Math.max(1, sceneW)
+  const scaleY = COVER_HEIGHT / Math.max(1, sceneH)
+
+  const bg = await loadImage(scene.background)
+  if (bg) {
+    ctx.drawImage(bg, 0, 0, COVER_WIDTH, COVER_HEIGHT)
+  } else {
+    ctx.fillStyle = '#0c0e12'
+    ctx.fillRect(0, 0, COVER_WIDTH, COVER_HEIGHT)
+  }
+
+  const visible = elements.filter((item) => item.visible)
+  const images = await Promise.all(visible.map((item) => loadImage(item.image)))
+  ctx.save()
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'
+  ctx.shadowBlur = 10
+  ctx.shadowOffsetX = 3
+  ctx.shadowOffsetY = 4
+  for (let index = 0; index < visible.length; index += 1) {
+    const item = visible[index]
+    const image = images[index]
+    if (!image) continue
+    ctx.drawImage(image, item.x * scaleX, item.y * scaleY, item.w * scaleX, item.h * scaleY)
+  }
+  ctx.restore()
+
+  const url = canvas.toDataURL('image/png')
+  if (!url.startsWith('data:image/png;base64,') || url.length > COVER_MAX_BYTES) {
+    throw new Error('cover_too_large')
+  }
+  return url
 }

@@ -1,5 +1,6 @@
-// Estado do painel Estúdio de Temas (aberto, rascunho de controles simples e receita atual).
+// Estado do painel Estúdio de Temas (aberto, rascunho de controles simples e receitas v1/v2).
 import { create } from 'zustand'
+import { DEFAULT_RECIPE_V2, type RecipeV2 } from './recipe'
 import type { ThemeRecipe, ThemeSimple } from './themeApi'
 
 export const DEFAULT_SIMPLE: ThemeSimple = {
@@ -26,6 +27,7 @@ interface ThemeStudioStore {
   activePresetId: string | null
   simple: ThemeSimple
   recipe: ThemeRecipe | null
+  recipeV2: RecipeV2
   selectedAtlas: string | null
 }
 
@@ -34,12 +36,20 @@ export const useThemeStudio = create<ThemeStudioStore>(() => ({
   activePresetId: null,
   simple: { ...DEFAULT_SIMPLE },
   recipe: null,
+  recipeV2: DEFAULT_RECIPE_V2,
   selectedAtlas: null,
 }))
 
 /** Esquece o tema do projeto que foi fechado: a próxima abertura começa do primeiro preset. */
 export function resetThemeStudio(): void {
-  useThemeStudio.setState({ open: false, activePresetId: null, simple: { ...DEFAULT_SIMPLE }, recipe: null, selectedAtlas: null })
+  useThemeStudio.setState({
+    open: false,
+    activePresetId: null,
+    simple: { ...DEFAULT_SIMPLE },
+    recipe: null,
+    recipeV2: DEFAULT_RECIPE_V2,
+    selectedAtlas: null,
+  })
 }
 
 export function openThemeStudio(): void {

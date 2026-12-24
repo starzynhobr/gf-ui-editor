@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import backgrounds, game_layout, game_texts, player_sample, storage, text_preview, window_geometry
 from .atlas import atlas_states
+from .layout_paths import split as split_layout
 from .xml_document import UIDocument, UIElement, UVRect
 
 TEXT_MODES = ("off", "game", "xml", "short", "long")
@@ -28,7 +29,7 @@ def project_ui_root(path: Path) -> Path | None:
 def _preview_context(path: Path) -> tuple[Path | None, str, dict[int, str]]:
     ui = project_ui_root(path)
     if ui is not None:
-        return storage.peek_preview_context(ui.parent, path.relative_to(ui).as_posix())
+        return storage.peek_preview_context(ui.parent, split_layout(path.relative_to(ui).as_posix())[1])
     beside = path.parent.parent
     return (beside if game_layout.looks_like_game_dir(beside) else None), "auto", {}
 

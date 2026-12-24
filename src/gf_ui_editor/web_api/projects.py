@@ -17,7 +17,7 @@ import time
 from typing import Any, Callable
 import zipfile
 
-from .. import __version__, desktop, element_tree, file_list, game_layout, game_updates, home, new_project, publishing, release_notes, remote_manifest, storage, textures
+from .. import __version__, desktop, element_tree, file_list, game_layout, game_updates, home, layout_paths, new_project, publishing, release_notes, remote_manifest, storage, textures
 from ..preferences import UI_LANGUAGES, UI_MODES, MemoryStore, Preferences
 from ..standalone_document import StandaloneTextures
 from ..xml_document import DocumentError, UIDocument
@@ -776,14 +776,14 @@ class ProjectsApi:
         standalone = self._standalone_textures(path)
         if standalone is not None:
             return standalone.names()
-        return textures.ui_texture_names(path.parent, self._project_for_path(path))
+        return textures.ui_texture_names(layout_paths.texture_folder(self._project_for_path(path), path), self._project_for_path(path))
 
     def texture_copy_info(self, xml_path: str, current: str) -> dict:
         path = Path(xml_path)
         standalone = self._standalone_textures(path)
         return {
             "exists": (standalone.resolve(current) if standalone is not None
-                       else textures.find_texture(path.parent, current, self._project_for_path(path))) is not None,
+                       else textures.find_texture(layout_paths.texture_folder(self._project_for_path(path), path), current, self._project_for_path(path))) is not None,
             "suggestion": textures.copy_suggestion(current),
         }
 
@@ -793,7 +793,7 @@ class ProjectsApi:
             path = Path(xml_path)
             standalone = self._standalone_textures(path)
             if standalone is None:
-                target = textures.copy_for_edit(path.parent, current, name, self._project_for_path(path))
+                target = textures.copy_for_edit(layout_paths.texture_folder(self._project_for_path(path), path), current, name, self._project_for_path(path))
             else:
                 source = standalone.resolve(current)
                 if source is None:
@@ -815,12 +815,12 @@ class ProjectsApi:
         if chosen is None:
             return None
         path = Path(xml_path)
-        target, replacing = textures.bring_target(path.parent, chosen, self._project_for_path(path))
+        target, replacing = textures.bring_target(layout_paths.texture_folder(self._project_for_path(path), path), chosen, self._project_for_path(path))
         return {"path": str(chosen), "name": target.name, "replacing": replacing}
 
     def bring_texture(self, xml_path: str, source: str) -> dict:
         project = self._project if self._project is not None and self._project.contains(Path(xml_path)) else None
-        target = textures.bring_texture(project, Path(xml_path).parent, Path(source))
+        target = textures.bring_texture(project, layout_paths.texture_folder(project, Path(xml_path)), Path(source))
         self._refresh_project_files()
         return {"name": target.name}
 
