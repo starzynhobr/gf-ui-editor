@@ -17,7 +17,7 @@ import tempfile
 
 import numpy as np
 
-from . import alt_layout, catalog_package, cover_studio, game_layout, hud_layout, multi_resolution, theme_engine, ui_health, versions
+from . import alt_layout, catalog_package, cover_studio, game_layout, hud_layout, multi_resolution, plates, theme_engine, ui_health, versions
 from .painter import modelos, personagem
 from .project import Project, extract_ui_zip
 from .xml_document import UIDocument, order_crops
@@ -557,6 +557,12 @@ def apply(project: Project, component: Component) -> tuple[list[str], Path]:
     """Grava a peça no projeto, com uma versão guardada antes: (arquivos, cópia)."""
     relative = f"{component.window}.xml"
     backup = versions.save_version(project, f"antes de importar {relative}")
+    if component.window == WINDOWS["plate"]:
+        # HP e MP em outro lugar: a placa de antes fica guardada, e o projeto passa a ter as duas.
+        placed = plates.layout_of(component.text)
+        if placed != plates.current(project):
+            plates.store(project)
+        plates.forget(project, placed)
     changed = []
     with tempfile.TemporaryDirectory() as folder:
         for name, pixels in component.textures.items():

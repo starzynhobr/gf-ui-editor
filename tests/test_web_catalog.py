@@ -8,6 +8,7 @@ import io
 import pytest
 
 from gf_ui_editor import game_updates, project as project_module
+from gf_ui_editor.web_api import catalog as web_catalog
 from gf_ui_editor.web_shell import WebApi
 
 from catalog_helpers import make_game, xml  # põe harness/ no caminho
@@ -638,3 +639,42 @@ def test_published_panel_is_kept_on_disk(env, monkeypatch):
     assert other.catalog_published()["items"] == []
     api.catalog_logout()
     assert not folder.exists()
+
+
+def test_downloaded_project_is_recognised_by_the_account(env, monkeypatch):
+    api, fake, _game = env
+    assert api.catalog_install("pkg_sample_ui", "edit")["ok"]
+    root = api._project.root
+    # Sem conta, ou de outra pessoa: nada vem marcado.
+    assert api.catalog_submit_info()["published"] is None
+    token = "tok_dono"
+    fake.sessions[token] = fake.user
+    api._catalog().tokens.set(token)
+    assert api.catalog_submit_info()["published"] is None
+    # É minha: a próxima versão já sai ligada a ela, com o modelo de baixo do pacote irmão.
+    package = fake.packages["pkg_sample_ui"]
+    package["author"] = {"id": fake.user["id"], "name": "Eu", "avatar_url": None}
+    below = fake.add_package(
+        {"name": "Janela HP embaixo", "type": "partial", "version": "1.0.0"},
+        {"ui/FakeSample.xml": xml(5, "FakeSample.dds")}, package_id="pkg_sample_low", variant_of="pkg_sample_ui",
+        author=package["author"], layout="bottom",
+    )
+    below["files"]["dds"] = ["Main.dds", "uiobj-placa-b-navio.dds"]
+    package["layouts"] = [{"layout": "top", "id": "pkg_sample_ui"}, {"layout": "bottom", "id": below["id"]}]
+    info = api.catalog_submit_info()
+    assert info["published"] == {"package_id": "pkg_sample_ui", "name": "Janela de Exemplo", "version": "1.0.0", "type": "partial"}
+    assert info["bottom"]["model"] == "navio"
+    # Recusado ou de outra conta não conta; o número vem do envio mais novo.
+    rows = [
+        {"id": "pkg_sample_ui", "name": "Nova", "version": "1.0.3", "status": "rejected", "type": "partial"},
+        {"id": "pkg_sample_ui", "name": "Nova", "version": "1.0.2", "status": "queued", "type": "partial"},
+    ]
+    with monkeypatch.context() as patch:
+        patch.setattr(type(api._catalog()), "my_packages", lambda self: {"items": rows})
+        assert api.catalog_submit_info()["published"]["version"] == "1.0.2"
+    # Publiquei a 1.1.0 daqui: o projeto já é ela, sem aviso de atualização.
+    fake.add_package({"name": "Janela de Exemplo", "type": "partial", "version": "1.1.0"}, {"ui/FakeSample.xml": xml(5, "FakeSample.dds")}, package_id="pkg_sample_ui")
+    row = lambda: next(item for item in api.catalog_installed()["items"] if item["root"] == str(root))  # noqa: E731
+    assert row()["update"] == {"version": "1.1.0"}
+    web_catalog._save_published_meta(root, {"package_id": "pkg_sample_ui", "name": "X", "version": "1.1.0", "type": "partial"})
+    assert row()["update"] is None

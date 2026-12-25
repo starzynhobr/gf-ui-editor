@@ -14,14 +14,14 @@ import type { ComponentKind } from '../project/toolsApi'
 import { openProject } from '../actions'
 import { useShell } from '../store'
 import { badgeLabel, errorMessage, pieceLabel, rarityLabel, sortLabel, typeHelp, typeLabel } from './labels'
-import { installPackage, updateInstalled, installVariant, usePiece as applyPiece, languageBlocked, languageName, variantFor } from './actions'
+import { switchPlates, installPackage, updateInstalled, installVariant, usePiece as applyPiece, languageBlocked, languageName, variantFor } from './actions'
 import InstalledTab from './InstalledTab'
 import { IconChanges } from './IconGrid'
 import { cachedExplore, exploreGeneration, keepExplore, type ExplorePage } from './exploreCache'
 import { ImageZoom, ZoomButton, type ZoomState } from './ImageZoom'
 import SubmitTab from './SubmitTab'
 import { LayoutPicker } from './BottomVersion'
-import type { LayoutId } from './catalogApi'
+import type { InstalledRow, LayoutId } from './catalogApi'
 import ModerationTab from './ModerationTab'
 import './catalog.css'
 
@@ -382,15 +382,20 @@ function Detail({ id }: { id: string }) {
   const blocked = item ? languageBlocked(item, gameLanguage) : false
   const rightVariant = item && blocked ? variantFor(item.variants, gameLanguage) : null
   const layouts = item?.layouts ?? []
-  const chosenLayout = layout ?? item?.layout ?? 'top'
+  const openRoot = useShell((store) => store.shell?.project?.root)?.toLowerCase()
+  const inPlace = item?.type === 'icons' || item?.type === 'texts' // sem projeto: instalar regrava no lugar
+  // Uma UI é um projeto só: com HP e MP em cima ou embaixo, é a placa dele que muda. O aberto vem primeiro.
+  const mine = [...(item?.installed ?? [])].sort((a, b) => Number(b.root.toLowerCase() === openRoot) - Number(a.root.toLowerCase() === openRoot))
+  const chosenLayout = layout ?? (layouts.length > 1 ? mine[0]?.layout : null) ?? item?.layout ?? 'top'
   const target = layouts.find((option) => option.layout === chosenLayout)
   const version = target?.version ?? item?.version
   // O projeto que já veio desta disposição do pacote: instalar de novo só criaria uma cópia.
-  const copies = (item?.installed ?? []).filter((row) => row.package_id === (target?.id ?? item?.id))
-  const copy = copies.find((row) => row.version === version) ?? copies[0]
-  const inPlace = item?.type === 'icons' || item?.type === 'texts' // sem projeto: instalar regrava no lugar
+  const copies = layouts.length > 1 ? mine.filter((row) => row.layout === chosenLayout) : mine
+  const current = (row: InstalledRow) => !!row.mine || row.version === version
+  const copy = copies.find(current) ?? copies[0]
   const project = copy && !inPlace ? copy : null
-  const installedNote = copy ?? item?.installed?.[0]
+  const toSwitch = !project && !inPlace && layouts.length > 1 ? (mine[0] ?? null) : null
+  const installedNote = copy ?? mine[0]
   const run = async (mode: 'install' | 'edit') => {
     if (!item) return
     setBusy(true)
@@ -535,6 +540,8 @@ function Detail({ id }: { id: string }) {
                   ? t('Instalado {version} por cima da UI (pasta UI/skillicon).', { version: installedNote.version ?? '' })
                   : installedNote.root.startsWith('texts:')
                     ? t('Instalado {version} direto no jogo (data/Translate).', { version: installedNote.version ?? '' })
+                    : installedNote.mine
+                      ? t('Este é o seu projeto "{project}".', { project: installedNote.project ?? '' })
                     : t('Instalado {version} no projeto "{project}".', {
                       version: installedNote.version ?? '',
                       project: installedNote.project ?? '',
@@ -543,7 +550,17 @@ function Detail({ id }: { id: string }) {
             )}
             {layouts.length > 1 && <LayoutPicker layouts={layouts} value={chosenLayout} onChange={setLayout} />}
             <div className="gf-catalog-actions">
-              {project && project.version !== version && (
+              {toSwitch && (
+                <button
+                  className="btn btn-primary gf-catalog-wide"
+                  disabled={busy}
+                  onClick={() => void switchPlates(toSwitch.root, chosenLayout, target?.id)}
+                  data-testid="catalog-switch-layout"
+                >
+                  {chosenLayout === 'bottom' ? t('Trocar para HP e MP embaixo') : t('Trocar para HP e MP em cima')}
+                </button>
+              )}
+              {project && !current(project) && (
                 <button className="btn btn-primary" disabled={busy} title={t('Atualizar para {version}', { version: version ?? '' })} onClick={() => void update()} data-testid="catalog-detail-update">
                   <Icon name="arrow-down" size={14} />
                   {t('Atualizar')}
@@ -551,7 +568,7 @@ function Detail({ id }: { id: string }) {
               )}
               {project && (
                 <button
-                  className={`btn ${project.version === version ? 'btn-primary' : ''}`}
+                  className={`btn ${current(project) ? 'btn-primary gf-catalog-wide' : ''}`}
                   disabled={busy}
                   onClick={() => {
                     closeCatalog()
@@ -563,18 +580,13 @@ function Detail({ id }: { id: string }) {
                   {t('Abrir projeto')}
                 </button>
               )}
-              {project && project.version === version && (
-                <button className="btn" disabled={busy || !state?.has_game} onClick={() => void run('install')} data-testid="catalog-install-copy">
-                  {t('Instalar outra cópia')}
-                </button>
-              )}
-              {item.type !== 'component' && !project && (
+              {item.type !== 'component' && !project && !toSwitch && (
                 <button className="btn btn-primary" disabled={busy || blocked || !state?.has_game} onClick={() => void run('install')} data-testid="catalog-install">
                   <Icon name="arrow-down" size={14} />
                   {copy ? t('Reinstalar') : t('Instalar')}
                 </button>
               )}
-              {!inPlace && item.type !== 'component' && !project && (
+              {!inPlace && item.type !== 'component' && !project && !toSwitch && (
                 <button className="btn" disabled={busy || !state?.has_game} onClick={() => void run('edit')}>
                   <Icon name="pencil" size={14} />
                   {t('Abrir para editar')}

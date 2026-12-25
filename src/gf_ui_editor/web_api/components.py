@@ -13,7 +13,7 @@ from pathlib import Path
 import tempfile
 import time
 
-from .. import project as project_module
+from .. import plates, project as project_module
 from ..project import Project
 
 
@@ -45,7 +45,11 @@ class ComponentsApi:
                     sources.append({"root": str(root), "name": other.name})
             except (OSError, ValueError, KeyError):
                 continue
-        return {"models": [{"place": place, "items": items} for place, items in models.items()], "sources": sources}
+        saved = plates.other(plates.current(project)) if kind == "plate" else None
+        return {
+            "models": [{"place": place, "items": items} for place, items in models.items()], "sources": sources,
+            "saved": saved if saved and plates.stored(project, saved) is not None else None,
+        }
 
     def _zip_source(self, path: Path) -> Project:
         """O último .zip fica extraído: a prévia e a importação pedem a mesma UI várias vezes."""

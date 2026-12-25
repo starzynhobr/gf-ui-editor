@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const fake = vi.hoisted(() => ({
   state: vi.fn(), list: vi.fn(), detail: vi.fn(), visibility: vi.fn(), myPackages: vi.fn(), variantParents: vi.fn(),
-  submitProjects: vi.fn(), submitInfo: vi.fn(), coverScenes: vi.fn(), coverStudio: vi.fn(), componentCover: vi.fn(), submit: vi.fn(), install: vi.fn(), update: vi.fn(),
+  submitProjects: vi.fn(), submitInfo: vi.fn(), coverScenes: vi.fn(), coverStudio: vi.fn(), componentCover: vi.fn(), submit: vi.fn(), install: vi.fn(), update: vi.fn(), switchLayout: vi.fn(),
 }))
 const openComponents = vi.hoisted(() => vi.fn(async () => undefined))
 const openProject = vi.hoisted(() => vi.fn(async () => undefined))
@@ -126,27 +126,36 @@ it('envia só a peça escolhida, com nome e capa dela', async () => {
   expect(fake.submit.mock.calls[0][1]).toBe('data:image/png;base64,UA==')
 })
 
-it('depois de instalar, abre o projeto em vez de criar outra cópia', async () => {
-  const layouts = [{ layout: 'top', id: 'pkg_ui', version: '1.0.0', cover_url: null }, { layout: 'bottom', id: 'pkg_low', version: '1.0.1', cover_url: null }]
-  const row = (package_id: string, root: string, version: string) => ({ root, project: root, package_id, name: 'Navio', version, type: 'ui', language: null, installed_at: null, sent: true })
-  fake.detail.mockResolvedValue({ ...item({}), ...more, layout: 'top', layouts, installed: [row('pkg_low', 'P:\\Baixo', '1.0.0')] })
-  openCatalog('explore')
-  const view = render(<CatalogHost />)
-  fireEvent.click((await screen.findAllByTestId('catalog-card'))[0])
-  // Só a de baixo está instalada: a de cima continua com Instalar.
-  await screen.findByTestId('catalog-install')
-  expect(screen.queryByTestId('catalog-open-project')).toBeNull()
-  fireEvent.click(screen.getByText('HP e MP embaixo'))
-  expect((await screen.findByTestId('catalog-detail-update')).title).toContain('1.0.1')
+it('uma UI é um projeto só: a outra versão de HP e MP troca a placa dele', async () => {
+  const layouts = [{ layout: 'top', id: 'pkg_ui', version: '1.0.1', cover_url: null }, { layout: 'bottom', id: 'pkg_low', version: '1.0.1', cover_url: null }]
+  const row = (extra: object) => ({ root: 'P:\\Navio', project: 'Navio', package_id: 'pkg_low', name: 'Navio', version: '1.0.1', type: 'ui', language: null, installed_at: null, sent: true, layout: 'bottom', ...extra })
+  const show = async (installed: object[]) => {
+    cleanup()
+    useCatalog.setState({ detail: null })
+    fake.detail.mockResolvedValue({ ...item({}), ...more, layout: 'top', layouts, installed })
+    openCatalog('explore')
+    render(<CatalogHost />)
+    fireEvent.click((await screen.findAllByTestId('catalog-card'))[0])
+    await screen.findByTestId('catalog-layouts')
+  }
+  // Abre na versão que o projeto usa agora; a outra oferece a troca, não outra instalação.
+  await show([row({})])
+  expect(screen.getByTestId('catalog-open-project')).toBeTruthy()
   expect(screen.queryByTestId('catalog-install')).toBeNull()
-  view.unmount()
-  useCatalog.setState({ detail: null })
-  fake.detail.mockResolvedValue({ ...item({}), ...more, layout: 'top', layouts, installed: [row('pkg_ui', 'P:\\Cima', '1.0.0')] })
-  render(<CatalogHost />)
-  fireEvent.click((await screen.findAllByTestId('catalog-card'))[0])
-  await screen.findByTestId('catalog-install-copy')
+  fireEvent.click(screen.getByText('HP e MP em cima'))
+  fake.switchLayout.mockResolvedValue({ error: 'offline', message: 'offline' })
+  fireEvent.click(await screen.findByTestId('catalog-switch-layout'))
+  await waitFor(() => expect(fake.switchLayout).toHaveBeenCalledWith('P:\\Navio', 'top', 'pkg_ui'))
+  expect(screen.queryByTestId('catalog-open-project')).toBeNull()
+  // Versão antiga: atualizar vem primeiro. O projeto de onde publiquei não tem o que atualizar.
+  await show([row({ version: '1.0.0' })])
+  expect(screen.getByTestId('catalog-detail-update').title).toContain('1.0.1')
+  await show([row({ version: '1.0.0', mine: true, layout: 'top', package_id: 'pkg_ui' })])
   expect(screen.queryByTestId('catalog-detail-update')).toBeNull()
+  expect(screen.getByText('Este é o seu projeto "Navio".')).toBeTruthy()
   fireEvent.click(screen.getByTestId('catalog-open-project'))
-  await waitFor(() => expect(openProject).toHaveBeenCalledWith('P:\\Cima'))
-  expect(useCatalog.getState().open).toBe(false)
+  await waitFor(() => expect(openProject).toHaveBeenCalledWith('P:\\Navio'))
+  // Sem projeto nenhum: instala a escolhida.
+  await show([])
+  expect(screen.getByTestId('catalog-install')).toBeTruthy()
 })

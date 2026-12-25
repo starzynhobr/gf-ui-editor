@@ -1,129 +1,223 @@
 {
-  "version": "0.9.10",
+  "version": "0.9.11",
   "date": "2026-12-25",
   "notes": {
     "pt_BR": {
       "new": [
         [
-          "Componentes no catálogo.",
-          "Uma aba só para placas de HP e MP, alvos e telas C."
+          "Uma UI, um projeto.",
+          "HP e MP em cima ou embaixo agora é só uma troca de placa no mesmo projeto."
         ],
         [
-          "Usar no meu projeto.",
-          "A peça entra na sua UI, nas suas cores ou como o autor fez."
-        ],
-        [
-          "Envie só uma peça.",
-          "No Enviar UI, escolha o tipo Componente; a capa sai pronta."
-        ],
-        [
-          "Peças das UIs completas.",
-          "Use só a placa, o alvo ou a tela C, quando o autor permite."
+          "As duas placas guardadas.",
+          "Troque quando quiser, sem perder o que editou em cada uma."
         ]
       ],
-      "fixed": [
+      "improved": [
         [
-          "Instalar não cria mais cópias.",
-          "UI já instalada mostra Abrir projeto ou Atualizar."
+          "Enviar UI manda as duas.",
+          "Se o projeto tem as duas placas, elas vão juntas, numa UI só."
         ],
         [
-          "Data de edição dos projetos.",
-          "Só abrir o editor não conta mais como edição."
+          "Suas UIs reconhecidas.",
+          "Um projeto baixado de volta já vem marcado como atualização da sua UI."
         ]
       ]
     },
     "en_US": {
       "new": [
         [
-          "Components in the catalog.",
-          "A tab just for HP and MP plates, targets and C windows."
+          "One UI, one project.",
+          "HP and MP at the top or bottom is now just a plate switch in the same project."
         ],
         [
-          "Use in my project.",
-          "The piece goes into your UI, in your colors or as the author made it."
-        ],
-        [
-          "Send just one piece.",
-          "In Submit UI, choose the Component type; the cover is made for you."
-        ],
-        [
-          "Pieces from full UIs.",
-          "Use only the plate, target or C window, when the author allows it."
+          "Both plates kept.",
+          "Switch whenever you want, without losing your edits in either one."
         ]
       ],
-      "fixed": [
+      "improved": [
         [
-          "Install no longer creates copies.",
-          "An installed UI now shows Open project or Update."
+          "Submit UI sends both.",
+          "If the project has both plates, they go together, as a single UI."
         ],
         [
-          "Project edit dates.",
-          "Just opening the editor no longer counts as an edit."
+          "Your UIs recognized.",
+          "A project you download again is already marked as an update of your UI."
         ]
       ]
     },
     "es_ES": {
       "new": [
         [
-          "Componentes en el catálogo.",
-          "Una pestaña solo para placas de HP y MP, objetivos y ventanas C."
+          "Una UI, un proyecto.",
+          "HP y MP arriba o abajo ahora es solo un cambio de placa en el mismo proyecto."
         ],
         [
-          "Usar en mi proyecto.",
-          "La pieza entra en tu UI, con tus colores o como la hizo el autor."
-        ],
-        [
-          "Envía solo una pieza.",
-          "En Enviar UI, elige el tipo Componente; la portada se crea sola."
-        ],
-        [
-          "Piezas de las UIs completas.",
-          "Usa solo la placa, el objetivo o la ventana C, si el autor lo permite."
+          "Las dos placas guardadas.",
+          "Cambia cuando quieras, sin perder lo que editaste en cada una."
         ]
       ],
-      "fixed": [
+      "improved": [
         [
-          "Instalar ya no crea copias.",
-          "Una UI instalada muestra Abrir proyecto o Actualizar."
+          "Enviar UI manda las dos.",
+          "Si el proyecto tiene las dos placas, van juntas, en una sola UI."
         ],
         [
-          "Fecha de edición de los proyectos.",
-          "Solo abrir el editor ya no cuenta como edición."
+          "Tus UIs reconocidas.",
+          "Un proyecto descargado de nuevo ya viene marcado como actualización de tu UI."
         ]
       ]
     },
     "fr_FR": {
       "new": [
         [
-          "Composants dans le catalogue.",
-          "Un onglet pour les plaques HP et MP, les cibles et les fenêtres C."
+          "Une UI, un projet.",
+          "HP et MP en haut ou en bas : un simple changement de plaque dans le même projet."
         ],
         [
-          "Utiliser dans mon projet.",
-          "La pièce entre dans votre UI, dans vos couleurs ou telle que l'auteur l'a faite."
-        ],
-        [
-          "Envoyez une seule pièce.",
-          "Dans Envoyer une UI, choisissez le type Composant ; la couverture est créée pour vous."
-        ],
-        [
-          "Pièces des UI complètes.",
-          "Utilisez seulement la plaque, la cible ou la fenêtre C, si l'auteur l'autorise."
+          "Les deux plaques gardées.",
+          "Changez quand vous voulez, sans perdre vos modifications."
         ]
       ],
-      "fixed": [
+      "improved": [
         [
-          "Installer ne crée plus de copies.",
-          "Une UI installée affiche Ouvrir le projet ou Mettre à jour."
+          "Envoyer une UI envoie les deux.",
+          "Si le projet a les deux plaques, elles partent ensemble, en une seule UI."
         ],
         [
-          "Date de modification des projets.",
-          "Ouvrir l'éditeur ne compte plus comme une modification."
+          "Vos UI reconnues.",
+          "Un projet téléchargé à nouveau est déjà marqué comme mise à jour de votre UI."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.10",
+      "date": "2026-12-25",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Componentes no catálogo.",
+              "Uma aba só para placas de HP e MP, alvos e telas C."
+            ],
+            [
+              "Usar no meu projeto.",
+              "A peça entra na sua UI, nas suas cores ou como o autor fez."
+            ],
+            [
+              "Envie só uma peça.",
+              "No Enviar UI, escolha o tipo Componente; a capa sai pronta."
+            ],
+            [
+              "Peças das UIs completas.",
+              "Use só a placa, o alvo ou a tela C, quando o autor permite."
+            ]
+          ],
+          "fixed": [
+            [
+              "Instalar não cria mais cópias.",
+              "UI já instalada mostra Abrir projeto ou Atualizar."
+            ],
+            [
+              "Data de edição dos projetos.",
+              "Só abrir o editor não conta mais como edição."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "Components in the catalog.",
+              "A tab just for HP and MP plates, targets and C windows."
+            ],
+            [
+              "Use in my project.",
+              "The piece goes into your UI, in your colors or as the author made it."
+            ],
+            [
+              "Send just one piece.",
+              "In Submit UI, choose the Component type; the cover is made for you."
+            ],
+            [
+              "Pieces from full UIs.",
+              "Use only the plate, target or C window, when the author allows it."
+            ]
+          ],
+          "fixed": [
+            [
+              "Install no longer creates copies.",
+              "An installed UI now shows Open project or Update."
+            ],
+            [
+              "Project edit dates.",
+              "Just opening the editor no longer counts as an edit."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Componentes en el catálogo.",
+              "Una pestaña solo para placas de HP y MP, objetivos y ventanas C."
+            ],
+            [
+              "Usar en mi proyecto.",
+              "La pieza entra en tu UI, con tus colores o como la hizo el autor."
+            ],
+            [
+              "Envía solo una pieza.",
+              "En Enviar UI, elige el tipo Componente; la portada se crea sola."
+            ],
+            [
+              "Piezas de las UIs completas.",
+              "Usa solo la placa, el objetivo o la ventana C, si el autor lo permite."
+            ]
+          ],
+          "fixed": [
+            [
+              "Instalar ya no crea copias.",
+              "Una UI instalada muestra Abrir proyecto o Actualizar."
+            ],
+            [
+              "Fecha de edición de los proyectos.",
+              "Solo abrir el editor ya no cuenta como edición."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Composants dans le catalogue.",
+              "Un onglet pour les plaques HP et MP, les cibles et les fenêtres C."
+            ],
+            [
+              "Utiliser dans mon projet.",
+              "La pièce entre dans votre UI, dans vos couleurs ou telle que l'auteur l'a faite."
+            ],
+            [
+              "Envoyez une seule pièce.",
+              "Dans Envoyer une UI, choisissez le type Composant ; la couverture est créée pour vous."
+            ],
+            [
+              "Pièces des UI complètes.",
+              "Utilisez seulement la plaque, la cible ou la fenêtre C, si l'auteur l'autorise."
+            ]
+          ],
+          "fixed": [
+            [
+              "Installer ne crée plus de copies.",
+              "Une UI installée affiche Ouvrir le projet ou Mettre à jour."
+            ],
+            [
+              "Date de modification des projets.",
+              "Ouvrir l'éditeur ne compte plus comme une modification."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.9",
       "date": "2026-12-25",

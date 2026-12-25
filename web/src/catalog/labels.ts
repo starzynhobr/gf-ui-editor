@@ -104,6 +104,8 @@ export function errorMessage(error: CatalogError): string {
       return t('Um ícone do pacote é grande demais (até 128×128).')
     case 'package_bad_type':
       return t('O pacote mistura tipos: ícones de skill vão num pacote só de ícones.')
+    case 'no_other_layout':
+      return t('Esta UI não tem a outra versão de HP e MP no catálogo.')
     case 'component_no_install':
       return t('Componente entra num projeto: abra a sua UI e clique em Usar no meu projeto.')
     case 'icons_no_project':

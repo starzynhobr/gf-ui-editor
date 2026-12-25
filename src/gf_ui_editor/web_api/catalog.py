@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import base64
 import concurrent.futures
+import contextlib
 import functools
 from pathlib import Path
 import re
@@ -43,6 +44,7 @@ from .. import (
     cover_studio,
     desktop,
     game_layout,
+    plates,
     remote_manifest,
     skill_icons,
     storage,
@@ -91,6 +93,7 @@ def _error(exc: Exception) -> dict:
 _KNOWN = (cc.CatalogError, cp.PackageError, ci.InstallError, cs.SubmitError, ck.IconsError, ct.TextsKitError)
 DISABLED = {"error": "catalog_disabled"}
 MANIFEST_WAIT_SECONDS = 10.0  # o mesmo de web_api/updates.py
+_BOTTOM_MODEL = re.compile(r"uiobj-placa-b-([a-z0-9_-]+)\.dds")  # textura do modelo de placa (hud_layout)
 VARIANT_ID = re.compile(r"pkg_[a-z0-9]{6,20}")
 VARIANT_PARENTS_MAX = 20  # pacotes meus consultados para "Variante de outro pacote meu"
 PUBLISHED_TTL = 1800.0  # segundos até perguntar de novo ao servidor pelas minhas UIs
@@ -223,10 +226,26 @@ class CatalogApi:
         installed = self._installed_by_id()
         ids = dict.fromkeys([detail.get("id"), *[row["id"] for row in layouts]])
         detail["installed"] = [row for package in ids for row in installed.get(package, [])]
+        detail["installed"] += self._own_projects(set(ids))
+        for row in detail["installed"]:
+            row["layout"] = plates.layout_at(Path(row["root"])) if layouts else None
         if not client.is_catalog_file(detail.get("cover_url")):
             detail["cover_url"] = None
         detail["screenshots"] = [url for url in detail.get("screenshots") or [] if client.is_catalog_file(url)][:4]
         return detail
+
+    def _own_projects(self, ids: set) -> list[dict]:
+        """Os projetos de onde a pessoa publicou esta UI, que não vieram do catálogo."""
+        rows = []
+        for root in list_projects(self._projects_root()):
+            settings = storage.peek_settings(root) or {}
+            link = settings.get(PUBLISHED_KEY)
+            if isinstance(settings.get(ci.CATALOG_KEY), dict) or not isinstance(link, dict) or link.get("package_id") not in ids:
+                continue
+            rows.append({
+                **_installed_row({**link, "root": str(root), "project": str(settings.get("name") or root.name)}), "mine": True,
+            })
+        return rows
 
     def catalog_open_link(self, url: str) -> None:
         """Links externos (perfil, Discord, termos) só no navegador do sistema."""
@@ -248,7 +267,10 @@ class CatalogApi:
         archive = client.download(package_id, folder / "package.zip", max_size=limit, preview=preview)
         self._emit("catalog_step", {"step": "validate"})
         contents = cp.validate_package(archive, folder / "content", expected_sha256=sha)
-        package = {"id": detail.get("id"), "sha256": sha, "author": (detail.get("author") or {}).get("name")}
+        package = {
+            "id": detail.get("id"), "sha256": sha, "author": (detail.get("author") or {}).get("name"),
+            "family": detail.get("family") if contents.manifest.get("layout") else None,
+        }
         return contents, package
 
     @_requires_catalog
@@ -290,10 +312,11 @@ class CatalogApi:
             return _error(exc)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
-        mine = next((item for item in (getattr(self, "_published_cache", None) or (0, []))[1] if item["id"] == package_id), None)
+        ui_id = package.get("family") or package_id  # a UI, seja qual for a versão de HP e MP baixada
+        mine = next((item for item in (getattr(self, "_published_cache", None) or (0, []))[1] if item["id"] == ui_id), None)
         if mine is not None:  # baixei de volta uma UI minha: o próximo envio é uma versão nova dela
             _save_published_meta(result.project.root, {
-                "package_id": package_id, "name": mine["name"], "version": contents.manifest["version"],
+                "package_id": ui_id, "name": mine["name"], "version": contents.manifest["version"],
                 "type": contents.manifest["type"],
             })
         self._open_path = None
@@ -338,6 +361,11 @@ class CatalogApi:
         for row in rows:
             update = updates.get(row["package_id"])
             row["update"] = {"version": update.get("version")} if update and update.get("version") != row["version"] else None
+            if row["update"]:
+                # Versão que saiu deste mesmo projeto: ele já é ela.
+                sent = _published_meta(Path(row["root"])) or {}
+                if sent.get("package_id") == row["package_id"] and _version_key(row["update"]["version"]) <= _version_key(sent.get("version")):
+                    row["update"] = None
             row["removed"] = row["package_id"] in removed
             row["update_hidden"] = bool(row["update"]) and f"{row['root']}@{row['update']['version']}" in hidden
         self._mark_other_language(rows, offline)
@@ -678,7 +706,7 @@ class CatalogApi:
             title = str(settings.get("name") or root.name)
             links = [settings.get(PUBLISHED_KEY), settings.get(ci.CATALOG_KEY)]
             link = next((value for value in links if isinstance(value, dict) and isinstance(value.get("package_id"), str)), None)
-            package_id = link["package_id"] if link else names.get(plain(title))
+            package_id = (link.get("family") or link["package_id"]) if link else names.get(plain(title))
             if package_id:
                 found.setdefault(package_id, []).append({
                     "root": str(root), "title": title, "version": link.get("version") if link else None,
@@ -792,6 +820,7 @@ class CatalogApi:
         game = project.game_dir
         sample = _text_sample(texts)
         suggestions = _cover_suggestions(project)
+        account = self._submit_account(project)
         return {
             "name": project.name,
             "xml": xml,
@@ -810,13 +839,109 @@ class CatalogApi:
             "cover_default": _cover_default(xml, suggestions, game),
             "game_language": text_data.current_language(game) if game is not None else None,
             "origin": {"package_id": origin.get("package_id"), "version": origin.get("version"), "name": origin.get("name")} if origin else None,
-            "published": _published_meta(project.root),
+            "published": account["published"],
             "cover_size": COVER_SIZE,
             "bottom": {
                 "available": alt_layout.available(project),
-                "model": storage.ProjectStore(project.root).settings().get(alt_layout.MODEL_KEY),
+                "model": account["model"],
+                "layout": plates.current(project),
+                "paired": self._paired(project, account),
             },
         }
+
+    def _from_account(self, published: dict | None, origin: dict, model: str | None) -> dict:
+        """O vínculo com a publicação, confirmado pela conta: um projeto baixado de volta não o tem guardado.
+
+        Quem diz que a UI é da pessoa é o servidor (`/v1/me/packages`); nada disso vai no pacote. `other`: o pacote
+        da outra versão de HP e MP, para buscar a placa dela quando o projeto não a tem.
+        """
+        found = {"published": published, "model": model, "other": None}
+        package_id = (published or {}).get("package_id") or origin.get("family") or origin.get("package_id")
+        if not package_id or not self._catalog_enabled():
+            return found
+        try:
+            client = self._catalog()
+            if not client.logged_in():
+                return found
+            rows = [
+                row for row in client.my_packages().get("items") or []
+                if isinstance(row, dict) and "removed" not in (row.get("package_status"), row.get("status"))
+            ]
+            linked = next((row for row in rows if row.get("id") == package_id), None)
+            if linked is not None and linked.get("layout") == alt_layout.LAYOUT:
+                package_id = linked.get("family")  # projeto antigo, que só conhecia o pacote de baixo
+            # O envio mais novo primeiro; um recusado não gasta o número da versão.
+            row = next((item for item in rows if item.get("id") == package_id and item.get("status") != "rejected"), None)
+            if row is None:
+                return found
+            found["published"] = {"package_id": package_id, "name": row.get("name"), "version": row.get("version"), "type": row.get("type")}
+            detail = client.package(package_id)
+            layouts = {str(item.get("layout")): item for item in detail.get("layouts") or [] if isinstance(item, dict)}
+            found["other"] = {name: str(item["id"]) for name, item in layouts.items() if isinstance(item.get("id"), str)} or None
+            if model is None and published is None and found["other"] and alt_layout.LAYOUT in found["other"]:
+                files = client.package(found["other"][alt_layout.LAYOUT]).get("files") or {}
+                names = (_BOTTOM_MODEL.fullmatch(str(name).lower()) for name in files.get("dds") or [])
+                found["model"] = next((name[1] for name in names if name), None)
+        except _KNOWN:
+            pass  # sem internet, ou ainda sem versão aprovada: vale o que o projeto guarda
+        return found
+
+    def _submit_account(self, project: Project) -> dict:
+        return self._from_account(
+            _published_meta(project.root), ci.origin(project.root) or {},
+            storage.ProjectStore(project.root).settings().get(alt_layout.MODEL_KEY),
+        )
+
+    @staticmethod
+    def _paired(project: Project, account: dict) -> bool:
+        """As duas versões de HP e MP já existem: guardadas no projeto ou, se só há a de baixo, no catálogo."""
+        layout = plates.current(project)
+        if plates.stored(project, plates.other(layout)) is not None:
+            return True
+        return layout == plates.BOTTOM and plates.TOP in (account["other"] or {})
+
+    @contextlib.contextmanager
+    def _plate_source(self, project: Project, layout: str, package_id: str | None):
+        """A pasta com a outra placa e o pacote dela: a guardada no projeto ou a do pacote irmão."""
+        origin = ci.origin(project.root)
+        saved = plates.stored_package(project, layout)
+        if plates.stored(project, layout) is not None and (
+            origin is None or not saved or saved.get("version") == origin.get("version") or not package_id
+        ):
+            yield plates.stored(project, layout), saved
+            return
+        if not package_id:
+            raise ci.InstallError("no_other_layout")
+        folder = Path(tempfile.mkdtemp(prefix="gf-ui-catalog-"))
+        try:
+            # É a mesma UI que a pessoa já baixou: não conta outro download.
+            contents, package = self._download_validated(package_id, folder, preview=True)
+            if (contents.manifest.get("layout") or plates.TOP) != layout:
+                raise ci.InstallError("no_other_layout")
+            yield contents.folder, {"package_id": package["id"], "version": contents.manifest["version"], "sha256": package["sha256"]}
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
+    def catalog_switch_layout(self, root: str, layout: str, package_id: str | None = None) -> dict:
+        """Troca HP e MP de lugar no mesmo projeto e o abre. `package_id`: o pacote da outra versão."""
+        if layout not in plates.LAYOUTS:
+            return {"error": "no_other_layout"}
+        project = self._project if self._project is not None and self._is_current(Path(root)) else Project.load(Path(root))
+        backup = None
+        try:
+            if plates.current(project) != layout:
+                origin = ci.origin(project.root)
+                with self._plate_source(project, layout, package_id) as (folder, package):
+                    if origin is not None and package.get("version") and package["version"] != origin.get("version"):
+                        # O resto da UI ainda é da versão antiga: o aviso de atualização continua.
+                        package = {**package, "version": origin.get("version")}
+                    _files, backup = plates.switch(project, layout, folder, package)
+        except _KNOWN as exc:
+            return _error(exc)
+        self._open_path = None
+        self._load_project(project.root)
+        self._open_path = self._last_file()
+        return {"ok": True, "name": project.name, "backup": str(backup) if backup else None, "state": self.shell_state()}
 
     def catalog_component_cover(self, kind: str, project_root: str | None = None) -> dict:
         """A capa de um componente: a peça de perto (PNG 1280×768)."""
@@ -856,12 +981,30 @@ class CatalogApi:
     def _prepare_bottom(self, project: Project, meta: dict, model: str) -> tuple[cs.Prepared, list[cs.EncodedImage]]:
         """O pacote completo com a placa embaixo e as duas fotinhas da escolha (embaixo, em cima)."""
         above = cs.cover_from_png(alt_layout.photo(project))
-        suffix = " HP embaixo"
-        name = meta["name"][:cp.NAME_MAX - len(suffix)].rstrip() + suffix
         with alt_layout.project_with_plate_below(project, model) as below:
-            photo = cs.cover_from_png(alt_layout.photo(below))
-            prepared = cs.prepare(below, {**meta, "name": name, "layout": alt_layout.LAYOUT}, self._progress("catalog"))
-        return prepared, [photo, above]
+            return self._prepare_below(below, meta), [cs.cover_from_png(alt_layout.photo(below)), above]
+
+    def _prepare_below(self, below: Project, meta: dict) -> cs.Prepared:
+        name = meta["name"][:cp.NAME_MAX - len(ci.BOTTOM_SUFFIX)].rstrip() + ci.BOTTOM_SUFFIX
+        return cs.prepare(below, {**meta, "name": name, "layout": alt_layout.LAYOUT}, self._progress("catalog"))
+
+    def _prepare_pair(self, project: Project, meta: dict) -> tuple[cs.Prepared, cs.Prepared, list[cs.EncodedImage]]:
+        """As duas versões de um projeto que tem as duas placas, seja qual for a que vale agora."""
+        layout = plates.current(project)
+        wanted = plates.other(layout)
+        packages = self._submit_account(project)["other"] or {}
+        with (
+            self._plate_source(project, wanted, packages.get(wanted)) as (folder, _package),
+            plates.with_layout(project, wanted, folder) as copy,
+        ):
+            above, below = (project, copy) if layout == plates.TOP else (copy, project)
+            photos = [cs.cover_from_png(alt_layout.photo(item)) for item in (below, above)]
+            prepared = cs.prepare(above, meta, self._progress("catalog"))
+            try:
+                return prepared, self._prepare_below(below, meta), photos
+            except BaseException:
+                shutil.rmtree(prepared.folder, ignore_errors=True)
+                raise
 
     def catalog_cover_scenes(self, files: list[str], project_root: str | None = None) -> list[dict]:
         """Cenas das janelas escolhidas em 1280×768, cada uma onde o jogo a põe (as mesmas regras
@@ -995,11 +1138,17 @@ class CatalogApi:
         images = [shots[token] for token in screenshots if token in shots]
         model = form.get("bottom_model") if meta["type"] == "ui" else None
         model = model if isinstance(model, str) and alt_layout.available(project) else None
+        pair = meta["type"] == "ui" and bool(form.get("pair"))
+        if pair:
+            model = None  # as placas são as do projeto
         prepared = bottom = None
         try:
             cover = cover_image if cover_image is not None else cs.cover_from_png(png)
             self._emit("catalog_step", {"step": "package"})
-            prepared = cs.prepare(project, meta, self._progress("catalog"))
+            if pair:
+                prepared, bottom, photos = self._prepare_pair(project, meta)
+            else:
+                prepared = cs.prepare(project, meta, self._progress("catalog"))
             if model:  # as duas ficam prontas antes de subir a primeira
                 bottom, photos = self._prepare_bottom(project, meta, model)
             result = cs.submit(
@@ -1017,7 +1166,7 @@ class CatalogApi:
                 if item is not None:
                     shutil.rmtree(item.folder, ignore_errors=True)
         store = storage.ProjectStore(project.root)
-        if meta["type"] == "ui" and store.settings().get(alt_layout.MODEL_KEY) != model:
+        if meta["type"] == "ui" and not pair and store.settings().get(alt_layout.MODEL_KEY) != model:
             store.save_settings_values({**store.settings(), alt_layout.MODEL_KEY: model})
         shots.clear()
         self._published_expired()

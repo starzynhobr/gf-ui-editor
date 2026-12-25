@@ -207,3 +207,11 @@ Login do Discord testado no ar em 01/12/2026 (StarzynhoBR entrou como moderador;
 - Lista: `component` e `pieces` em cada item; filtro `?component=`. `pieces` = as peças que dá para levar a outro projeto. Numa UI ou ajuste parcial, só vem preenchido com `allows_derivatives` ligado.
 - `POST /v1/packages/{id}/use`: usou a peça no projeto, conta como download (a prévia baixa com `?preview=1` e não conta).
 - No editor: `components.extract`/`cover` montam o pacote e a capa; `components_catalog` e `{"package": id}` em `web_api/components.py` trazem para o projeto. Componente não aparece em Instalados.
+
+### Um projeto por UI (25/12/2026)
+
+- No PC as duas versões são **um projeto só** (`plates.py`): a placa que vale fica em `ui/`; a outra, em `.plates/<top|bottom>/`, com o que a pessoa editou nela. Trocar (`catalog_switch_layout`) copia uma no lugar da outra; sem ela guardada, baixa o pacote irmão com `?preview=1`.
+- Importar uma placa que fica em outro lugar guarda a atual, e o projeto passa a ter as duas.
+- O envio de um projeto com as duas (`pair`) manda os dois pacotes, seja qual for a placa em uso. Sem a de baixo, vale o modelo escolhido, como antes.
+- O servidor não mudou: continuam dois pacotes da mesma família. A origem no `project.db` guarda `family` (a UI) além de `package_id` (a versão em uso).
+- O dono é reconhecido por `/v1/me/packages`: nada que identifique a pessoa vai no .zip.

@@ -139,6 +139,15 @@ function Components({ start, onDone }: { start?: StartPiece; onDone: (spec: Comp
           <div className="gf-components-list min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
             {start && <CatalogShelf items={catalogItems} loading={catalogOn && pieces === undefined} error={typeof pieces === 'string' ? pieces : ''} value={spec?.package} onSelect={(id) => setSpec({ kind, package: id })} />}
             {!list && <p className="text-muted">{t('Carregando…')}</p>}
+            {list?.saved && (
+              <section data-testid="components-saved">
+                <div className="font-semibold text-text">{t('Deste projeto')}</div>
+                <p className="mb-2 text-[12px] leading-snug text-muted">{t('O projeto guarda as duas placas, com o que você editou em cada uma.')}</p>
+                <button className="btn w-full" onClick={() => onDone({ kind: 'plate', saved: list.saved! })} data-testid="components-switch">
+                  {list.saved === 'bottom' ? t('Trocar para HP e MP embaixo') : t('Trocar para HP e MP em cima')}
+                </button>
+              </section>
+            )}
             {list?.models.map(({ place, items }) => (
               <HudModelGrid
                 key={place}

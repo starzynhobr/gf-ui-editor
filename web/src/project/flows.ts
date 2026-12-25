@@ -19,6 +19,7 @@ import { openUiCheckDialog } from './UiCheckDialog'
 import { openUiUpdateDialog } from './UiUpdateDialog'
 import { openComponentsDialog, type StartPiece } from './ComponentsDialog'
 import { isError as isCatalogError } from '../catalog/catalogApi'
+import { switchPlates } from '../catalog/actions'
 import { expireExplore } from '../catalog/exploreCache'
 import { errorMessage as catalogErrorMessage } from '../catalog/labels'
 import { openOfficialControlsDialog, openOfficialReferenceDialog } from './OfficialDialogs'
@@ -418,6 +419,10 @@ export async function openComponents(start?: StartPiece): Promise<void> {
   try {
     const spec = await openComponentsDialog(start)
     if (!spec) return
+    if (spec.saved) {
+      await switchPlates(root, spec.saved)
+      return
+    }
     const result = await withProgress(t('Importando o componente…'), () => toolsApi.componentsImport(spec))
     if (isCatalogError(result)) {
       await message('error', title, catalogErrorMessage(result))

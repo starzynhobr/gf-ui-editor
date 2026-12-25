@@ -27,6 +27,10 @@ export interface InstalledRow {
   language: string | null
   installed_at: string | null
   sent: boolean
+  /** Onde HP e MP estão agora, numa UI que tem as duas versões. */
+  layout?: LayoutId | null
+  /** O projeto de onde publiquei a UI (não foi baixado). */
+  mine?: boolean
   update?: { version: string } | null
   /** "Agora não" na tela inicial, para esta versão. */
   update_hidden?: boolean
@@ -240,7 +244,14 @@ export interface SubmitInfo {
   /** Nome da skill de cada ícone, quando o jogo diz (C_Spell + T_Spell). */
   icon_skills?: Record<string, string>
   /** Versão com HP e MP embaixo: se dá para gerar e o modelo do último envio. */
-  bottom?: { available: boolean; model: string | null }
+  bottom?: {
+    available: boolean
+    model: string | null
+    /** Onde HP e MP estão agora neste projeto. */
+    layout?: LayoutId
+    /** O projeto já tem as duas versões: vão juntas, com as placas dele. */
+    paired?: boolean
+  }
 }
 
 export interface CoverScene {
@@ -301,6 +312,8 @@ export interface SubmitForm {
   component?: ComponentKind | null
   /** Modelo da versão com HP e MP embaixo que vai junto; nulo = não vai. */
   bottom_model?: string | null
+  /** Mandar as duas placas do projeto (HP e MP em cima e embaixo). */
+  pair?: boolean
 }
 
 export interface SubmitResult {
@@ -456,6 +469,8 @@ export const catalogApi = {
     change<Result<{ ok: true; version: string; published: boolean; backup: string | null; text_warnings: string[]; state: import('../api').ShellState }>>(
       'catalog_update', root, force,
     ),
+  switchLayout: (root: string, layout: LayoutId, packageId?: string) =>
+    change<Result<{ ok: true; name: string; backup: string | null; state: import('../api').ShellState }>>('catalog_switch_layout', root, layout, packageId ?? null),
   openLink: (url: string) => call<void>('catalog_open_link', url),
   login: () => call<{ status: string }>('catalog_login'),
   loginCancel: () => call<void>('catalog_login_cancel'),

@@ -6069,14 +6069,69 @@
     "es_ES": "Abrir proyecto",
     "fr_FR": "Ouvrir le projet"
   },
-  "Instalar outra cópia": {
-    "en_US": "Install another copy",
-    "es_ES": "Instalar otra copia",
-    "fr_FR": "Installer une autre copie"
-  },
   "Reinstalar": {
     "en_US": "Reinstall",
     "es_ES": "Reinstalar",
     "fr_FR": "Réinstaller"
+  },
+  "Deste projeto": {
+    "en_US": "From this project",
+    "es_ES": "De este proyecto",
+    "fr_FR": "De ce projet"
+  },
+  "O projeto guarda as duas placas, com o que você editou em cada uma.": {
+    "en_US": "The project keeps both plates, with your edits in each one.",
+    "es_ES": "El proyecto guarda las dos placas, con lo que editaste en cada una.",
+    "fr_FR": "Le projet garde les deux plaques, avec vos modifications dans chacune."
+  },
+  "Trocar para HP e MP embaixo": {
+    "en_US": "Switch to HP and MP at the bottom",
+    "es_ES": "Cambiar a HP y MP abajo",
+    "fr_FR": "Passer à HP et MP en bas"
+  },
+  "Trocar para HP e MP em cima": {
+    "en_US": "Switch to HP and MP at the top",
+    "es_ES": "Cambiar a HP y MP arriba",
+    "fr_FR": "Passer à HP et MP en haut"
+  },
+  "Só a placa de HP e MP muda; o resto do projeto continua como está. A placa de agora fica guardada no projeto, para você trocar de volta quando quiser.": {
+    "en_US": "Only the HP and MP plate changes; the rest of the project stays as it is. The current plate is kept in the project, so you can switch back whenever you want.",
+    "es_ES": "Solo cambia la placa de HP y MP; el resto del proyecto queda como está. La placa actual se guarda en el proyecto, para volver a ella cuando quieras.",
+    "fr_FR": "Seule la plaque HP et MP change ; le reste du projet reste tel quel. La plaque actuelle est gardée dans le projet, pour y revenir quand vous voulez."
+  },
+  "Trocando a placa…": {
+    "en_US": "Switching the plate…",
+    "es_ES": "Cambiando la placa…",
+    "fr_FR": "Changement de la plaque…"
+  },
+  "\"{name}\" está com HP e MP embaixo.": {
+    "en_US": "\"{name}\" now has HP and MP at the bottom.",
+    "es_ES": "\"{name}\" tiene HP y MP abajo.",
+    "fr_FR": "« {name} » a maintenant HP et MP en bas."
+  },
+  "\"{name}\" está com HP e MP em cima.": {
+    "en_US": "\"{name}\" now has HP and MP at the top.",
+    "es_ES": "\"{name}\" tiene HP y MP arriba.",
+    "fr_FR": "« {name} » a maintenant HP et MP en haut."
+  },
+  "Este é o seu projeto \"{project}\".": {
+    "en_US": "This is your project \"{project}\".",
+    "es_ES": "Este es tu proyecto \"{project}\".",
+    "fr_FR": "C'est votre projet « {project} »."
+  },
+  "Enviar as duas versões: HP e MP em cima e embaixo": {
+    "en_US": "Submit both versions: HP and MP at the top and at the bottom",
+    "es_ES": "Enviar las dos versiones: HP y MP arriba y abajo",
+    "fr_FR": "Envoyer les deux versions : HP et MP en haut et en bas"
+  },
+  "O projeto tem as duas placas. No catálogo é uma UI só, e quem baixa escolhe onde ficam HP e MP.": {
+    "en_US": "The project has both plates. In the catalog it is a single UI, and whoever downloads it chooses where HP and MP go.",
+    "es_ES": "El proyecto tiene las dos placas. En el catálogo es una sola UI, y quien la descarga elige dónde van HP y MP.",
+    "fr_FR": "Le projet a les deux plaques. Dans le catalogue, c'est une seule UI, et la personne qui la télécharge choisit où vont HP et MP."
+  },
+  "Esta UI não tem a outra versão de HP e MP no catálogo.": {
+    "en_US": "This UI doesn't have the other HP and MP version in the catalog.",
+    "es_ES": "Esta UI no tiene la otra versión de HP y MP en el catálogo.",
+    "fr_FR": "Cette UI n'a pas l'autre version de HP et MP dans le catalogue."
   }
 }

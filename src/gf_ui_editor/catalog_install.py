@@ -151,6 +151,17 @@ def create_official_project(
     return project, missing
 
 
+BOTTOM_SUFFIX = " HP embaixo"  # nome do pacote irmão, que no PC é a mesma UI
+
+
+def ui_name(manifest: dict) -> str:
+    """O nome da UI, sem dizer qual das duas versões de HP e MP é."""
+    name = manifest["name"]
+    if manifest.get("layout") and name.endswith(BOTTOM_SUFFIX):
+        return name[:-len(BOTTOM_SUFFIX)].rstrip() or name
+    return name
+
+
 def unique_project_name(name: str, projects_root: Path) -> str:
     """Nome livre: "STZ-UI", "STZ-UI 2"… (pasta do projeto e do UICustom)."""
     from .project import projects_publishing_to
@@ -252,7 +263,8 @@ def _origin(contents: PackageContents, package: dict, applied: list[str], extras
     texts = contents.texts or {"files": {}}
     return {
         "package_id": package.get("id"),
-        "name": contents.manifest["name"],
+        "family": package.get("family") or package.get("id"),  # a UI: a mesma nas duas versões de HP e MP
+        "name": ui_name(contents.manifest),
         "type": contents.manifest["type"],
         "version": contents.manifest["version"],
         "sha256": package.get("sha256"),
@@ -266,7 +278,7 @@ def _origin(contents: PackageContents, package: dict, applied: list[str], extras
     }
 
 
-def _settle(project: Project, applied: list[str]) -> None:
+def settle(project: Project, applied: list[str]) -> None:
     """Os arquivos do pacote passam a ser a base: "alterado" = mexido depois de instalar."""
     for name in applied:
         path = project.ui_dir / name
@@ -315,7 +327,7 @@ def install(
     """
     if contents.texts is not None:
         check_texts_language(contents.texts["language"], game_dir)  # antes de criar qualquer coisa
-    name = unique_project_name(contents.manifest["name"], projects_root)
+    name = unique_project_name(ui_name(contents.manifest), projects_root)
     project, missing = create_official_project(name, game_dir, projects_root, progress)
     try:
         applied = _apply_ui(project, contents, [])
@@ -323,7 +335,7 @@ def install(
         applied_lower = {item.lower() for item in applied}
         missing = [item for item in missing if item.lower() not in applied_lower]
         warnings = _apply_texts(project, contents, None)
-        _settle(project, applied)
+        settle(project, applied)
         storage.ProjectStore(project.root).save_settings_values(
             {CATALOG_KEY: _origin(contents, {**package, "sent": send_to_game}, applied, extras)}
         )
@@ -367,6 +379,7 @@ def update(
     data = origin(project.root)
     if data is None:
         raise InstallError("not_from_catalog")
+    package = {"family": data.get("family"), **{key: value for key, value in package.items() if value is not None}}
     if package.get("id") and data.get("package_id") and package["id"] != data["package_id"]:
         raise InstallError("other_package")
     changes = local_changes(project)
@@ -379,7 +392,7 @@ def update(
     applied = _apply_ui(project, contents, list(data.get("files") or []))
     extras = _apply_extras(project, contents, data.get("extras") or {})
     warnings = _apply_texts(project, contents, data.get("texts"))
-    _settle(project, applied)
+    settle(project, applied)
     sent = data.get("sent") if send_to_game is None else send_to_game
     storage.ProjectStore(project.root).save_settings_values(
         {CATALOG_KEY: _origin(contents, {**package, "sent": sent}, applied, extras)}
@@ -411,6 +424,6 @@ def package_digest(path: Path) -> str:
 
 __all__ = [
     "CATALOG_KEY", "InstallError", "InstallResult", "PackageError", "check_texts_language",
-    "create_official_project", "install", "installed_packages", "local_changes", "origin",
+    "create_official_project", "install", "installed_packages", "local_changes", "origin", "settle", "ui_name",
     "package_digest", "remember_texts_language", "texts_language", "unique_project_name", "update",
 ]

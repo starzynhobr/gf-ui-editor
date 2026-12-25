@@ -498,7 +498,7 @@ class _Handler(BaseHTTPRequestHandler):
             mine += [
                 {"id": package["id"], "submission_id": None, "status": "approved", "package_status": "active",
                  "type": package.get("type"), "language": package.get("language"),
-                 "family": package.get("family") or package["id"],
+                 "family": package.get("family") or package["id"], "layout": package.get("layout"),
                  "name": package["name"], "version": package["version"], "reason": None}
                 for package in self.server.fake.packages.values()
                 if package["author"]["id"] == user["id"] and package["id"] not in self.server.fake.removed

@@ -160,4 +160,23 @@ describe('seletor de projeto no envio', () => {
       ),
     )
   })
+
+  it('projeto baixado que é meu já vem como versão nova, com as duas placas juntas', async () => {
+    fake.submitInfo.mockResolvedValue({
+      ...makeInfo('Lua de Neon'),
+      origin: { package_id: 'pkg_low', version: '1.0.2', name: 'Lua de Neon' },
+      published: { package_id: 'pkg_neon', name: 'Lua de Neon', version: '1.0.2', type: 'ui' },
+      bottom: { available: false, model: null, layout: 'bottom', paired: true },
+    })
+    render(<SubmitTab />)
+    await waitFor(() => expect((screen.getByLabelText('Versão') as HTMLInputElement).value).toBe('1.0.3'))
+    expect(screen.getByTestId('catalog-update-of').textContent).toContain('Lua de Neon')
+    expect((screen.getByTestId('catalog-pair-toggle') as HTMLInputElement).checked).toBe(true)
+    expect(screen.queryByTestId('catalog-bottom')).toBeNull()
+    fireEvent.click(screen.getByTestId('catalog-terms'))
+    await waitFor(() => expect((screen.getByTestId('catalog-send') as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(screen.getByTestId('catalog-send'))
+    await waitFor(() => expect(fake.submit).toHaveBeenCalled())
+    expect(fake.submit.mock.calls[0][0]).toMatchObject({ package_id: 'pkg_neon', pair: true, bottom_model: null })
+  })
 })

@@ -1,12 +1,12 @@
 // Fluxos do catálogo: instalar, abrir para editar e atualizar (perguntas e avisos da casca).
-import { withProgress } from '../actions'
+import { publishToGame, withProgress } from '../actions'
 import { errorText } from '../api'
 import { call } from '../bridge'
 import { t } from '../i18n'
 import { setShell, showStatus } from '../store'
 import { confirmDiscard } from '../shell/saving'
 import { ask, confirm, message } from '../ui/dialogs'
-import { catalogApi, isError, type CatalogError, type PackageSummary, type Variant } from './catalogApi'
+import { catalogApi, isError, type CatalogError, type LayoutId, type PackageSummary, type Variant } from './catalogApi'
 import { closeCatalog } from './index'
 import { errorMessage, LANGUAGE_NAMES } from './labels'
 
@@ -317,4 +317,38 @@ export function usePiece(item: Pick<PackageSummary, 'id' | 'name' | 'type' | 'au
   void import('../project/flows').then(({ openComponents }) =>
     openComponents({ id: packageId, name: item.name, type: item.type, author: item.author.name, kinds: item.pieces ?? [] }),
   )
+}
+
+/** Troca HP e MP de lugar no mesmo projeto e o manda para o jogo. `packageId`: de onde baixar a outra placa. */
+export async function switchPlates(root: string, layout: LayoutId, packageId?: string): Promise<boolean> {
+  const title = layout === 'bottom' ? t('Trocar para HP e MP embaixo') : t('Trocar para HP e MP em cima')
+  const yes = await confirm(
+    title,
+    t('Só a placa de HP e MP muda; o resto do projeto continua como está. A placa de agora fica guardada no projeto, para você trocar de volta quando quiser.'),
+    { no: t('Cancelar'), yes: t('Trocar') },
+  )
+  if (!yes || !(await confirmDiscard())) return false
+  let result
+  try {
+    result = await withProgress(t('Trocando a placa…'), () => catalogApi.switchLayout(root, layout, packageId))
+  } catch (error) {
+    await message('error', title, errorText(error))
+    return false
+  }
+  if (isError(result)) {
+    await showError(title, result)
+    return false
+  }
+  setShell(result.state, { view: 'workspace' })
+  closeCatalog()
+  const { choice } = await ask({
+    title,
+    text: layout === 'bottom' ? t('"{name}" está com HP e MP embaixo.', { name: result.name }) : t('"{name}" está com HP e MP em cima.', { name: result.name }),
+    choices: [
+      { id: 'close', label: t('Fechar') },
+      { id: 'send', label: t('Enviar para o jogo'), kind: 'primary' },
+    ],
+  })
+  if (choice === 'send') await publishToGame()
+  return true
 }

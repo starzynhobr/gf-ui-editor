@@ -195,7 +195,8 @@ function initialDraft(info: SubmitInfo) {
     allows_derivatives: true,
     terms: false,
     package_id: pub?.package_id ?? null,
-    bottom_model: info.bottom?.available ? info.bottom.model : null,
+    bottom_model: info.bottom?.available && !info.bottom.paired ? info.bottom.model : null,
+    ...(info.bottom?.paired ? { pair: true } : {}),
   }
   return {
     info,
@@ -739,7 +740,7 @@ export default function SubmitTab() {
     if (info.published?.package_id && (!info.published.type || info.published.type === form.type)) {
       add(info.published.package_id, info.published.name, info.published.version)
     }
-    if (info.origin?.package_id && form.type !== 'component') {
+    if (info.origin?.package_id && form.type !== 'component' && info.bottom?.layout !== 'bottom') {
       add(info.origin.package_id, info.origin.name, info.origin.version)
     }
     return list
@@ -861,7 +862,16 @@ export default function SubmitTab() {
           {form.type === 'texts' && !form.package_id && (
             <VariantOfField form={form} onChange={(id) => set('variant_of', id)} />
           )}
-          {form.type === 'ui' && info.bottom?.available && (
+          {form.type === 'ui' && info.bottom?.paired && (
+            <div className="gf-catalog-bottom" data-testid="catalog-pair">
+              <label className="gf-catalog-check">
+                <input type="checkbox" checked={!!form.pair} onChange={(event) => set('pair', event.currentTarget.checked)} data-testid="catalog-pair-toggle" />
+                {t('Enviar as duas versões: HP e MP em cima e embaixo')}
+              </label>
+              <p className="gf-catalog-field-hint">{t('O projeto tem as duas placas. No catálogo é uma UI só, e quem baixa escolhe onde ficam HP e MP.')}</p>
+            </div>
+          )}
+          {form.type === 'ui' && info.bottom?.available && !info.bottom.paired && (
             <BottomVersionField model={form.bottom_model ?? null} projectRoot={targetRoot ?? null} onChange={(model) => set('bottom_model', model)} />
           )}
           <label className="gf-catalog-check">

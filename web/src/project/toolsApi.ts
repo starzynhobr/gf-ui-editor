@@ -126,6 +126,8 @@ export interface ComponentSpec {
   source?: string
   /** Uma UI em .zip. */
   zip?: string
+  /** A outra placa do próprio projeto, guardada quando HP e MP trocaram de lugar. */
+  saved?: 'top' | 'bottom'
   /** Um pacote do catálogo: componente, ou UI que empresta peças. */
   package?: string
   recolor?: boolean
@@ -141,6 +143,7 @@ export interface CatalogPiece {
 export interface ComponentList {
   models: { place: string; items: { id: string; name: string; image: string }[] }[]
   sources: { root: string; name: string }[]
+  saved?: 'top' | 'bottom' | null
 }
 export interface ComponentPreview {
   screen?: string

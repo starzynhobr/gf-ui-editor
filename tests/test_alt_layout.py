@@ -7,7 +7,7 @@ import zipfile
 
 import pytest
 
-from gf_ui_editor import alt_layout, catalog_package, catalog_submit, project as project_module, ui_health
+from gf_ui_editor import alt_layout, catalog_install, catalog_package, components, multi_resolution, plates, catalog_submit, project as project_module, ui_health
 
 from test_web_catalog import _cover, env  # noqa: F401  (fixture)
 
@@ -70,7 +70,7 @@ def test_one_send_makes_both_versions(ready, monkeypatch):
     # O projeto não muda, e a cópia de trabalho some.
     assert _files(ready._project.root) == before
     assert not list(ready._project.root.parent.glob(f"{project_module.TEMP_PREFIX}*"))
-    assert ready.catalog_submit_info()["bottom"] == {"available": True, "model": "faixa"}
+    assert ready.catalog_submit_info()["bottom"] == {"available": True, "model": "faixa", "layout": "top", "paired": False}
 
 
 def test_update_reuses_the_existing_bottom_package(ready, monkeypatch):
@@ -106,3 +106,84 @@ def test_manifest_layout_is_checked():
         with pytest.raises(catalog_package.PackageError) as error:
             catalog_package.check_manifest({**base, **bad})
         assert error.value.detail == "layout"
+
+
+def _plate_text(project) -> bytes:
+    return project.resolve("BasicChar.xml").read_bytes()
+
+
+def test_one_project_keeps_both_plates_and_sends_them(ready, monkeypatch):
+    project = ready._project
+    above = _plate_text(project)
+    assert plates.current(project) == "top" and plates.stored(project, "bottom") is None
+    # Importar uma placa de baixo não joga fora a de cima.
+    components.apply(project, components.from_model(project, "bottom", "duelo"))
+    assert plates.current(project) == "bottom" and plates.stored(project, "top") is not None
+    assert ready.components_list("plate")["saved"] == "top"
+    edited = _plate_text(project).replace(b"</Root_Node>", b"<!-- editada --></Root_Node>")
+    project.resolve("BasicChar.xml").write_bytes(edited)
+
+    result = ready.catalog_switch_layout(str(project.root), "top")
+    assert result["ok"] and result["backup"]
+    project = ready._project
+    assert plates.current(project) == "top" and _plate_text(project) == above
+    assert plates.stored(project, "top") is None  # a que vale não fica repetida
+    assert not multi_resolution.ResolutionStore(project.root).load().layout
+
+    info = ready.catalog_submit_info()
+    assert info["bottom"]["layout"] == "top" and info["bottom"]["paired"]
+    before = _files(project.root)
+    result, sent = _send(ready, monkeypatch, {"pair": True})
+    assert result["ok"] and result["bottom_error"] is None
+    top, bottom = (item["manifest"] for item in sent)
+    assert "layout" not in top and bottom["layout"] == "bottom" and bottom["name"] == "MeuTema HP embaixo"
+    assert "ui/uiobj-placa-b-duelo.dds" in [entry["path"] for entry in bottom["files"]]
+    assert _files(project.root) == before
+
+    assert ready.catalog_switch_layout(str(project.root), "bottom")["ok"]
+    assert b"editada" in _plate_text(ready._project)  # com o que a pessoa mudou nela
+    _result, again = _send(ready, monkeypatch, {"pair": True})
+    # Do outro lado sai o mesmo par, cada um no seu lugar.
+    for one, two in zip(sent, again):
+        assert one["manifest"].get("layout") == two["manifest"].get("layout")
+        assert {e["path"]: e["sha256"] for e in one["manifest"]["files"] if e["path"].endswith("BasicChar.xml")} == \
+            {e["path"]: e["sha256"] for e in two["manifest"]["files"] if e["path"].endswith("BasicChar.xml")}
+
+
+def test_catalog_ui_is_one_project_in_both_layouts(ready, env, tmp_path):  # noqa: F811
+    api, fake, _game = env
+    source = api._project
+    top = tmp_path / "top.zip"
+    meta = {"name": "Neon", "type": "ui", "version": "1.0.0"}
+    catalog_package.export_package(source, top, meta)
+    low = tmp_path / "low.zip"
+    with alt_layout.project_with_plate_below(source, "duelo") as below:
+        catalog_package.export_package(below, low, {**meta, "name": "Neon HP embaixo", "layout": "bottom"})
+    fake.add_zip(top.read_bytes(), package_id="pkg_neon_top")
+    fake.add_zip(low.read_bytes(), package_id="pkg_neon_low", variant_of="pkg_neon_top", layout="bottom")
+    layouts = [{"layout": "top", "id": "pkg_neon_top"}, {"layout": "bottom", "id": "pkg_neon_low"}]
+    for package in ("pkg_neon_top", "pkg_neon_low"):
+        fake.packages[package]["layouts"] = layouts
+
+    result = api.catalog_install("pkg_neon_low", "edit")
+    assert result["ok"] and result["name"] == "Neon"  # a UI, não "Neon HP embaixo"
+    root = api._project.root
+    row, = api.catalog_detail("pkg_neon_top")["installed"]
+    assert row["layout"] == "bottom" and row["root"] == str(root)
+    assert catalog_install.origin(root)["family"] == "pkg_neon_top"
+
+    downloads = fake.packages["pkg_neon_top"]["stats"]["downloads"]
+    assert api.catalog_switch_layout(str(root), "top", "pkg_neon_top")["ok"]
+    assert plates.current(api._project) == "top" and api._project.root == root
+    origin = catalog_install.origin(root)
+    assert origin["package_id"] == "pkg_neon_top" and origin["family"] == "pkg_neon_top"
+    assert "uiobj-placa-b-duelo.dds" not in origin["files"] and not (root / "ui" / "uiobj-placa-b-duelo.dds").exists()
+    assert not any("/" in name for name in origin["files"])  # as cópias por resolução saíram com a placa de baixo
+    assert catalog_install.local_changes(api._project) == []  # trocar não é editar
+    assert fake.packages["pkg_neon_top"]["stats"]["downloads"] == downloads
+    # De volta sem internet: a de baixo ficou guardada.
+    fake.removed.add("pkg_neon_low")
+    assert api.catalog_switch_layout(str(root), "bottom", "pkg_neon_low")["ok"]
+    assert plates.current(api._project) == "bottom" and catalog_install.origin(root)["package_id"] == "pkg_neon_low"
+    assert catalog_install.local_changes(api._project) == []
+    assert api.catalog_switch_layout(str(root), "lado")["error"] == "no_other_layout"
