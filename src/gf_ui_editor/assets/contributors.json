@@ -6,28 +6,35 @@
       "ideas",
       "qa"
     ],
-    "text": {
-      "pt_BR": [
-        "Estados dos botões (hover, pressionado, desativado)",
-        "Abrir o .dds no editor de imagem",
-        "Muitos bugs encontrados nos testes"
-      ],
-      "en_US": [
-        "Button states (hover, pressed, disabled)",
-        "Opening the .dds in the image editor",
-        "Many bugs found while testing"
-      ],
-      "es_ES": [
-        "Estados de los botones (hover, pulsado, desactivado)",
-        "Abrir el .dds en el editor de imágenes",
-        "Muchos bugs encontrados en las pruebas"
-      ],
-      "fr_FR": [
-        "États des boutons (survol, appuyé, désactivé)",
-        "Ouvrir le .dds dans l'éditeur d'images",
-        "De nombreux bugs trouvés pendant les tests"
-      ]
-    }
+    "items": [
+      {
+        "version": "0.1.0",
+        "text": {
+          "pt_BR": "Estados dos botões (hover, pressionado, desativado)",
+          "en_US": "Button states (hover, pressed, disabled)",
+          "es_ES": "Estados de los botones (hover, pulsado, desactivado)",
+          "fr_FR": "États des boutons (survol, appuyé, désactivé)"
+        }
+      },
+      {
+        "version": "0.1.0",
+        "text": {
+          "pt_BR": "Abrir o .dds no editor de imagem",
+          "en_US": "Opening the .dds in the image editor",
+          "es_ES": "Abrir el .dds en el editor de imágenes",
+          "fr_FR": "Ouvrir le .dds dans l'éditeur d'images"
+        }
+      },
+      {
+        "version": "0.1.0",
+        "text": {
+          "pt_BR": "Muitos bugs encontrados nos testes",
+          "en_US": "Many bugs found while testing",
+          "es_ES": "Muchos bugs encontrados en las pruebas",
+          "fr_FR": "De nombreux bugs trouvés pendant les tests"
+        }
+      }
+    ]
   },
   {
     "name": "Wisin",
