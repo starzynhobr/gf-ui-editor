@@ -139,7 +139,7 @@ Regras (o editor confere antes de enviar e ao instalar; o servidor confere o que
 - Só `manifest.json`, `texts.json` e `ui/*.xml`, `ui/*.dds` e `ui/<L>x<A>/*.xml` (nenhuma outra subpasta em `ui/`). Nada de caminho absoluto, `..`, link, nome reservado do Windows, `:`.
 - `extras/<caminho no jogo>.dds`: só os nomes de `game_extras.TEXTURES` (a mesma lista em `server/catalog/src/extras.ts`), até 1 MB cada; ao instalar, só entra com o tamanho da imagem original. O editor que entende manda `X-Package-Features: extras`; sem o cabeçalho, o download de um pacote com `extras/` responde 426 `update_editor`.
 - Todo arquivo listado em `files` com sha256 e tamanho batendo; nada fora da lista.
-- Limites: ≤ 900 arquivos, ≤ 200 MB descompactado, DDS ≤ 4096 em cada lado e cabeçalho coerente com o tamanho.
+- Limites: ≤ 900 arquivos, ≤ 300 MB descompactado (acima de 200 MB, só editores que mandam `large`), DDS ≤ 4096 em cada lado e cabeçalho coerente com o tamanho.
 - XML sem `<!DOCTYPE>`/`<!ENTITY>`; regravado pelo escritor do editor.
 - Textos: cp1252, sem `|`, sem linha começando com `dígitos|`, mesmo número de colunas do registro do jogo.
 

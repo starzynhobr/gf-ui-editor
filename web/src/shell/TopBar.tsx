@@ -16,7 +16,7 @@ import { useOfficial } from '../project/official'
 import { openResolutionsDialog } from '../resolutions/ResolutionsDialog'
 import { sizeLabel, versionOf } from '../resolutions/resolutionsApi'
 import {
-  convertProjectToLight, exportTexts, openOfficialCompare, openOfficialReference, openUiCheck, resolveGameError, saveProjectVersion, showCleanup, showExtras, showPull, showVersions,
+  convertProjectToLight, exportTexts, openOfficialCompare, openOfficialReference, openComponents, openUiCheck, openUiUpdate, resolveGameError, saveProjectVersion, showCleanup, showExtras, showPull, showVersions,
 } from '../project/flows'
 
 export default function TopBar() {
@@ -64,7 +64,8 @@ export default function TopBar() {
       { label: t('Tela inicial'), icon: 'home', onClick: () => void goHome() },
       { label: t('Fechar projeto'), icon: 'x', disabled: !project, onClick: () => void closeProject() },
       { separator: true },
-      { label: t('Consertar UI…'), icon: 'first-aid', accent: true, disabled: !project?.game_dir, onClick: () => void openUiCheck() },
+      { label: t('Atualizar UI…'), icon: 'refresh', accent: true, disabled: !project?.game_dir, onClick: () => void openUiUpdate() },
+      { label: t('Importar componentes…'), icon: 'puzzle', disabled: !project, onClick: () => void openComponents() },
       { label: t('Resolver erro do jogo…'), icon: 'alert', onClick: () => void resolveGameError() },
       { separator: true },
       { label: t('Salvar versão…'), icon: 'save', disabled: !project, onClick: () => project && void saveProjectVersion(project.root) },
@@ -74,6 +75,7 @@ export default function TopBar() {
         label: t('Mais ferramentas'),
         icon: 'dots',
         submenu: [
+          { label: t('Consertar UI…'), icon: 'first-aid', disabled: !project?.game_dir, onClick: () => void openUiCheck() },
           { label: t('Puxar da pasta do jogo…'), icon: 'file-import', disabled: !project?.game_dir, onClick: () => project && void showPull(project.root, project.name) },
           { label: t('Imagens fora da UI…'), icon: 'image', disabled: !project?.game_dir, onClick: () => void showExtras() },
           { label: t('Exportar textos (.zip)…'), icon: 'type', disabled: !project?.game_dir, onClick: () => void exportTexts() },
@@ -177,22 +179,33 @@ export default function TopBar() {
       <button
         className="btn mr-1 h-8"
         disabled={!project?.game_dir}
-        title={t('Procura o que falta ou está quebrado nesta UI e conserta, com backup')}
-        aria-label={t('Consertar UI')}
-        data-testid="repair-ui"
-        onClick={() => void openUiCheck()}
+        title={t('Acrescenta só o que chegou com as atualizações do jogo, sem mudar o que você editou')}
+        aria-label={t('Atualizar UI')}
+        data-testid="update-ui"
+        onClick={() => void openUiUpdate()}
       >
-        <Icon name="first-aid" size={16} />
-        <span className="max-xl:hidden">{t('Consertar UI')}</span>
+        <Icon name="refresh" size={16} />
+        <span className="max-xl:hidden">{t('Atualizar UI')}</span>
         {outdated > 0 && (
           <span
             className="rounded-full bg-warning-bg px-1.5 font-mono text-[11px] text-warning"
             title={t('{count} arquivo(s) sem controles que o jogo exige', { count: outdated })}
-            data-testid="repair-count"
+            data-testid="update-count"
           >
             {outdated}
           </span>
         )}
+      </button>
+      <button
+        className="btn mr-1 h-8"
+        disabled={!project}
+        title={t('Troca a barra de HP e MP, o alvo ou a janela do personagem, nas cores desta UI')}
+        aria-label={t('Importar componentes')}
+        data-testid="components-button"
+        onClick={() => void openComponents()}
+      >
+        <Icon name="puzzle" size={16} />
+        <span className="max-xl:hidden">{t('Componentes')}</span>
       </button>
       <div className="flex">
         <button

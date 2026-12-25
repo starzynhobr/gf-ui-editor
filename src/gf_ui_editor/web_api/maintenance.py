@@ -465,17 +465,10 @@ class MaintenanceApi:
         project = getattr(self, "_project", None)
         if project is None or project.game_dir is None:
             raise ValueError("Projeto sem pasta do jogo.")
-        family_base.capture(project.game_dir)
-        reference_download.seed(project.game_dir)
-        if reference_download.needed(project.game_dir):
-            try:
-                reference_download.ensure(project.game_dir, wait=True)
-            except reference_download.DownloadError:
-                pass
-            if reference_download.needed(project.game_dir):
-                # Consertar sem a referência deixa passar controle que derruba o jogo e não cria as janelas novas.
-                self._health = (None, None)
-                return {"no_reference": True, "detail": reference_download.problem()}
+        if not self._reference_ready(project):
+            # Consertar sem a referência deixa passar controle que derruba o jogo e não cria as janelas novas.
+            self._health = (None, None)
+            return {"no_reference": True, "detail": reference_download.problem()}
         progress = getattr(self, "_progress", None)
         report = ui_health.check(project, progress("check") if progress else None)
         self._health = (project.root, report)
@@ -493,6 +486,81 @@ class MaintenanceApi:
                 }
                 for issue in report.issues
             ],
+        }
+
+    @staticmethod
+    def _reference_ready(project: Project) -> bool:
+        family_base.capture(project.game_dir)
+        reference_download.seed(project.game_dir)
+        if reference_download.needed(project.game_dir):
+            try:
+                reference_download.ensure(project.game_dir, wait=True)
+            except reference_download.DownloadError:
+                pass
+        return not reference_download.needed(project.game_dir)
+
+    # ---- atualizar a UI --------------------------------------------------------------------
+    def ui_news(self) -> dict:
+        """O que o jogo tem e a UI ainda não: controles exigidos e janelas inteiras."""
+        project = getattr(self, "_project", None)
+        if project is None or project.game_dir is None:
+            raise ValueError("Projeto sem pasta do jogo.")
+        if not self._reference_ready(project):
+            return {"no_reference": True, "detail": reference_download.problem()}
+        self._official_root = None  # a referência pode ter acabado de mudar
+        windows = ui_health.missing_windows_of(project)
+        pending.record_missing(project, len(windows))
+        return {
+            "controls": self._missing_controls(project),
+            "windows": [{"file": issue.file, "paintable": issue.paintable} for issue in windows],
+        }
+
+    def ui_update(self, controls: list[str], windows: list[str]) -> dict:
+        """Acrescenta só os controles e as janelas escolhidos; nada do que a UI já tem muda."""
+        project = getattr(self, "_project", None)
+        if project is None or project.game_dir is None:
+            raise ValueError("Projeto sem pasta do jogo.")
+        added = {"files": [], "inserted_controls": 0, "backup": None, "open_affected": False}
+        if controls:
+            added = self.official_fix_all(controls)
+        if windows:
+            backup = added["backup"] or str(versions.save_version(project, "antes de atualizar a UI"))
+            progress = getattr(self, "_progress", None)
+            files = ui_health.add_windows(project, windows, progress("fix") if progress else None)
+            added = {**added, "backup": backup, "files": [*added["files"], *files]}
+            pending.record_missing(project, len(ui_health.missing_windows_of(project)))
+        self._health = (None, None)
+        return {
+            "files": added["files"], "controls": added["inserted_controls"], "backup": added["backup"],
+            "open_affected": added["open_affected"],
+        }
+
+    # ---- refazer uma janela ----------------------------------------------------------------
+    def _window_name(self, path: str) -> tuple[Project, str]:
+        project = getattr(self, "_project", None)
+        if project is None or project.game_dir is None:
+            raise ValueError("Projeto sem pasta do jogo.")
+        relative = Path(path).resolve().relative_to(project.ui_dir.resolve())
+        if len(relative.parts) != 1 or relative.suffix.lower() != ".xml":
+            raise ValueError("Só dá para refazer janelas (.xml) da pasta principal.")
+        return project, relative.name
+
+    def window_rebuild_options(self, path: str) -> dict:
+        project, name = self._window_name(path)
+        if not self._reference_ready(project):
+            return {"no_reference": True, "detail": reference_download.problem()}
+        return ui_health.rebuild_options(project, name)
+
+    def window_rebuild(self, path: str, mode: str) -> dict:
+        """Refaz só esta janela ("paint" ou "copy"), com uma versão guardada antes."""
+        project, name = self._window_name(path)
+        backup = versions.save_version(project, f"antes de refazer {name}")
+        files = ui_health.rebuild_window(project, name, mode)
+        open_path = getattr(self, "_open_path", None)
+        self._health = (None, None)
+        return {
+            "files": files, "backup": str(backup),
+            "open_affected": open_path is not None and Path(open_path).resolve() == (project.ui_dir / name).resolve(),
         }
 
     def _missing_controls(self, project: Project) -> list[dict]:

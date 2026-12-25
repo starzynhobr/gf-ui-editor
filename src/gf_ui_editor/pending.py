@@ -84,6 +84,14 @@ def record_check(project: Project, issues: list[ui_health.Issue]) -> None:
     _save(project, data)
 
 
+def record_missing(project: Project, count: int) -> None:
+    """Quantas janelas do jogo a UI ainda não tem."""
+    data = _load(project)
+    if data["missing"] != count:
+        data["missing"] = count
+        _save(project, data)
+
+
 def _marks(controls: list[str], issues: list[list]) -> set[str]:
     return set(controls) | {f"{kind}:{','.join(ids)}" for kind, ids in issues}
 

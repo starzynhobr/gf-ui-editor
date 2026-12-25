@@ -140,10 +140,24 @@ def _covers_frame(checker: "_Checker", control: "_Control", below: list["_Contro
     )
 
 
-def import_windows(checker: "_Checker", files: list[str], step: Callable[[], None] = lambda: None, *, replace: bool = False) -> list[str]:
+def import_windows(
+    checker: "_Checker", files: list[str], step: Callable[[], None] = lambda: None, *, replace: bool = False, keep: bool = False,
+) -> list[str]:
+    """`keep`: nenhum arquivo que a UI já tem muda; a arte nova vai para um .dds com outro nome."""
     from .ui_health import _controls, _guides, _pixels, _use_texture
 
     project, changed = checker.project, []
+    names: dict[str, str] = {}
+
+    def own(name: str) -> str:
+        """O nome em que a arte pode ser gravada."""
+        if keep and name not in names:
+            root, number = Path(name).stem, 2
+            free = name
+            while project.read_path(project.ui_dir / free).is_file():
+                free, number = f"{root}-{number}.dds", number + 1
+            names[name] = free
+        return names.get(name, name)
 
     def write(name: str, fill: Callable[[Path], None]) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -196,16 +210,20 @@ def import_windows(checker: "_Checker", files: list[str], step: Callable[[], Non
             left, top, width, height = control.states[0]
             if size is not None and control.style == _IMAGE and (left >= size[0] or top >= size[1]):
                 # a própria base recorta fora da textura: é a faixa de item selecionado
-                write_texture(_HIGHLIGHT, np.full((16, 16, 4), (255, 255, 255, 60), np.uint8))
-                text = _fit(_use_texture(text, control.window_id, _HIGHLIGHT), control.window_id, 16)
+                highlight = own(_HIGHLIGHT)
+                write_texture(highlight, np.full((16, 16, 4), (255, 255, 255, 60), np.uint8))
+                text = _fit(_use_texture(text, control.window_id, highlight), control.window_id, 16)
                 continue
             if texture not in checker.textures:
-                paint(texture, texture)
+                painted = own(texture)
+                if paint(texture, painted) and painted != texture:
+                    text = _swap(text, control.window_id, painted)
                 continue
-            name = f"bg-{Path(relative).stem.lower()}-{control.window_id}.dds"
+            name = own(f"bg-{Path(relative).stem.lower()}-{control.window_id}.dds")
             if not checker.has_art(control):
-                if paint(texture, f"vl-{texture}"):
-                    text = _swap(text, control.window_id, f"vl-{texture}")
+                painted = own(f"vl-{texture}")
+                if paint(texture, painted):
+                    text = _swap(text, control.window_id, painted)
                 continue
             if not (control.is_root or control.style == _IMAGE) or not control.visible:
                 continue
@@ -228,6 +246,37 @@ def import_windows(checker: "_Checker", files: list[str], step: Callable[[], Non
         write(relative, lambda path, data=data: path.write_bytes(data) and None)
     project.invalidate_changes()
     return changed
+
+
+def can_copy(checker: "_Checker", relative: str) -> bool:
+    """A janela pode vir com a arte da UI Violet, como ela é."""
+    return bool(layout(checker, relative)) and all(name in checker.reference_art for name in textures(checker, relative))
+
+
+def copy_window(checker: "_Checker", relative: str) -> list[str]:
+    """A janela com a planta e a arte da UI Violet, em .dds próprios: as outras janelas não mudam."""
+    from .ui_health import _controls
+
+    project, changed, names = checker.project, [], {}
+    for texture in sorted(textures(checker, relative)):
+        data, root, number = checker.reference_art[texture].read_bytes(), f"violet-{Path(texture).stem}", 2
+        name = f"{root}.dds"
+        while (path := project.read_path(project.ui_dir / name)).is_file() and path.read_bytes() != data:
+            name, number = f"{root}-{number}.dds", number + 1  # a pessoa editou a que já estava aqui
+        if not path.is_file():
+            project.write_from(name, checker.reference_art[texture])
+            changed.append(name)
+        names[texture] = name
+    text = layout(checker, relative) or ""
+    for control in _controls(text):
+        if control.states and control.texture.lower() in names:
+            text = _swap(text, control.window_id, names[control.texture.lower()])
+    with tempfile.TemporaryDirectory() as folder:
+        staged = Path(folder) / Path(relative).name
+        staged.write_bytes(game_updates.encodable(text).encode(UIDocument.encoding, "replace"))
+        project.write_from(relative, staged)
+    project.invalidate_changes()
+    return [*changed, relative]
 
 
 def checker_size(checker: "_Checker", texture: str) -> tuple[int, int] | None:

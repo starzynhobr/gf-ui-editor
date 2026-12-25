@@ -116,6 +116,32 @@ export interface NoReference {
   detail: string
 }
 
+export type ComponentKind = 'plate' | 'target' | 'character'
+export interface ComponentSpec {
+  kind: ComponentKind
+  place?: string
+  model?: string
+  /** Pasta de outro projeto. */
+  source?: string
+  /** Uma UI em .zip. */
+  zip?: string
+  recolor?: boolean
+}
+export interface ComponentList {
+  models: { place: string; items: { id: string; name: string; image: string }[] }[]
+  sources: { root: string; name: string }[]
+}
+export interface ComponentPreview {
+  screen?: string
+  detail?: string
+}
+
+/** O que o jogo tem e a UI ainda não. */
+export interface UiNews {
+  controls: { file: string; ids: string[] }[]
+  windows: { file: string; paintable: boolean }[]
+}
+
 export interface UiCheck {
   family: 'violet' | 'official' | 'unknown'
   match: number
@@ -172,6 +198,17 @@ export const toolsApi = {
   officialControls: (path: string) => call<OfficialControls>('official_controls', path),
   officialFixAll: (files?: string[]) => call<OfficialFixAllResult>('official_fix_all', files ?? null),
   uiCheck: () => call<UiCheck | NoReference>('ui_check'),
+  componentsList: (kind: ComponentKind) => call<ComponentList>('components_list', kind),
+  componentsPreview: (spec: ComponentSpec) => call<ComponentPreview>('components_preview', spec),
+  componentsImport: (spec: ComponentSpec) =>
+    call<{ files: string[]; backup: string; path: string; everywhere: boolean; open_affected: boolean }>('components_import', spec),
+  /** O que dá para fazer com uma janela só: pintar nas cores da UI ou trazer com a arte da Violet. */
+  windowRebuildOptions: (path: string) => call<{ paint: boolean; copy: boolean } | NoReference>('window_rebuild_options', path),
+  windowRebuild: (path: string, mode: 'paint' | 'copy') =>
+    call<{ files: string[]; backup: string; open_affected: boolean }>('window_rebuild', path, mode),
+  uiNews: () => call<UiNews | NoReference>('ui_news'),
+  uiUpdate: (controls: string[], windows: string[]) =>
+    call<{ files: string[]; controls: number; backup: string | null; open_affected: boolean }>('ui_update', controls, windows),
   pendingFiles: () => call<PendingFiles>('pending_files'),
   pendingReviewed: (file: string) => call<PendingFiles>('pending_reviewed', file),
   uiCheckRecord: () => call<void>('ui_check_record'),

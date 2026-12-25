@@ -2,7 +2,7 @@
 // salvas, como a clássica), filtro e lista virtualizada (com ícones são ~18 mil arquivos).
 import { call } from '../bridge'
 import { useOfficial } from '../project/official'
-import { openUiCheck } from '../project/flows'
+import { openUiUpdate, openWindowRebuild } from '../project/flows'
 import { atlasModule } from '../shell/atlas'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -217,6 +217,8 @@ export default function FilesPanel() {
       .fileHistory(path)
       .catch(() => null)
       .then((history) => {
+        if (history?.in_project && data.mode === 'xml' && shell?.project?.game_dir && !/[\\/]/.test(data.files[index]))
+          items.push({ label: t('Refazer janela…'), icon: 'refresh', onClick: () => void openWindowRebuild(path) })
         if (history?.in_project && data.mode === 'xml') items.push(...versionItems(path, data.files[index], versions))
         if (history) items.push({ separator: true }, ...projectFileItems(path, history, splitVersion(data.files[index])[0] !== null))
         openMenu({ x, y, items })
@@ -338,10 +340,10 @@ export default function FilesPanel() {
             <span className="section-label flex-1 text-warning">{t('DESATUALIZADOS · {count}', { count: outdatedIndices.length })}</span>
             <button
               className="btn h-5 border-warning-border bg-transparent px-1.5 text-[10.5px] text-warning"
-              onClick={() => void openUiCheck()}
+              onClick={() => void openUiUpdate()}
               data-testid="files-outdated-fix"
             >
-              {t('Consertar')}
+              {t('Atualizar')}
             </button>
           </div>
           <div className="max-h-36 overflow-y-auto">
@@ -481,7 +483,7 @@ function FileRows({
   layers: Set<number>
   canLayer: boolean
   onLayer: (index: number, on: boolean) => void
-  diffs: Record<string, { new_ids: string[]; other_ids: string[] }>
+  diffs: Record<string, { new_ids: string[] }>
   onHoverRow?: (index: number | null, row: HTMLElement | null) => void
   onHidePeek?: (mute?: boolean) => void
 }) {
@@ -584,13 +586,6 @@ function FileRows({
                   return (
                     <span className="font-mono text-[10.5px] text-warning" title={t('A atualização do jogo trouxe {count} controle(s) que este arquivo não tem', { count: diff.new_ids.length })}>
                       +{diff.new_ids.length}
-                    </span>
-                  )
-                if (diff?.other_ids.length)
-                  return (
-                    <span className="font-mono text-[10.5px] text-disabled" title={t('A UI oficial tem {count} controle(s) que este arquivo não tem (podem ter sido removidos de propósito)', { count: diff.other_ids.length })}>
-                      {isModified ? <span className="mr-1 text-gold">●</span> : null}
-                      {diff.other_ids.length}
                     </span>
                   )
                 return isModified ? (

@@ -40,7 +40,7 @@ function fileUrl(base: string, key: string): string {
 }
 
 interface Manifest {
-  files?: Array<{ path: string }>;
+  files?: Array<{ path: string; size?: number }>;
   /** Pasta que embrulha a UI no zip: o formato que o launcher importa. */
   folder?: string;
   texts?: Record<string, number>;
@@ -187,6 +187,8 @@ export async function downloadPackage(request: Request, env: Env, id: string): P
   // Editor antigo: recusa clara antes de contar o download (a mensagem aparece como está na tela dele).
   const needsUpdate = (!!manifest.folder && !understands(request, "folder"))
     || (!understands(request, "extras") && extraPaths(manifest.files ?? []).length > 0)
+    // Até a 0.9.8 o editor recusava pacotes de mais de 200 MB.
+    || (!understands(request, "large") && (manifest.files ?? []).reduce((sum, f) => sum + (f.size ?? 0), 0) > 200 * 1024 * 1024)
     || (!understands(request, "screens") && (manifest.files ?? []).some((f) => /^ui\/\d+x\d+\//i.test(f.path)));
   if (!forLauncher && needsUpdate) {
     throw new HttpError(426, "update_editor", "Atualize o STZ GF UI para instalar esta UI.");

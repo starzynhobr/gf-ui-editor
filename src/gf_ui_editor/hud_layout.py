@@ -23,6 +23,7 @@ import zipfile
 from . import cover_studio, ui_health
 from .painter import modelos
 from .painter.modelos import montagem
+from .xml_document import order_crops
 
 if TYPE_CHECKING:
     from PIL import Image
@@ -101,7 +102,7 @@ def _put(block: str, tag: str, key: str, value: object) -> str:
         return block
     opening, count = re.subn(rf'\b{key}="[^"]*"', f'{key}="{value}"', found[0], count=1)
     if not count:
-        opening = re.sub(r"\s*(/?)>$", rf' {key}="{value}"\1>', opening)
+        opening = order_crops(re.sub(r"\s*(/?)>$", rf' {key}="{value}"\1>', opening))
     return block[:found.start()] + opening + block[found.end():]
 
 
@@ -185,7 +186,7 @@ def _undo(text: str, window: str) -> str:
 def place(text: str, window: str, recipe_v2: dict, screen: tuple[int, int] = DEFAULT_SCREEN) -> str:
     """O XML da janela com o modelo da receita (ou o desenho da Violet, no Padrão)."""
     where, model = choice(recipe_v2, window)
-    text = _undo(text, window)
+    text = order_crops(_undo(text, window))
     if model == modelos.PADRAO:
         return text
     plate = re.search(_BLOCK.format("2") + r"</BaseWndProperty>", text, re.DOTALL)

@@ -69,6 +69,20 @@ def _button_uv_matches(text: str) -> dict[tuple[int, str], re.Match[str]]:
     return matches
 
 
+_CROP_TAG = re.compile(r"<(\w+UV)\b[^>]*>")
+
+
+def order_crops(text: str) -> str:
+    """Left antes de Width e Top antes de Height em todo recorte.
+
+    O jogo calcula Right = Left + Width no momento em que lê Width: com Left depois, o recorte
+    sai de um lado ao outro da textura (visto no jogo em 25/12/2026).
+    """
+    return _CROP_TAG.sub(
+        lambda match: UIDocument._replace_uv_attributes(match[0], match[1], {}, repair_order=True), text
+    )
+
+
 def _uv_attributes(state: str, uv: UVRect) -> dict[str, int]:
     return dict(zip(
         (state + suffix for suffix in ("Left", "Top", "Width", "Height")),

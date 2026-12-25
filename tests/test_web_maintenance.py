@@ -251,6 +251,25 @@ def test_official_fix_all_inserts_only_new_ids_and_saves_backup(api: Api, game: 
     assert any(v["label"] == "antes de atualizar controles" for v in api.versions_list(root))
 
 
+def test_ui_update_adds_the_chosen_controls_and_nothing_else(api: Api, game: Path, monkeypatch) -> None:
+    from gf_ui_editor.web_api import maintenance
+
+    project = api._project
+    changed = []
+    monkeypatch.setattr(maintenance.reference_download, "seed", lambda _game: False)
+    monkeypatch.setattr(maintenance.reference_download, "needed", lambda _game: False)
+    monkeypatch.setattr(api, "_missing_controls", lambda _project: [{"file": "Panel.xml", "ids": ["2000"]}])
+    monkeypatch.setattr(maintenance.ui_health, "missing_windows_of", lambda _project: [])
+    monkeypatch.setattr(maintenance.ui_health, "add_windows", lambda _project, files, _progress: changed.extend(files) or files)
+    assert api.ui_news() == {"controls": [{"file": "Panel.xml", "ids": ["2000"]}], "windows": []}
+    result = api.ui_update([], ["Nova.xml"])
+    assert result["files"] == changed == ["Nova.xml"] and result["backup"] and not result["open_affected"]
+    assert api.ui_update([], [])["files"] == [] and project is api._project
+    monkeypatch.setattr(maintenance.reference_download, "needed", lambda _game: True)
+    monkeypatch.setattr(maintenance.reference_download, "ensure", lambda _game, wait: None)
+    assert api.ui_news()["no_reference"]
+
+
 def test_doc_save_checked_refreshes_official_diff(game: Path, tmp_path: Path) -> None:
     from gf_ui_editor.web_api.document import DocumentApi
 

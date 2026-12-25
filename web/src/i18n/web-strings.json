@@ -5643,5 +5643,275 @@
     "en_US": "Model",
     "es_ES": "Modelo",
     "fr_FR": "Modèle"
+  },
+  "Atualizar UI": {
+    "en_US": "Update UI",
+    "es_ES": "Actualizar UI",
+    "fr_FR": "Mettre à jour l'UI"
+  },
+  "Atualizar UI…": {
+    "en_US": "Update UI…",
+    "es_ES": "Actualizar UI…",
+    "fr_FR": "Mettre à jour l'UI…"
+  },
+  "Atualizando a UI…": {
+    "en_US": "Updating the UI…",
+    "es_ES": "Actualizando la UI…",
+    "fr_FR": "Mise à jour de l'UI…"
+  },
+  "Atualizar {count}": {
+    "en_US": "Update {count}",
+    "es_ES": "Actualizar {count}",
+    "fr_FR": "Mettre à jour {count}"
+  },
+  "Entraram {controls} controle(s) e {windows} janela(s). O resto da UI não mudou.": {
+    "en_US": "Added {controls} control(s) and {windows} window(s). The rest of the UI did not change.",
+    "es_ES": "Se añadieron {controls} control(es) y {windows} ventana(s). El resto de la UI no cambió.",
+    "fr_FR": "{controls} contrôle(s) et {windows} fenêtre(s) ajoutés. Le reste de l'UI n'a pas changé."
+  },
+  "Veja no jogo se ficaram bem posicionados. A versão de antes está em Versões do projeto.": {
+    "en_US": "Check in the game that they are well placed. The previous version is in Project versions.",
+    "es_ES": "Comprueba en el juego que estén bien colocados. La versión anterior está en Versiones del proyecto.",
+    "fr_FR": "Vérifiez en jeu qu'ils sont bien placés. La version précédente est dans Versions du projet."
+  },
+  "Sua UI já tem tudo o que o jogo pede.": {
+    "en_US": "Your UI already has everything the game asks for.",
+    "es_ES": "Tu UI ya tiene todo lo que pide el juego.",
+    "fr_FR": "Votre UI a déjà tout ce que le jeu demande."
+  },
+  "Só entra o que está marcado aqui. O que você já editou não muda, e uma cópia fica guardada em Versões do projeto.": {
+    "en_US": "Only what is checked here is added. What you already edited does not change, and a copy is kept in Project versions.",
+    "es_ES": "Solo se añade lo que está marcado aquí. Lo que ya editaste no cambia, y se guarda una copia en Versiones del proyecto.",
+    "fr_FR": "Seul ce qui est coché ici est ajouté. Ce que vous avez déjà modifié ne change pas, et une copie est conservée dans Versions du projet."
+  },
+  "Esta UI parece antiga: faltam controles em {count} janelas. Só acrescentar pode deixar botões por cima da arte; o Consertar UI também ajusta as janelas.": {
+    "en_US": "This UI looks old: {count} windows are missing controls. Only adding them can leave buttons on top of the art; Repair UI also adjusts the windows.",
+    "es_ES": "Esta UI parece antigua: faltan controles en {count} ventanas. Solo añadirlos puede dejar botones encima del arte; Reparar UI también ajusta las ventanas.",
+    "fr_FR": "Cette UI semble ancienne : il manque des contrôles dans {count} fenêtres. Les ajouter seulement peut laisser des boutons par-dessus le dessin ; Réparer l'UI ajuste aussi les fenêtres."
+  },
+  "Controles novos": {
+    "en_US": "New controls",
+    "es_ES": "Controles nuevos",
+    "fr_FR": "Nouveaux contrôles"
+  },
+  "Janelas novas": {
+    "en_US": "New windows",
+    "es_ES": "Ventanas nuevas",
+    "fr_FR": "Nouvelles fenêtres"
+  },
+  "O jogo procura estes controles e pode fechar com erro sem eles.": {
+    "en_US": "The game looks for these controls and may close with an error without them.",
+    "es_ES": "El juego busca estos controles y puede cerrarse con error sin ellos.",
+    "fr_FR": "Le jeu cherche ces contrôles et peut se fermer avec une erreur sans eux."
+  },
+  "Entram já pintadas nas cores desta UI.": {
+    "en_US": "They come already painted in this UI's colors.",
+    "es_ES": "Entran ya pintadas con los colores de esta UI.",
+    "fr_FR": "Elles arrivent déjà peintes aux couleurs de cette UI."
+  },
+  "{count} janela(s) para desenhar à mão": {
+    "en_US": "{count} window(s) to draw by hand",
+    "es_ES": "{count} ventana(s) para dibujar a mano",
+    "fr_FR": "{count} fenêtre(s) à dessiner à la main"
+  },
+  "O editor não consegue pintar estas no estilo da UI. No jogo elas aparecem com outro visual, mas funcionam:": {
+    "en_US": "The editor cannot paint these in the UI's style. In the game they appear with another look, but they work:",
+    "es_ES": "El editor no puede pintar estas con el estilo de la UI. En el juego aparecen con otro aspecto, pero funcionan:",
+    "fr_FR": "L'éditeur ne peut pas peindre celles-ci dans le style de l'UI. En jeu, elles ont une autre apparence, mais elles fonctionnent :"
+  },
+  "Acrescenta só o que chegou com as atualizações do jogo, sem mudar o que você editou": {
+    "en_US": "Adds only what came with the game updates, without changing what you edited",
+    "es_ES": "Añade solo lo que llegó con las actualizaciones del juego, sin cambiar lo que editaste",
+    "fr_FR": "Ajoute seulement ce qui est arrivé avec les mises à jour du jeu, sans changer vos modifications"
+  },
+  "Refazer janela": {
+    "en_US": "Rebuild window",
+    "es_ES": "Rehacer ventana",
+    "fr_FR": "Refaire la fenêtre"
+  },
+  "Refazer janela…": {
+    "en_US": "Rebuild window…",
+    "es_ES": "Rehacer ventana…",
+    "fr_FR": "Refaire la fenêtre…"
+  },
+  "Refazendo a janela…": {
+    "en_US": "Rebuilding the window…",
+    "es_ES": "Rehaciendo la ventana…",
+    "fr_FR": "Reconstruction de la fenêtre…"
+  },
+  "A UI Violet não tem {name}, então não há de onde refazer.": {
+    "en_US": "The Violet UI does not have {name}, so there is nothing to rebuild from.",
+    "es_ES": "La UI Violet no tiene {name}, así que no hay de dónde rehacerla.",
+    "fr_FR": "L'UI Violet n'a pas {name}, il n'y a donc rien à partir de quoi la refaire."
+  },
+  "Refazer {name} a partir da UI Violet. As outras janelas não mudam.": {
+    "en_US": "Rebuild {name} from the Violet UI. The other windows do not change.",
+    "es_ES": "Rehacer {name} a partir de la UI Violet. Las demás ventanas no cambian.",
+    "fr_FR": "Refaire {name} à partir de l'UI Violet. Les autres fenêtres ne changent pas."
+  },
+  "O que você moveu ou editou nesta janela se perde. Uma cópia fica em Versões do projeto.": {
+    "en_US": "What you moved or edited in this window is lost. A copy is kept in Project versions.",
+    "es_ES": "Lo que moviste o editaste en esta ventana se pierde. Queda una copia en Versiones del proyecto.",
+    "fr_FR": "Ce que vous avez déplacé ou modifié dans cette fenêtre est perdu. Une copie reste dans Versions du projet."
+  },
+  "Se as cores da UI não ficarem boas, use a arte da Violet e edite a textura à mão.": {
+    "en_US": "If the UI's colors do not look good, use the Violet art and edit the texture by hand.",
+    "es_ES": "Si los colores de la UI no quedan bien, usa el arte de Violet y edita la textura a mano.",
+    "fr_FR": "Si les couleurs de l'UI ne rendent pas bien, utilisez l'art de Violet et modifiez la texture à la main."
+  },
+  "O editor não consegue pintar esta janela no estilo da UI: só dá para usar a arte da Violet e editar a textura à mão.": {
+    "en_US": "The editor cannot paint this window in the UI's style: you can only use the Violet art and edit the texture by hand.",
+    "es_ES": "El editor no puede pintar esta ventana con el estilo de la UI: solo puedes usar el arte de Violet y editar la textura a mano.",
+    "fr_FR": "L'éditeur ne peut pas peindre cette fenêtre dans le style de l'UI : vous pouvez seulement utiliser l'art de Violet et modifier la texture à la main."
+  },
+  "Com a arte da Violet": {
+    "en_US": "With the Violet art",
+    "es_ES": "Con el arte de Violet",
+    "fr_FR": "Avec l'art de Violet"
+  },
+  "Nas cores desta UI": {
+    "en_US": "In this UI's colors",
+    "es_ES": "Con los colores de esta UI",
+    "fr_FR": "Aux couleurs de cette UI"
+  },
+  "Importar componentes": {
+    "en_US": "Import components",
+    "es_ES": "Importar componentes",
+    "fr_FR": "Importer des composants"
+  },
+  "Importar componentes…": {
+    "en_US": "Import components…",
+    "es_ES": "Importar componentes…",
+    "fr_FR": "Importer des composants…"
+  },
+  "Componentes": {
+    "en_US": "Components",
+    "es_ES": "Componentes",
+    "fr_FR": "Composants"
+  },
+  "Importando o componente…": {
+    "en_US": "Importing the component…",
+    "es_ES": "Importando el componente…",
+    "fr_FR": "Importation du composant…"
+  },
+  "Componente importado.": {
+    "en_US": "Component imported.",
+    "es_ES": "Componente importado.",
+    "fr_FR": "Composant importé."
+  },
+  "Ele se ajusta a cada resolução ao enviar ou exportar. A versão de antes está em Versões do projeto.": {
+    "en_US": "It adapts to each resolution when you send or export. The previous version is in Project versions.",
+    "es_ES": "Se ajusta a cada resolución al enviar o exportar. La versión anterior está en Versiones del proyecto.",
+    "fr_FR": "Il s'adapte à chaque résolution à l'envoi ou à l'export. La version précédente est dans Versions du projet."
+  },
+  "A versão de antes está em Versões do projeto.": {
+    "en_US": "The previous version is in Project versions.",
+    "es_ES": "La versión anterior está en Versiones del proyecto.",
+    "fr_FR": "La version précédente est dans Versions du projet."
+  },
+  "Troca a barra de HP e MP, o alvo ou a janela do personagem, nas cores desta UI": {
+    "en_US": "Replaces the HP and MP bar, the target or the character window, in this UI's colors",
+    "es_ES": "Cambia la barra de HP y MP, el objetivo o la ventana del personaje, con los colores de esta UI",
+    "fr_FR": "Remplace la barre de HP et MP, la cible ou la fenêtre du personnage, aux couleurs de cette UI"
+  },
+  "HP e MP": {
+    "en_US": "HP and MP",
+    "es_ES": "HP y MP",
+    "fr_FR": "HP et MP"
+  },
+  "Personagem (C)": {
+    "en_US": "Character (C)",
+    "es_ES": "Personaje (C)",
+    "fr_FR": "Personnage (C)"
+  },
+  "Modelos em cima": {
+    "en_US": "Models at the top",
+    "es_ES": "Modelos arriba",
+    "fr_FR": "Modèles en haut"
+  },
+  "Modelos embaixo": {
+    "en_US": "Models at the bottom",
+    "es_ES": "Modelos abajo",
+    "fr_FR": "Modèles en bas"
+  },
+  "Modelos prontos": {
+    "en_US": "Ready-made models",
+    "es_ES": "Modelos listos",
+    "fr_FR": "Modèles prêts"
+  },
+  "Nenhum outro projeto tem esta janela.": {
+    "en_US": "No other project has this window.",
+    "es_ES": "Ningún otro proyecto tiene esta ventana.",
+    "fr_FR": "Aucun autre projet n'a cette fenêtre."
+  },
+  "De perto": {
+    "en_US": "Close up",
+    "es_ES": "De cerca",
+    "fr_FR": "De près"
+  },
+  "Na tela": {
+    "en_US": "On screen",
+    "es_ES": "En pantalla",
+    "fr_FR": "À l'écran"
+  },
+  "Usar as cores desta UI": {
+    "en_US": "Use this UI's colors",
+    "es_ES": "Usar los colores de esta UI",
+    "fr_FR": "Utiliser les couleurs de cette UI"
+  },
+  "Escolha um componente para ver como fica.": {
+    "en_US": "Choose a component to see how it looks.",
+    "es_ES": "Elige un componente para ver cómo queda.",
+    "fr_FR": "Choisissez un composant pour voir le résultat."
+  },
+  "Só esta janela muda. A de antes, com o que você editou nela, fica guardada em Versões do projeto.": {
+    "en_US": "Only this window changes. The previous one, with your edits, is kept in Project versions.",
+    "es_ES": "Solo cambia esta ventana. La anterior, con tus ediciones, queda en Versiones del proyecto.",
+    "fr_FR": "Seule cette fenêtre change. L'ancienne, avec vos modifications, est conservée dans Versions du projet."
+  },
+  "Ela volta ao formato da Violet. Para outro formato, use Importar componentes.": {
+    "en_US": "It goes back to the Violet shape. For another shape, use Import components.",
+    "es_ES": "Vuelve a la forma de Violet. Para otra forma, usa Importar componentes.",
+    "fr_FR": "Elle revient à la forme de Violet. Pour une autre forme, utilisez Importer des composants."
+  },
+  "De outra UI": {
+    "en_US": "From another UI",
+    "es_ES": "De otra UI",
+    "fr_FR": "D'une autre UI"
+  },
+  "Traz a peça no formato e na posição da outra UI: um projeto seu ou um .zip baixado.": {
+    "en_US": "Brings the piece in the shape and position of the other UI: one of your projects or a downloaded .zip.",
+    "es_ES": "Trae la pieza con la forma y la posición de la otra UI: un proyecto tuyo o un .zip descargado.",
+    "fr_FR": "Apporte la pièce avec la forme et la position de l'autre UI : un de vos projets ou un .zip téléchargé."
+  },
+  "Escolher .zip…": {
+    "en_US": "Choose .zip…",
+    "es_ES": "Elegir .zip…",
+    "fr_FR": "Choisir un .zip…"
+  },
+  "Duas colunas": {
+    "en_US": "Two columns",
+    "es_ES": "Dos columnas",
+    "fr_FR": "Deux colonnes"
+  },
+  "Lua cheia": {
+    "en_US": "Full moon",
+    "es_ES": "Luna llena",
+    "fr_FR": "Pleine lune"
+  },
+  "Círculo mágico": {
+    "en_US": "Magic circle",
+    "es_ES": "Círculo mágico",
+    "fr_FR": "Cercle magique"
+  },
+  "Vitral": {
+    "en_US": "Stained glass",
+    "es_ES": "Vitral",
+    "fr_FR": "Vitrail"
+  },
+  "Templo": {
+    "en_US": "Temple",
+    "es_ES": "Templo",
+    "fr_FR": "Temple"
   }
 }

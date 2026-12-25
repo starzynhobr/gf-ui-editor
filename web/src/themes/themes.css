@@ -1497,3 +1497,9 @@
   max-width: 100%;
   max-height: 64px;
 }
+
+/* No Importar componentes a coluna inteira rola: sem rolagem dentro de rolagem. */
+.gf-components-list .gf-ts-models {
+  max-height: none;
+  overflow: visible;
+}

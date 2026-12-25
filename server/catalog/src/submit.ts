@@ -97,7 +97,7 @@ function validateManifest(raw: unknown, user: User) {
     }
     total += size;
   }
-  if (total > 200 * 1024 * 1024) throw new HttpError(400, "too_large", "Pacote passa de 200 MB descompactado.");
+  if (total > 300 * 1024 * 1024) throw new HttpError(400, "too_large", "Pacote passa de 300 MB descompactado.");
   if (type === "texts" && !seen.has("texts.json")) throw new HttpError(400, "invalid", "Kit de textos precisa de texts.json.");
   if (m.texts !== undefined) {
     if (!m.texts || typeof m.texts !== "object" || Array.isArray(m.texts)) throw new HttpError(400, "invalid", "texts inválido.");

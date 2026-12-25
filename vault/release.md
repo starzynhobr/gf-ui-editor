@@ -152,7 +152,7 @@ Regras: no máximo 3 avisos por abertura; JSON inválido, sem internet ou `schem
 
 ## Controles que o jogo passou a exigir (sem lançar versão)
 
-A partir da 0.9.6. Serve para o erro `ID=39 Child control can not found!`: o Consertar UI e o aviso de desatualizado passam a pedir o controle em todas as instalações.
+A partir da 0.9.6. Serve para o erro `ID=39 Child control can not found!`: o Atualizar UI, o Consertar UI e o aviso de desatualizado passam a pedir o controle em todas as instalações.
 
 1. Descobrir o XML que tem o ID (o erro cita o `.cpp`; `VideoSetWnd.cpp` → `Option_video.xml`).
 2. Acrescentar no `app-manifest.json` da raiz:
@@ -182,3 +182,11 @@ Ao abrir, o editor lê o manifesto. Ele só baixa o `contributors.json` (uma vez
 - **Validação:** cor `#RRGGBB`, etiquetas `ideas`/`qa`/`navigation`, até 50 pessoas, nome com até 40 caracteres e textos com até 200. O que vier fora disso é descartado. Tudo é mostrado como texto puro.
 - **Versões antigas:** a 0.7.0 e anteriores ignoram isso e mostram a lista que veio nelas.
 - O teste `test_repository_copy_is_valid` acusa um `contributors.json` quebrado antes do push.
+
+## Atualizar, consertar ou refazer
+
+- **Atualizar UI** (botão): acrescenta só os controles exigidos e as janelas que a UI não tem. Nenhum arquivo existente muda, fora o XML que recebe o controle (`ui_health.add_windows`, `keep=True`).
+- **Consertar UI** (Projeto → Mais ferramentas): para UI antiga ou quebrada; pode trocar janelas e posições editadas.
+- **Refazer janela** (botão direito no XML): uma janela só, nas cores da UI ou com a arte da Violet em `violet-*.dds` (`ui_health.rebuild_window`).
+
+**Importar componentes** (`components.py`): troca só a placa, o alvo ou a tela C, por um modelo pronto (os da tela C ficam em `painter/personagem.py`) ou pela janela de outro projeto ou de um .zip. As posições vêm da origem; a arte própria dela vai num `comp-*.dds`, recolorida com as cores do projeto (ou como é).

@@ -1,14 +1,11 @@
 """Modelos de placa do personagem (em cima ou embaixo) e do alvo."""
 from __future__ import annotations
 
-from importlib import import_module
-
+from . import apoteca, cartas, chifres, coracao, cristal, duelo, faixa, navio, neon, trio, xadrez  # noqa: F401 (cada um se registra)
 from .base import ALVO, EM_CIMA, EMBAIXO, REGISTROS
 
-# A ordem é a do Estúdio. O executável não lista pasta: cada arquivo de modelo entra aqui.
+# A ordem é a do Estúdio. Modelo novo entra aqui e no import acima (o empacotador só vê imports escritos).
 _ARQUIVOS = ("faixa", "trio", "duelo", "cartas", "xadrez", "apoteca", "cristal", "navio", "neon", "coracao", "chifres")
-for _nome in _ARQUIVOS:
-    import_module(f".{_nome}", __name__)
 
 PADRAO = "padrao"  # o desenho da própria Violet, pintado pelo tema (só em cima e no alvo)
 INICIAL = {EM_CIMA: PADRAO, EMBAIXO: "faixa", ALVO: PADRAO}

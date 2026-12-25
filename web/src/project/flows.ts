@@ -16,10 +16,12 @@ import { openExtrasDialog } from './ExtrasDialog'
 import { openDropDialog } from './DropDialog'
 import { openCleanupDialog } from './CleanupDialog'
 import { openUiCheckDialog } from './UiCheckDialog'
+import { openUiUpdateDialog } from './UiUpdateDialog'
+import { openComponentsDialog } from './ComponentsDialog'
 import { openOfficialControlsDialog, openOfficialReferenceDialog } from './OfficialDialogs'
 import { officialKey, refreshOfficialStatus, startOfficialScan, useOfficial } from './official'
 import { openPullDialog } from './PullDialog'
-import { toolsApi, type PullCandidate, type UiCheck, type UiIssue } from './toolsApi'
+import { toolsApi, type NoReference, type PullCandidate, type UiCheck, type UiIssue, type UiNews } from './toolsApi'
 import { openVersionsDialog } from './VersionsDialog'
 
 const same = (a: string | null | undefined, b: string | null | undefined) => a != null && b != null && a.toLowerCase() === b.toLowerCase()
@@ -353,9 +355,9 @@ async function acceptRepairNotice(): Promise<boolean> {
 }
 
 /** Verifica a UI; sem a referência explica o que fazer e deixa tentar de novo. null = desistiu. */
-async function checkUi(): Promise<UiCheck | null> {
+async function withReference<T extends object>(read: () => Promise<T | NoReference>): Promise<T | null> {
   for (;;) {
-    const report = await withProgress(t('Verificando a UI…'), () => toolsApi.uiCheck())
+    const report = await withProgress(t('Verificando a UI…'), read)
     if (!('no_reference' in report)) return report
     const { choice } = await ask({
       title: t('Falta a UI de referência'),
@@ -369,6 +371,105 @@ async function checkUi(): Promise<UiCheck | null> {
       ],
     })
     if (choice !== 'retry') return null
+  }
+}
+
+const checkUi = () => withReference<UiCheck>(toolsApi.uiCheck)
+
+/** Acrescenta só o que chegou com as atualizações do jogo; as janelas que a UI já tem ficam como estão. */
+export async function openUiUpdate(): Promise<void> {
+  const title = t('Atualizar UI')
+  const root = useShell.getState().shell?.project?.root
+  if (!root || !(await saveBeforeProjectAction())) return
+  try {
+    const news = await withReference<UiNews>(toolsApi.uiNews)
+    if (!news) return
+    const choice = await openUiUpdateDialog(news)
+    if (!choice) return
+    if (choice === 'repair') {
+      await openUiCheck()
+      return
+    }
+    const result = await withProgress(t('Atualizando a UI…'), () => toolsApi.uiUpdate(choice.controls, choice.windows))
+    await projectFilesChanged(root, result.open_affected)
+    const { choice: next } = await ask({
+      title,
+      text: t('Entraram {controls} controle(s) e {windows} janela(s). O resto da UI não mudou.', { controls: result.controls, windows: choice.windows.length }),
+      detail: t('Veja no jogo se ficaram bem posicionados. A versão de antes está em Versões do projeto.'),
+      choices: [
+        { id: 'close', label: t('Fechar') },
+        { id: 'send', label: t('Enviar para o jogo'), kind: 'primary' },
+      ],
+    })
+    if (next === 'send') await publishToGame()
+  } catch (error) {
+    await message('error', title, errorText(error))
+  }
+}
+
+/** Troca a placa, o alvo ou a janela do personagem por um modelo pronto ou pela peça de outro projeto. */
+export async function openComponents(): Promise<void> {
+  const title = t('Importar componentes')
+  const root = useShell.getState().shell?.project?.root
+  if (!root || !(await saveBeforeProjectAction())) return
+  try {
+    const spec = await openComponentsDialog()
+    if (!spec) return
+    const result = await withProgress(t('Importando o componente…'), () => toolsApi.componentsImport(spec))
+    await projectFilesChanged(root, result.open_affected)
+    if (!result.open_affected) await openXml(result.path)
+    const { choice } = await ask({
+      title,
+      text: t('Componente importado.'),
+      detail: result.everywhere
+        ? t('Ele se ajusta a cada resolução ao enviar ou exportar. A versão de antes está em Versões do projeto.')
+        : t('A versão de antes está em Versões do projeto.'),
+      choices: [
+        { id: 'close', label: t('Fechar') },
+        { id: 'send', label: t('Enviar para o jogo'), kind: 'primary' },
+      ],
+    })
+    if (choice === 'send') await publishToGame()
+  } catch (error) {
+    await message('error', title, errorText(error))
+  }
+}
+
+/** Refaz uma janela só, para quando ela entrou mal pintada: nada mais falta nela, então o Atualizar UI não a vê. */
+export async function openWindowRebuild(path: string): Promise<void> {
+  const title = t('Refazer janela')
+  const name = path.split(/[\\/]/).pop() ?? path
+  const root = useShell.getState().shell?.project?.root
+  if (!root || !(await saveBeforeProjectAction())) return
+  try {
+    const options = await withReference<{ paint: boolean; copy: boolean }>(() => toolsApi.windowRebuildOptions(path))
+    if (!options) return
+    if (!options.paint && !options.copy) {
+      await message('info', title, t('A UI Violet não tem {name}, então não há de onde refazer.', { name }))
+      return
+    }
+    const { choice } = await ask({
+      title,
+      text: t('Refazer {name} a partir da UI Violet. As outras janelas não mudam.', { name }),
+      detail: [
+        t('O que você moveu ou editou nesta janela se perde. Uma cópia fica em Versões do projeto.'),
+        ...(/^(basicchar|target)\.xml$/i.test(name) ? [t('Ela volta ao formato da Violet. Para outro formato, use Importar componentes.')] : []),
+        options.paint
+          ? t('Se as cores da UI não ficarem boas, use a arte da Violet e edite a textura à mão.')
+          : t('O editor não consegue pintar esta janela no estilo da UI: só dá para usar a arte da Violet e editar a textura à mão.'),
+      ].join('\n\n'),
+      choices: [
+        { id: 'cancel', label: t('Cancelar') },
+        ...(options.copy ? [{ id: 'copy', label: t('Com a arte da Violet'), kind: options.paint ? undefined : ('primary' as const) }] : []),
+        ...(options.paint ? [{ id: 'paint', label: t('Nas cores desta UI'), kind: 'primary' as const }] : []),
+      ],
+    })
+    if (choice !== 'copy' && choice !== 'paint') return
+    const result = await withProgress(t('Refazendo a janela…'), () => toolsApi.windowRebuild(path, choice))
+    await projectFilesChanged(root, result.open_affected)
+    if (!result.open_affected) await openXml(path)
+  } catch (error) {
+    await message('error', title, errorText(error))
   }
 }
 

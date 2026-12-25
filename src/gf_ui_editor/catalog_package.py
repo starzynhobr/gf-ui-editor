@@ -58,7 +58,7 @@ LANGUAGES = ("pt", "en", "es", "fr")
 MAX_FILES = 900  # uma UI inteira (~400) mais as pastas de resolução (~90 a 250)
 MAX_ICON_FILES = 5000  # o jogo tem 4.715 ícones de skill
 MAX_ICON_SIDE = 128
-MAX_TOTAL_SIZE = 200 * 1024 * 1024
+MAX_TOTAL_SIZE = 300 * 1024 * 1024  # até a 0.9.8 eram 200 MB: o servidor avisa esses editores
 MAX_FILE_SIZE = 80 * 1024 * 1024  # um DDS 4096×4096 RGBA sem compressão tem 64 MB
 MAX_JSON_SIZE = 16 * 1024 * 1024
 MAX_RATIO = 1000  # DDS com áreas transparentes comprime muito; o teto de tamanho é a trava principal
@@ -316,13 +316,13 @@ _LOOSE_BRACKET = re.compile(rb">(\s*)>(?=\s*<)")
 
 
 def tidy_xml(raw: bytes) -> bytes:
-    """Limpa três defeitos que a própria UI Violet traz e o jogo aceita, para toda UI feita sobre ela
+    """Põe os recortes na ordem que o jogo lê (`order_crops`) e limpa três defeitos que a própria UI Violet traz e o jogo aceita, para toda UI feita sobre ela
     poder ser publicada: `&` solto na descrição interna, `>` sobrando entre as tags e arquivo salvo
     em UTF-8 no lugar de Big5 (4 janelas da referência).
 
     O `&` vira `+`, não `&amp;`: nenhum XML do jogo usa entidades.
     """
-    from .xml_document import UIDocument, utf8_text_convertible_to_big5
+    from .xml_document import UIDocument, order_crops, utf8_text_convertible_to_big5
 
     try:
         raw.decode(UIDocument.encoding)
@@ -331,7 +331,7 @@ def tidy_xml(raw: bytes) -> bytes:
         if text is not None:
             raw = text.encode(UIDocument.encoding)
     raw = _DESCRIPTION.sub(lambda match: match[0].replace(b"&", b"+"), raw)
-    return _LOOSE_BRACKET.sub(rb">\1", raw)
+    return order_crops(_LOOSE_BRACKET.sub(rb">\1", raw).decode("latin-1")).encode("latin-1")
 
 
 _DDPF_FOURCC = 0x4

@@ -559,20 +559,31 @@ class _Checker:
             self._opaque[path] = None if pixels is None else pixels[..., 3] > 0
         return self._opaque[path]
 
+    def entries(self) -> list[game_updates.OfficialEntry]:
+        """As janelas do jogo que ele carrega, em ordem."""
+        found = sorted(game_updates.official_entries(self.game_dir).values(), key=lambda entry: entry.relative.lower())
+        return [entry for entry in found if not self.loaded or Path(entry.relative).name.lower() in self.loaded]
+
+    def missing_window(self, relative: str) -> Issue | None:
+        if self.project.resolve(relative).is_file():
+            return None
+        if self.family.folder is None or not (self.family.folder / relative).is_file():
+            return None
+        return Issue("missing_window", relative, paintable=missing_windows.can_import(self, relative))
+
     def run(self, progress: Callable[[int, int], None] | None = None) -> list[Issue]:
         issues: list[Issue] = []
         used: dict[str, list[Rect]] = {}
         backgrounds: dict[str, list[tuple[str, str, Rect]]] = {}
-        entries = sorted(game_updates.official_entries(self.game_dir).values(), key=lambda entry: entry.relative.lower())
+        entries = self.entries()
         for index, entry in enumerate(entries):
             if progress is not None:
                 progress(index, len(entries))
-            if self.loaded and Path(entry.relative).name.lower() not in self.loaded:
-                continue
             path = self.project.resolve(entry.relative)
             if not path.is_file():
-                if self.family.folder is not None and (self.family.folder / entry.relative).is_file():
-                    issues.append(Issue("missing_window", entry.relative, paintable=missing_windows.can_import(self, entry.relative)))
+                absent = self.missing_window(entry.relative)
+                if absent is not None:
+                    issues.append(absent)
                 continue
             text = path.read_bytes().decode(UIDocument.encoding, "replace")
             reference = game_updates.reference_text(self.family.folder, entry.relative)
@@ -703,6 +714,12 @@ class _Checker:
                     area = slice(top, top + height), slice(left, left + width)
                     if shift_between(pixels[area], reference[area]) != (0, 0):
                         issues.append(Issue("shifted", relative, [window_id], texture))
+
+
+def missing_windows_of(project: project_module.Project) -> list[Issue]:
+    """Só as janelas do jogo que a UI não tem, sem olhar as que ela já tem."""
+    checker = _Checker(project)
+    return [issue for entry in checker.entries() if (issue := checker.missing_window(entry.relative)) is not None]
 
 
 def check(project: project_module.Project, progress: Callable[[int, int], None] | None = None) -> Report:
@@ -894,6 +911,46 @@ def _fix_gold(project: project_module.Project, checker: _Checker, relative: str,
     if found.sort is not None:
         button, like, rect = found.sort
         edit(relative, lambda text: _widen_sort_button(text, button.window_id, like.window_id, rect))
+
+
+def add_windows(
+    project: project_module.Project, files: list[str], progress: Callable[[int, int], None] | None = None
+) -> list[str]:
+    """Traz só estas janelas, nas cores da UI. Nenhum arquivo que a UI já tem muda."""
+    done = 0
+
+    def step() -> None:
+        nonlocal done
+        done += 1
+        if progress is not None:
+            progress(done, len(files))
+
+    return missing_windows.import_windows(_Checker(project), files, step, keep=True) if files else []
+
+
+def rebuild_options(project: project_module.Project, relative: str) -> dict[str, bool]:
+    checker = _Checker(project)
+    if not missing_windows.layout(checker, relative):
+        return {"paint": False, "copy": False}
+    return {"paint": missing_windows.can_import(checker, relative), "copy": missing_windows.can_copy(checker, relative)}
+
+
+def rebuild_window(project: project_module.Project, relative: str, mode: str) -> list[str]:
+    """Refaz uma janela só, a partir da UI Violet: "paint" nas cores da UI, "copy" com a arte da Violet."""
+    if mode not in ("paint", "copy"):
+        raise ValueError(f"Modo desconhecido: {mode}")
+    checker = _Checker(project)
+    if mode == "copy":
+        if not missing_windows.can_copy(checker, relative):
+            raise ValueError("A UI Violet não tem esta janela.")
+        return missing_windows.copy_window(checker, relative)
+    # Textura que não veio com a UI foi pintada pelo editor: não vale como arte nem como exemplo das cores dela.
+    for name in missing_windows.textures(checker, relative):
+        if name in checker.textures and not project.came_with(name):
+            del checker.textures[name]
+    if not missing_windows.layout(checker, relative) or not missing_windows.can_import(checker, relative):
+        raise ValueError("Não dá para pintar esta janela nas cores da UI.")
+    return missing_windows.import_windows(checker, [relative], replace=True, keep=True)
 
 
 def fix(

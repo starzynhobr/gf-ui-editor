@@ -1,41 +1,239 @@
 {
-  "version": "0.9.8",
-  "date": "2026-12-23",
+  "version": "0.9.9-beta.1",
+  "date": "2026-12-25",
   "notes": {
     "pt_BR": {
+      "new": [
+        [
+          "Estúdio de Temas novo.",
+          "Mostra as janelas de verdade enquanto você muda cores, trama, cantos e imagens de fundo, e ajuda a combinar cores."
+        ],
+        [
+          "HP e MP em cima ou embaixo.",
+          "Modelos prontos de placa e de alvo nas cores da UI, ajustados a cada resolução."
+        ],
+        [
+          "Importar componentes.",
+          "Traz a placa, o alvo ou a tela do personagem de um modelo pronto, de outro projeto ou de um .zip, com as cores da sua UI."
+        ],
+        [
+          "Versões por resolução.",
+          "Uma mesma janela pode ter um desenho para telas grandes e outro para telas menores."
+        ],
+        [
+          "Capa automática no catálogo.",
+          "O editor monta a capa com as janelas da UI, e você arruma do seu jeito."
+        ],
+        [
+          "Duas versões na mesma UI do catálogo.",
+          "Quem baixa escolhe HP e MP em cima ou embaixo."
+        ]
+      ],
+      "improved": [
+        [
+          "Atualizar UI separado do Consertar UI.",
+          "Atualizar só acrescenta o que o jogo passou a pedir, sem mexer no resto. Refazer janela, no botão direito, refaz uma janela só."
+        ],
+        [
+          "Sem depender de download.",
+          "A UI de referência agora vem com o editor."
+        ],
+        [
+          "Catálogo mais fácil de achar.",
+          "Ele fica no centro da barra de baixo."
+        ]
+      ],
       "fixed": [
         [
-          "Consertar UI mais cuidadoso.",
-          "Ele não troca mais o controle errado em janelas com números repetidos nem tira do lugar as setas da seleção de personagem."
+          "Consertar UI em UIs antigas.",
+          "Ele falhava quando o PC não tinha a UI de referência completa."
         ]
       ]
     },
     "en_US": {
+      "new": [
+        [
+          "New Theme Studio.",
+          "It shows the real windows while you change colors, patterns, corners and background images, and helps you match colors."
+        ],
+        [
+          "HP and MP at the top or bottom.",
+          "Ready-made plate and target models in the UI colors, adjusted to each resolution."
+        ],
+        [
+          "Import components.",
+          "Brings the plate, target or character screen from a ready-made model, another project or a .zip, in your UI colors."
+        ],
+        [
+          "Versions per resolution.",
+          "The same window can have one design for large screens and another for smaller ones."
+        ],
+        [
+          "Automatic catalog cover.",
+          "The editor builds the cover from the UI windows and you arrange it your way."
+        ],
+        [
+          "Two versions in one catalog UI.",
+          "Whoever downloads it chooses HP and MP at the top or bottom."
+        ]
+      ],
+      "improved": [
+        [
+          "Update UI is now separate from Repair UI.",
+          "Update only adds what the game started to require and leaves the rest alone. Rebuild window, on right click, redoes a single window."
+        ],
+        [
+          "No download needed.",
+          "The reference UI now comes with the editor."
+        ],
+        [
+          "Easier to find catalog.",
+          "It is in the middle of the bottom bar."
+        ]
+      ],
       "fixed": [
         [
-          "More careful Repair UI.",
-          "It no longer replaces the wrong control in windows with repeated numbers, nor moves the character selection arrows."
+          "Repair UI on old UIs.",
+          "It failed when the PC did not have the complete reference UI."
         ]
       ]
     },
     "es_ES": {
+      "new": [
+        [
+          "Nuevo Estudio de Temas.",
+          "Muestra las ventanas reales mientras cambias colores, trama, esquinas e imágenes de fondo, y ayuda a combinar colores."
+        ],
+        [
+          "HP y MP arriba o abajo.",
+          "Modelos listos de placa y de objetivo con los colores de la UI, ajustados a cada resolución."
+        ],
+        [
+          "Importar componentes.",
+          "Trae la placa, el objetivo o la pantalla del personaje de un modelo listo, de otro proyecto o de un .zip, con los colores de tu UI."
+        ],
+        [
+          "Versiones por resolución.",
+          "Una misma ventana puede tener un diseño para pantallas grandes y otro para pantallas menores."
+        ],
+        [
+          "Portada automática en el catálogo.",
+          "El editor arma la portada con las ventanas de la UI y tú la ordenas a tu gusto."
+        ],
+        [
+          "Dos versiones en la misma UI del catálogo.",
+          "Quien la descarga elige HP y MP arriba o abajo."
+        ]
+      ],
+      "improved": [
+        [
+          "Actualizar UI separado de Reparar UI.",
+          "Actualizar solo añade lo que el juego empezó a pedir, sin tocar el resto. Rehacer ventana, con el botón derecho, rehace una sola ventana."
+        ],
+        [
+          "Sin depender de descargas.",
+          "La UI de referencia ahora viene con el editor."
+        ],
+        [
+          "Catálogo más fácil de encontrar.",
+          "Está en el centro de la barra inferior."
+        ]
+      ],
       "fixed": [
         [
-          "Reparar UI más cuidadoso.",
-          "Ya no cambia el control equivocado en ventanas con números repetidos ni mueve las flechas de la selección de personaje."
+          "Reparar UI en UIs antiguas.",
+          "Fallaba cuando el PC no tenía la UI de referencia completa."
         ]
       ]
     },
     "fr_FR": {
+      "new": [
+        [
+          "Nouveau Studio de thèmes.",
+          "Il montre les vraies fenêtres pendant que vous changez couleurs, trame, coins et images de fond, et aide à accorder les couleurs."
+        ],
+        [
+          "HP et MP en haut ou en bas.",
+          "Des modèles prêts de plaque et de cible aux couleurs de l'UI, ajustés à chaque résolution."
+        ],
+        [
+          "Importer des composants.",
+          "Apporte la plaque, la cible ou l'écran du personnage depuis un modèle prêt, un autre projet ou un .zip, aux couleurs de votre UI."
+        ],
+        [
+          "Versions par résolution.",
+          "Une même fenêtre peut avoir un dessin pour les grands écrans et un autre pour les plus petits."
+        ],
+        [
+          "Couverture automatique du catalogue.",
+          "L'éditeur compose la couverture avec les fenêtres de l'UI et vous l'arrangez à votre goût."
+        ],
+        [
+          "Deux versions dans la même UI du catalogue.",
+          "Celui qui la télécharge choisit HP et MP en haut ou en bas."
+        ]
+      ],
+      "improved": [
+        [
+          "Mettre à jour l'UI séparé de Réparer l'UI.",
+          "La mise à jour ajoute seulement ce que le jeu demande désormais, sans toucher au reste. Refaire la fenêtre, au clic droit, refait une seule fenêtre."
+        ],
+        [
+          "Aucun téléchargement nécessaire.",
+          "L'UI de référence est maintenant fournie avec l'éditeur."
+        ],
+        [
+          "Catalogue plus facile à trouver.",
+          "Il est au centre de la barre du bas."
+        ]
+      ],
       "fixed": [
         [
-          "Réparer l’UI plus prudent.",
-          "Il ne remplace plus le mauvais contrôle dans les fenêtres aux numéros répétés et ne déplace plus les flèches du choix de personnage."
+          "Réparer l'UI sur les anciennes UI.",
+          "Cela échouait quand le PC n'avait pas l'UI de référence complète."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.8",
+      "date": "2026-12-23",
+      "notes": {
+        "pt_BR": {
+          "fixed": [
+            [
+              "Consertar UI mais cuidadoso.",
+              "Ele não troca mais o controle errado em janelas com números repetidos nem tira do lugar as setas da seleção de personagem."
+            ]
+          ]
+        },
+        "en_US": {
+          "fixed": [
+            [
+              "More careful Repair UI.",
+              "It no longer replaces the wrong control in windows with repeated numbers, nor moves the character selection arrows."
+            ]
+          ]
+        },
+        "es_ES": {
+          "fixed": [
+            [
+              "Reparar UI más cuidadoso.",
+              "Ya no cambia el control equivocado en ventanas con números repetidos ni mueve las flechas de la selección de personaje."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "fixed": [
+            [
+              "Réparer l’UI plus prudent.",
+              "Il ne remplace plus le mauvais contrôle dans les fenêtres aux numéros répétés et ne déplace plus les flèches du choix de personnage."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.7",
       "date": "2026-12-23",

@@ -452,6 +452,11 @@ class Project:
         key = Path(relative).as_posix()
         return data if self.base_hashes.get(key) == hashlib.sha1(data).hexdigest() else None
 
+    def came_with(self, relative: str) -> bool:
+        """O arquivo já existia na criação do projeto (na dúvida, sim)."""
+        name = Path(relative).as_posix().lower()
+        return not self.base_hashes or any(key.lower() == name for key in self.base_hashes)
+
     def history(self, file_path: Path) -> list[Path]:
         """Backups do arquivo, do mais recente ao mais antigo (sem o original)."""
         folder = self._history_folder(file_path)

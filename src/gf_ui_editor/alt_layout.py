@@ -33,8 +33,8 @@ def _pixels(ui_dir: Path, texture: str):
     return decoded[1] if decoded is not None else None
 
 
-def _controls(project: Project) -> dict:
-    path = hud_layout.window_path(project.ui_dir, "BasicChar")
+def _controls(project: Project, window: str = "BasicChar") -> dict:
+    path = hud_layout.window_path(project.ui_dir, window)
     if path is None:  # a UI não muda esta janela: vale a da Violet
         return {}
     return {c.window_id: c for c in ui_health._controls(path.read_bytes().decode("latin-1"))}
@@ -63,7 +63,8 @@ def _bar_color(project: Project, control, offset: tuple[int, int]) -> str | None
 
 def _plate_tones(project: Project) -> dict[str, str]:
     """Fundo, metal e brilho da moldura atual: é o que faz a outra placa parecer da mesma UI."""
-    plate = _controls(project).get("2")
+    # Uma barra importada de outra UI não diz as cores desta: aí vale a moldura do alvo.
+    plate = _controls(project, "BasicChar" if available(project) else "Target").get("2")
     pixels = _pixels(project.ui_dir, plate.texture) if plate is not None and plate.states else None
     if pixels is None:
         return {}
@@ -99,10 +100,11 @@ def recipe(project: Project, model: str | None = None) -> dict:
         simple = {"base": "modern", "mode": "dark", "surface": "#1f2226", "accent": "#8a8f98", "trim": ""}
         simple |= {k: v for k, v in (theme_engine.sample_palette_from_ui(project.ui_dir) or {}).items() if k in simple}
         v2 = theme_recipe.from_simple(simple, theme_engine.derive_theme_from_simple(simple))
-        path = hud_layout.window_path(project.ui_dir, "BasicChar")
+        window, bars = ("BasicChar", ("5100", "5110")) if available(project) else ("Target", ("3000", "3010"))
+        path = hud_layout.window_path(project.ui_dir, window)
         if path is not None:
-            text, controls = path.read_bytes().decode("latin-1"), _controls(project)
-            for key, control in (("hp", "5100"), ("mp", "5110")):
+            text, controls = path.read_bytes().decode("latin-1"), _controls(project, window)
+            for key, control in zip(("hp", "mp"), bars):
                 color = _bar_color(project, controls.get(control), hud_layout.full_offset(text, control))
                 if color:
                     v2["hud"][key] = color

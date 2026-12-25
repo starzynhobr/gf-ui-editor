@@ -1,7 +1,7 @@
 // Topo da lista de XMLs: o que ainda pede um olhar (controles importados e achados do Verificar UI).
 import { useEffect, useState } from 'react'
 import { useT } from '../i18n'
-import { openControls, openUiCheck } from '../project/flows'
+import { openControls, openUiUpdate } from '../project/flows'
 import { toolsApi, type PendingFile, type PendingFiles } from '../project/toolsApi'
 import { kindText } from '../project/UiCheckDialog'
 import { showStatus } from '../store'
@@ -79,7 +79,7 @@ export default function PendingSection({
             <button
               className="flex h-6 w-full items-center gap-2 px-3 text-left text-text hover:bg-hover"
               title={kindText('missing_window')[1]}
-              onClick={() => void openUiCheck()}
+              onClick={() => void openUiUpdate()}
               data-testid="files-pending-missing"
             >
               <Icon name="info" size={13} className="shrink-0 text-muted" />

@@ -39,3 +39,4 @@ Wisin e Mahito também ajudaram muito com Testes/QA e com UIs próprias. No `con
 | Wisin | bug | O Consertar UI falhava na UI SKT T1 no PC dele por falta da UI de referência; ela passou a vir com o editor | próxima | |
 | Wisin | ideia | Queria HP e MP embaixo da tela; o Estúdio de Temas ganhou modelos de placa para cima e para baixo | próxima | |
 | Wisin | teste | Não achava o catálogo no editor; ele foi para o centro da barra de baixo, com o nome escrito | próxima | |
+| Wisin | ideia | Tentou levar a barra de HP e MP da SKT para outra UI; o editor ganhou o Importar componentes | próxima | |

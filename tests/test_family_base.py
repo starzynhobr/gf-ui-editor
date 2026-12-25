@@ -418,6 +418,46 @@ def test_missing_window_comes_painted_and_covers_what_would_leak(game: Path, tmp
     assert not [item for item in ui_health.check(project).issues if item.kind in ("missing_window", "missing_texture")]
 
 
+def test_update_adds_the_window_without_touching_what_the_ui_has(game: Path, tmp_path: Path, monkeypatch) -> None:
+    project = _missing_window_project(game, tmp_path, _dark_ui)
+    monkeypatch.setattr(family_base, "detect", lambda *_args: family_base.Family("violet", 1.0, family_base.base_folder(), True))
+    _dds(tmp_path / "bg-t-3.dds", np.full((8, 8, 4), RED, np.uint8))  # de uma atualização anterior, editado pela pessoa
+    project.write_from("bg-t-3.dds", tmp_path / "bg-t-3.dds")
+    before = {name.as_posix(): project.resolve(name.as_posix()).read_bytes() for name in project.files()}
+    news = ui_health.missing_windows_of(project)
+    assert [(item.file, item.paintable) for item in news] == [("T.xml", True)]
+    changed = ui_health.add_windows(project, ["T.xml"])
+    assert "T.xml" in changed and "bg-t-3-2.dds" in changed and not set(changed) & set(before)
+    assert all(project.resolve(name).read_bytes() == data for name, data in before.items())
+    assert 'BGmap="bg-t-3-2.dds"' in project.resolve("T.xml").read_text("big5")
+    assert not ui_health.missing_windows_of(project)
+    assert ui_health.add_windows(project, []) == []
+
+
+def test_one_window_is_rebuilt_painted_or_with_the_violet_art(game: Path, tmp_path: Path, monkeypatch) -> None:
+    project = _missing_window_project(game, tmp_path, _dark_ui)
+    monkeypatch.setattr(family_base, "detect", lambda *_args: family_base.Family("violet", 1.0, family_base.base_folder(), True))
+    ui_health.add_windows(project, ["T.xml"])
+    _dds(tmp_path / "nova.dds", np.full((64, 64, 4), RED, np.uint8))  # a pintura saiu errada
+    project.write_from("nova.dds", tmp_path / "nova.dds")
+    before = {name.as_posix(): project.resolve(name.as_posix()).read_bytes() for name in project.files() if name.name != "T.xml"}
+    assert ui_health.rebuild_options(project, "T.xml") == {"paint": True, "copy": True}
+    assert ui_health.rebuild_options(project, "Outra.xml") == {"paint": False, "copy": False}
+
+    changed = ui_health.rebuild_window(project, "T.xml", "paint")
+    assert "nova-2.dds" in changed and 'BGmap="nova-2.dds"' in project.resolve("T.xml").read_text("big5")
+    assert tuple(theme_engine.read_dds_any(project.resolve("nova-2.dds"))[1][5, 5]) == BLACK
+
+    changed = ui_health.rebuild_window(project, "T.xml", "copy")
+    theme = project_module.PROJECTS_ROOT / family_base.THEME_BASE
+    assert project.resolve("violet-fundo.dds").read_bytes() == (theme / "fundo.dds").read_bytes()
+    assert 'BGmap="fundo.dds"' not in project.resolve("T.xml").read_text("big5")
+    assert ui_health.rebuild_window(project, "T.xml", "copy") == ["T.xml"]  # a arte já está lá
+    assert all(project.resolve(name).read_bytes() == data for name, data in before.items())
+    with pytest.raises(ValueError):
+        ui_health.rebuild_window(project, "Outra.xml", "paint")
+
+
 def test_missing_window_is_left_for_hand_drawing_when_colors_are_not_learnable(game: Path, tmp_path: Path, monkeypatch) -> None:
     noise = np.random.default_rng(1)
     project = _missing_window_project(game, tmp_path, lambda _name, art: noise.integers(0, 255, art.shape, np.uint8) | np.uint8([0, 0, 0, 255]))
