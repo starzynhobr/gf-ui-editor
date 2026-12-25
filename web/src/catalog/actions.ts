@@ -260,6 +260,52 @@ export async function updateInstalled(root: string, name: string, version: strin
   return true
 }
 
+/** Atualizar todas: pergunta uma vez. Projeto editado depois de instalar fica de fora, a não ser que a pessoa mande. */
+export async function updateAllInstalled(rows: { root: string; name: string; version: string }[]): Promise<boolean> {
+  const list = (items: string[]) => items.slice(0, 12).join('\n') + (items.length > 12 ? '\n…' : '')
+  const yes = await confirm(
+    t('Atualizar {count} UIs?', { count: rows.length }),
+    `${t('Uma versão de cada projeto é guardada antes (Versões), para dar para voltar.')}\n\n${list(rows.map((row) => `${row.name} → ${row.version}`))}`,
+    { no: t('Cancelar'), yes: t('Atualizar todas') },
+  )
+  if (!yes || !(await confirmDiscard())) return false
+  let done = 0
+  const failed: string[] = []
+  const run = async (items: typeof rows, force: boolean) => {
+    const edited: typeof rows = []
+    for (const [index, row] of items.entries()) {
+      const label = t('Atualizando {index} de {total}: {name}…', { index: index + 1, total: items.length, name: row.name })
+      const result = await withProgress(label, () => catalogApi.update(row.root, force)).catch(
+        (error): CatalogError => ({ error: 'exception', message: errorText(error) }),
+      )
+      if (!isError(result)) {
+        done += 1
+        setShell(result.state)
+      } else if (result.error === 'local_changes' && !force) edited.push(row)
+      else failed.push(row.name)
+    }
+    return edited
+  }
+  const edited = await run(rows, false)
+  if (edited.length) {
+    const { choice } = await ask({
+      tone: 'warning',
+      title: t('Você mudou estes projetos'),
+      text: t('Suas mudanças neles seriam substituídas pela versão nova (a versão atual fica guardada em Versões):\n\n{items}', {
+        items: list(edited.map((row) => row.name)),
+      }),
+      choices: [
+        { id: 'no', label: t('Deixar como estão') },
+        { id: 'yes', label: t('Atualizar mesmo assim'), kind: 'primary' },
+      ],
+    })
+    if (choice === 'yes') await run(edited, true)
+  }
+  if (failed.length) await message('error', t('Falha ao atualizar'), t('Estas UIs não foram atualizadas. Tente de novo uma por uma:\n\n{items}', { items: list(failed) }))
+  if (done) showStatus(t('{count} UIs atualizadas.', { count: done }), 12)
+  return done > 0
+}
+
 export function languageName(code: string | null | undefined): string {
   return code ? (LANGUAGE_NAMES[code] ?? code) : ''
 }

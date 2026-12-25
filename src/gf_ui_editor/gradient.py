@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .repaint import _colors, _keys, _pictures, _theme_purple
+from .repaint import _colors, _keys, _pictures, _theme_purple, largest
 from .theme_engine import connected_components_4
 
 Pixels = np.ndarray
@@ -55,7 +55,7 @@ def _pieces(art: Pixels) -> np.ndarray:
     kinds, values = _shades(art), art.astype(np.int16)
     height, width = kinds.shape
     red, tone, blue = values[..., 0], values[..., 1], values[..., 2]
-    body = (values[..., 3] > 200) & (blue >= red) & (red >= tone - 3) & (blue - tone >= 3) & (values[..., :3].max(2) > 2)
+    body = (values[..., 3] > 200) & (blue >= red) & (red >= tone - 3) & (blue - tone >= 3) & (largest(values[..., :3]) > 2)
     count, labels, stats = connected_components_4(body)
     for label in range(1, count + 1):
         left, top, wide, high, _area = stats[label]
@@ -67,7 +67,7 @@ def _pieces(art: Pixels) -> np.ndarray:
             continue
         rows = np.array([np.median(crop[y][own[y]], 0) if own[y].any() else np.zeros(4) for y in range(high)])
         light = rows[:, :3].sum(1)
-        same = own & (np.abs(crop - rows[:, None]).max(2) <= 26)
+        same = own & (largest(np.abs(crop - rows[:, None])) <= 26)
         if same.sum() < 0.8 * own.sum() or light[1:4].mean() - light[-4:-1].mean() < 45:
             continue
         if (np.abs(np.diff(rows[:, :3], axis=0)).max(1) > 45).sum() > 1:
@@ -109,7 +109,7 @@ def _agreeing(samples: list) -> list[np.ndarray]:
     for index in range(len(samples)):
         both = seen & seen[index]
         shared = both.sum(1)
-        distance = (np.abs(mean - mean[index]).max(2) * both).sum(1) / np.maximum(shared, 1)
+        distance = (largest(np.abs(mean - mean[index])) * both).sum(1) / np.maximum(shared, 1)
         near[index] = (shared >= 2) & (distance <= 30)
         near[index, index] = True
     left, groups = np.ones(len(samples), bool), []
@@ -121,12 +121,28 @@ def _agreeing(samples: list) -> list[np.ndarray]:
     return groups
 
 
+@dataclass(frozen=True)
+class _Seen:
+    """O que o pintor precisa saber da arte da Violet, igual em qualquer lugar da janela."""
+
+    wanted: np.ndarray
+    inverse: np.ndarray
+    pictures: np.ndarray
+
+
+def _look(art: Pixels) -> _Seen:
+    wanted, inverse = np.unique(_pieces(art), return_inverse=True)
+    return _Seen(wanted, inverse, _pictures(art))
+
+
 class GradientPainter:
-    def __init__(self, load: Load, windows: Callable[[], list[Window]]) -> None:
+    def __init__(
+        self, load: Load, windows: Callable[[], list[Window]], table: tuple[np.ndarray, np.ndarray] | None = None,
+    ) -> None:
         self._load, self._windows = load, windows
         self._samples: dict[int, list] | None = None
         self._known: dict[str, tuple[Pixels, Pixels, Window]] = {}
-        self._table: tuple[np.ndarray, np.ndarray] | None = None
+        self._table = table
         self._placements: dict[str, dict[Placement, None]] = {}
 
     def _learn(self) -> dict[int, list]:
@@ -209,11 +225,20 @@ class GradientPainter:
         kinds = np.array(sorted(table), np.int64)
         return kinds, np.stack([table[int(kind)] for kind in kinds]) if len(kinds) else np.zeros((0, _GRID, _GRID, 4))
 
-    def _paint(self, art: Pixels, table: tuple[np.ndarray, np.ndarray], box: Rect | None = None) -> Pixels:
+    def table(self) -> tuple[np.ndarray, np.ndarray]:
+        """A cor de cada tom da Violet em cada parte da janela."""
+        if self._table is None:
+            self._table = self._styles()
+        return self._table
+
+    def _paint(
+        self, art: Pixels, table: tuple[np.ndarray, np.ndarray], box: Rect | None = None, seen: "_Seen | None" = None,
+    ) -> Pixels:
         kinds, colors = table
         if not len(kinds):
             return art.copy()
-        wanted, inverse = np.unique(_pieces(art), return_inverse=True)
+        seen = seen or _look(art)
+        wanted, inverse = seen.wanted, seen.inverse
         at = np.minimum(np.searchsorted(kinds, wanted), len(kinds) - 1)
         strange = np.flatnonzero((kinds[at] != wanted) & (wanted >= 0))
         far = np.zeros(len(wanted), bool)
@@ -239,7 +264,7 @@ class GradientPainter:
         )
         result = np.clip(result.round(), 0, 255).astype(np.uint8)
         # cor viva que a UI nunca mostrou, ícone e foto ficam como são
-        kept = (far[inverse] & ~_theme_purple(art)) | _pictures(art)
+        kept = (far[inverse] & ~_theme_purple(art)) | seen.pictures
         result[kept] = art[kept]
         result[art[..., 3] == 0] = 0
         return result
@@ -248,24 +273,25 @@ class GradientPainter:
         """Avisa onde cada recorte da textura aparece, antes de pintar a textura."""
         self._placements.setdefault(texture, {}).update(dict.fromkeys(placements))
 
-    def paint_crop(self, art: Pixels, box: Rect) -> Pixels:
-        if self._table is None:
-            self._table = self._styles()
+    def paint_crop(self, art: Pixels, box: Rect, seen: "_Seen | None" = None) -> Pixels:
         height, width = art.shape[:2]
         left, top, wide, high = box
         wide, high = max(wide, width), max(high, height)
-        return self._paint(art, self._table, (min(max(left, 0), wide - 1), min(max(top, 0), high - 1), wide, high))
+        return self._paint(art, self.table(), (min(max(left, 0), wide - 1), min(max(top, 0), high - 1), wide, high), seen)
 
     def paint_all(self, texture: str, art: Pixels, over: Pixels | None = None) -> Pixels:
         """Textura inteira. `over`: a que já foi pintada antes, de que só os recortes avisados mudam."""
         result = over.copy() if over is not None and over.shape == art.shape else self.paint_crop(art, (0, 0, art.shape[1], art.shape[0]))
+        looks: dict[Rect, _Seen] = {}  # o mesmo recorte aparece em várias janelas
         for item in sorted(self._placements.get(texture, ()), key=lambda item: -item.crop[2] * item.crop[3]):
             left, top, width, height = item.crop
             if left < 0 or top < 0 or width * height < 60:
                 continue
             crop = art[top:top + height, left:left + width]
             if crop.shape[:2] == (height, width):
-                result[top:top + height, left:left + width] = self.paint_crop(crop, item.box)
+                if item.crop not in looks:
+                    looks[item.crop] = _look(crop)
+                result[top:top + height, left:left + width] = self.paint_crop(crop, item.box, looks[item.crop])
         return result
 
     def reliability(self) -> float:
@@ -278,5 +304,5 @@ class GradientPainter:
         for name in names[:: max(1, len(names) // _TESTS)][:_TESTS]:
             art, mine, window = self._known[name]
             painted, drawn = self._paint(art, self._styles(window)), art[..., 3] > 0
-            scores.append(float((np.abs(painted.astype(np.int16) - mine).max(2)[drawn] <= _CLOSE).mean()) if drawn.any() else 0.0)
+            scores.append(float((largest(np.abs(painted.astype(np.int16) - mine))[drawn] <= _CLOSE).mean()) if drawn.any() else 0.0)
         return sum(scores) / len(scores)

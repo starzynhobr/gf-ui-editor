@@ -12,6 +12,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+import functools
 import re
 import struct
 import tempfile
@@ -97,6 +98,11 @@ def _attribute(tag: str, name: str) -> int:
 
 
 def _controls(text: str) -> list[_Control]:
+    return list(_parsed_controls(text))
+
+
+@functools.lru_cache(1600)  # uma verificação lê ~1200 XMLs (UI, base e jogo), cada um de 3 a 8 vezes
+def _parsed_controls(text: str) -> tuple[_Control, ...]:
     found: list[_Control] = []
 
     def visit(node, depth: int) -> None:
@@ -128,7 +134,7 @@ def _controls(text: str) -> list[_Control]:
                 visit(child, depth)
 
     visit(game_updates._parse(text), 0)
-    return found
+    return tuple(found)
 
 
 def _dds_size(path: Path) -> tuple[int, int] | None:
@@ -199,11 +205,14 @@ def shift_between(mine: np.ndarray, reference: np.ndarray) -> tuple[int, int]:
     a, b, m = _edges(mine), _edges(reference), SHIFT
     height, width = a.shape
     core = b[m:height - m, m:width - m]
-    scores = {}
-    for dy in range(-m, m + 1):
-        for dx in range(-m, m + 1):
-            moved = a[m + dy:height - m + dy, m + dx:width - m + dx]
-            scores[dx, dy] = (moved & core).sum() / max(1, (moved | core).sum())
+
+    def score(dx: int, dy: int) -> float:
+        moved = a[m + dy:height - m + dy, m + dx:width - m + dx]
+        return (moved & core).sum() / max(1, (moved | core).sum())
+
+    if score(0, 0) > 0.75:
+        return 0, 0  # nenhum outro lugar chega a ser 0,25 melhor
+    scores = {(dx, dy): score(dx, dy) for dy in range(-m, m + 1) for dx in range(-m, m + 1)}
     best = max(scores, key=lambda key: scores[key])
     return best if scores[best] >= 0.6 and scores[best] - scores[0, 0] >= 0.25 else (0, 0)
 
@@ -259,9 +268,24 @@ def reference_size(controls: dict[str, _Control]) -> tuple[int, int]:
     return max(item.rect[0] + item.rect[2] for item in controls.values()), max(item.rect[1] + item.rect[3] for item in controls.values())
 
 
+@dataclass
+class _Style:
+    """O que já se aprendeu das cores de uma UI, válido enquanto as texturas dela não mudam."""
+
+    key: tuple
+    reliability: float
+    table: tuple[np.ndarray, np.ndarray] | None  # do pintor de degradê, se foi ele o escolhido
+    flat: dict[str, tuple[np.ndarray, np.ndarray]]
+
+
+# Verificar, adicionar controles, verificar de novo e consertar olham as mesmas texturas: aprende uma vez só.
+_last_style: list[_Style] = []
+
+
 class _Checker:
-    def __init__(self, project: project_module.Project) -> None:
+    def __init__(self, project: project_module.Project, judge: bool = True) -> None:
         assert project.game_dir is not None
+        self.judge = judge  # se dizer o que dá para corrigir interessa: exige aprender as cores da UI
         self.project, self.game_dir = project, project.game_dir
         self.family = family_base.detect(self.game_dir, project.resolve)
         self.textures = {
@@ -276,6 +300,7 @@ class _Checker:
         self.reliability: float | None = None
         self.gradient: gradient.GradientPainter | None = None  # só quando a pintura lisa não serve e esta serve
         self._frame: tuple[frames.Frame | None] | None = None
+        self._drawn: list[gradient.Window] | None = None
         self.sizes: dict[str, tuple[int, int] | None] = {}
         art = family_base.theme_base() if self.family.folder is not None else None
         self.reference_art = (
@@ -285,13 +310,33 @@ class _Checker:
     def can_paint(self) -> bool:
         """Se dá para pintar no estilo da UI: cor lisa primeiro, degradê se ela não acertar."""
         if self.reliability is None:
+            key = self._style_key()
+            if _last_style and _last_style[0].key == key:
+                known = _last_style[0]
+                self.reliability = known.reliability
+                self.painter.learned(known.flat)
+                if known.table is not None:
+                    self.gradient = gradient.GradientPainter(self.art_pair, self.drawn_windows, known.table)
+                return self.reliability >= missing_windows.RELIABLE
             self.reliability = self.painter.reliability()
             if self.reliability < missing_windows.RELIABLE and self.reference_art:
                 painter = gradient.GradientPainter(self.art_pair, self.drawn_windows)
                 score = painter.reliability()
                 if score >= missing_windows.RELIABLE:
                     self.reliability, self.gradient = score, painter
+            table = self.gradient.table() if self.gradient is not None else None
+            _last_style[:] = [_Style(key, self.reliability, table, self.painter.tables)]
         return self.reliability >= missing_windows.RELIABLE
+
+    def _style_key(self) -> tuple:
+        """As texturas de onde as cores são aprendidas, com tamanho e data."""
+        marks = []
+        for name in sorted(self.reference_art):
+            for path in (self.textures.get(name), self.reference_art[name]):
+                if path is not None:
+                    stat = path.stat()
+                    marks.append((str(path), stat.st_size, stat.st_mtime_ns))
+        return str(self.family.folder), tuple(marks)
 
     def frame(self) -> frames.Frame | None:
         """A moldura das janelas desta UI, quando não é a da Violet em outras cores."""
@@ -305,6 +350,8 @@ class _Checker:
 
     def drawn_windows(self) -> list[gradient.Window]:
         """O fundo de cada janela da base, recortado do tamanho em que aparece."""
+        if self._drawn is not None:
+            return self._drawn
         found = []
         for path in sorted(self.family.folder.glob("*.xml")) if self.family.folder is not None else ():
             grounds = [
@@ -316,6 +363,7 @@ class _Checker:
             if grounds:
                 ground = max(grounds, key=lambda control: control.rect[2] * control.rect[3])
                 found.append(gradient.Window(path.stem, ground.texture.lower(), ground.states[0]))
+        self._drawn = found
         return found
 
     def ground(self, relative: str, control: _Control, prediction: repaint.Prediction) -> np.ndarray | None:
@@ -569,7 +617,7 @@ class _Checker:
             return None
         if self.family.folder is None or not (self.family.folder / relative).is_file():
             return None
-        return Issue("missing_window", relative, paintable=missing_windows.can_import(self, relative))
+        return Issue("missing_window", relative, paintable=self.judge and missing_windows.can_import(self, relative))
 
     def run(self, progress: Callable[[int, int], None] | None = None) -> list[Issue]:
         issues: list[Issue] = []
@@ -666,12 +714,12 @@ class _Checker:
                 overlapping = [control.window_id for control in gone]
         if overlapping:
             issues.append(Issue("old_layout", relative, overlapping, replaceable=self._can_replace(relative) or (
-                Path(relative).name.lower() not in _HUD and missing_windows.can_import(self, relative)
+                self.judge and Path(relative).name.lower() not in _HUD and missing_windows.can_import(self, relative)
             )))
         for control, prediction in self.old_backgrounds(relative, controls):
             issues.append(Issue(
                 "old_background", relative, [control.window_id], control.texture.lower(),
-                paintable=prediction.trust >= _TRUST or (self.can_paint() and self.gradient is not None),
+                paintable=prediction.trust >= _TRUST or (self.judge and self.can_paint() and self.gradient is not None),
             ))
         if self.family.folder is not None and not overlapping:
             ids, movable = self._no_room(relative, controls)
@@ -722,8 +770,9 @@ def missing_windows_of(project: project_module.Project) -> list[Issue]:
     return [issue for entry in checker.entries() if (issue := checker.missing_window(entry.relative)) is not None]
 
 
-def check(project: project_module.Project, progress: Callable[[int, int], None] | None = None) -> Report:
-    checker = _Checker(project)
+def check(project: project_module.Project, progress: Callable[[int, int], None] | None = None, *, judge: bool = True) -> Report:
+    """`judge=False`: só o que há de errado, sem ver o que dá para corrigir (bem mais rápido em UI com degradê)."""
+    checker = _Checker(project, judge)
     issues = checker.run(progress)
     return Report(checker.family.name, checker.family.match, checker.family.base_available, issues)
 

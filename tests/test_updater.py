@@ -170,3 +170,33 @@ def test_updater_and_manifest_do_not_import_qt() -> None:
     env = {**os.environ, "PYTHONPATH": str(Path(updater.__file__).parents[1])}
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, check=True)
     assert result.stdout.strip() == "False"
+
+
+def test_rate_limited_api_still_finds_betas(monkeypatch) -> None:
+    import urllib.error
+
+    feed = "".join(f"<id>tag:github.com,2008:Repository/1/{tag}</id>" for tag in ("v0.6.0", "v0.7.0-beta.2", "v0.7.0-beta.1"))
+    notes = json.dumps({"version": "0.7.0-beta.2", "notes": {"pt_BR": {"new": [["Algo novo.", ""]]}}}).encode()
+    stable = json.dumps({"version": "0.6.0", "notes": {"pt_BR": {"new": [["Algo.", ""]]}}}).encode()
+    attached = [notes]
+
+    def fake_request(url):
+        if url in (updater.RELEASES_API, updater.LATEST_RELEASE_API):
+            raise urllib.error.HTTPError(url, 403, "rate limit exceeded", {}, None)
+        if url == updater.RELEASES_FEED:
+            return FakeResponse(feed.encode())
+        if url == updater.LATEST_NOTES_DOWNLOAD:
+            return FakeResponse(stable)
+        assert url.endswith("/releases/download/v0.7.0-beta.2/release-notes.json")
+        if attached[0] is None:
+            raise OSError("404")
+        return FakeResponse(attached[0])
+
+    monkeypatch.setattr(updater, "_request", fake_request)
+    info = updater.check_for_update("0.5.0", include_prereleases=True)
+    assert info is not None and info.version == "0.7.0-beta.2" and info.structured_notes is not None
+    assert info.asset_url.endswith("/v0.7.0-beta.2/GF-UI-Editor-Setup-0.7.0-beta.2.exe")
+    assert updater.check_for_update("0.7.0-beta.2", include_prereleases=True) is None
+    assert updater.check_for_update("0.5.0").version == "0.6.0"  # sem o canal beta, só a estável
+    attached[0] = None  # release ainda sendo montada: fica com a estável
+    assert updater.check_for_update("0.5.0", include_prereleases=True).version == "0.6.0"

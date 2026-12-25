@@ -16,6 +16,8 @@ export interface Progress {
   total: number
   /** "bytes": o rodapé mostra MB (download da atualização) em vez da contagem de arquivos. */
   unit?: 'bytes'
+  /** Linha menor embaixo: o item da vez. */
+  detail?: string
 }
 
 interface Shell {

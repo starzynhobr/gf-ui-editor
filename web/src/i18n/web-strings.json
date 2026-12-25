@@ -5913,5 +5913,85 @@
     "en_US": "Temple",
     "es_ES": "Templo",
     "fr_FR": "Temple"
+  },
+  "ATUALIZAÇÕES DE UIS · {count}": {
+    "en_US": "UI UPDATES · {count}",
+    "es_ES": "ACTUALIZACIONES DE UIS · {count}",
+    "fr_FR": "MISES À JOUR D’UI · {count}"
+  },
+  "Volta a avisar quando sair outra versão.": {
+    "en_US": "It will tell you again when another version comes out.",
+    "es_ES": "Vuelve a avisar cuando salga otra versión.",
+    "fr_FR": "Vous serez prévenu à la prochaine version."
+  },
+  "Ver todas ({count})": {
+    "en_US": "See all ({count})",
+    "es_ES": "Ver todas ({count})",
+    "fr_FR": "Tout voir ({count})"
+  },
+  "Agora não": {
+    "en_US": "Not now",
+    "es_ES": "Ahora no",
+    "fr_FR": "Pas maintenant"
+  },
+  "Atualizar todas": {
+    "en_US": "Update all",
+    "es_ES": "Actualizar todas",
+    "fr_FR": "Tout mettre à jour"
+  },
+  "Atualizar {count} UIs?": {
+    "en_US": "Update {count} UIs?",
+    "es_ES": "¿Actualizar {count} UIs?",
+    "fr_FR": "Mettre à jour {count} UI ?"
+  },
+  "Uma versão de cada projeto é guardada antes (Versões), para dar para voltar.": {
+    "en_US": "A version of each project is saved first (Versions), so you can go back.",
+    "es_ES": "Antes se guarda una versión de cada proyecto (Versiones), para poder volver.",
+    "fr_FR": "Une version de chaque projet est enregistrée avant (Versions), pour pouvoir revenir en arrière."
+  },
+  "Atualizando {index} de {total}: {name}…": {
+    "en_US": "Updating {index} of {total}: {name}…",
+    "es_ES": "Actualizando {index} de {total}: {name}…",
+    "fr_FR": "Mise à jour {index} sur {total} : {name}…"
+  },
+  "Você mudou estes projetos": {
+    "en_US": "You changed these projects",
+    "es_ES": "Cambiaste estos proyectos",
+    "fr_FR": "Vous avez modifié ces projets"
+  },
+  "Suas mudanças neles seriam substituídas pela versão nova (a versão atual fica guardada em Versões):\n\n{items}": {
+    "en_US": "Your changes to them would be replaced by the new version (the current one stays saved in Versions):\n\n{items}",
+    "es_ES": "Tus cambios en ellos se reemplazarían por la versión nueva (la actual queda guardada en Versiones):\n\n{items}",
+    "fr_FR": "Vos modifications seraient remplacées par la nouvelle version (l’actuelle reste enregistrée dans Versions) :\n\n{items}"
+  },
+  "Deixar como estão": {
+    "en_US": "Leave them as they are",
+    "es_ES": "Dejarlos como están",
+    "fr_FR": "Les laisser tels quels"
+  },
+  "Estas UIs não foram atualizadas. Tente de novo uma por uma:\n\n{items}": {
+    "en_US": "These UIs were not updated. Try again one by one:\n\n{items}",
+    "es_ES": "Estas UIs no se actualizaron. Inténtalo de nuevo una por una:\n\n{items}",
+    "fr_FR": "Ces UI n’ont pas été mises à jour. Réessayez une par une :\n\n{items}"
+  },
+  "{count} UIs atualizadas.": {
+    "en_US": "{count} UIs updated.",
+    "es_ES": "{count} UIs actualizadas.",
+    "fr_FR": "{count} UI mises à jour."
+  },
+  "Conferindo os projetos…": {
+    "en_US": "Checking the projects…",
+    "es_ES": "Revisando los proyectos…",
+    "fr_FR": "Vérification des projets…"
+  },
+  "Mandando para a Lixeira…": {
+    "en_US": "Moving to the Recycle Bin…",
+    "es_ES": "Enviando a la Papelera…",
+    "fr_FR": "Envoi vers la Corbeille…"
+  },
+  "{count} projetos foram para a Lixeira.": {
+    "en_US": "{count} projects moved to the Recycle Bin.",
+    "es_ES": "{count} proyectos fueron a la Papelera.",
+    "fr_FR": "{count} projets envoyés dans la Corbeille."
   }
 }

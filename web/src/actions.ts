@@ -189,7 +189,8 @@ export async function renameProject(root: string, title: string): Promise<void> 
 /** Excluir (Lixeira). Devolve true se algo saiu. */
 export async function deleteProjects(roots: string[]): Promise<boolean> {
   if (!roots.length) return false
-  const info = await api.deleteInfo(roots)
+  const read = () => api.deleteInfo(roots)
+  const info = roots.length > 1 ? await withProgress(t('Conferindo os projetos…'), read) : await read()
   if (!info.projects.length) return false
   const names = info.projects.map((project) => project.name).join(', ')
   const { choice, checked } = await ask({
@@ -207,11 +208,12 @@ export async function deleteProjects(roots: string[]): Promise<boolean> {
     ],
   })
   if (choice !== 'delete') return false
-  const result = await api.deleteProjects(
-    info.projects.map((project) => project.root),
-    info.owned.length > 0 && checked,
+  const result = await withProgress(t('Mandando para a Lixeira…'), () =>
+    api.deleteProjects(info.projects.map((project) => project.root), info.owned.length > 0 && checked),
   )
   setShell(result.state)
+  const gone = info.projects.length - result.failed.length
+  if (gone > 1) showStatus(t('{count} projetos foram para a Lixeira.', { count: gone }), 10)
   if (result.failed.length) {
     await message(
       'warning',

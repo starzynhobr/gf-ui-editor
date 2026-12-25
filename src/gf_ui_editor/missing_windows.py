@@ -8,6 +8,8 @@ sem a arte, ou `bg-<janela>-<id>` para um fundo só.
 from __future__ import annotations
 
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+import os
 from pathlib import Path
 import re
 import tempfile
@@ -140,6 +142,29 @@ def _covers_frame(checker: "_Checker", control: "_Control", below: list["_Contro
     )
 
 
+def _paint_ahead(checker: "_Checker", files: list[str]) -> dict[str, np.ndarray]:
+    """As texturas que a UI não tem, pintadas ao mesmo tempo: é a parte mais demorada."""
+    from .ui_health import _pixels
+
+    wanted = sorted({
+        texture for relative in files for texture in textures(checker, relative)
+        if texture in checker.reference_art and texture not in checker.textures
+        and not checker.project.read_path(checker.project.ui_dir / texture).is_file()
+    })
+    if len(wanted) < 2:
+        return {}
+    painter = checker.gradient or checker.painter
+    if checker.gradient is not None:
+        checker.gradient.table()  # aprende antes, uma vez só
+
+    def paint(texture: str) -> np.ndarray | None:
+        art = _pixels(checker.reference_art[texture])
+        return painter.paint_all(texture, art) if art is not None else None
+
+    with ThreadPoolExecutor(min(6, os.cpu_count() or 1)) as pool:
+        return {texture: pixels for texture, pixels in zip(wanted, pool.map(paint, wanted)) if pixels is not None}
+
+
 def import_windows(
     checker: "_Checker", files: list[str], step: Callable[[], None] = lambda: None, *, replace: bool = False, keep: bool = False,
 ) -> list[str]:
@@ -181,7 +206,9 @@ def import_windows(
         if art is None:
             return False
         if checker.gradient is None:
-            pixels = checker.painter.paint_all(texture, art)
+            pixels = ahead.pop(texture, None)
+            if pixels is None:
+                pixels = checker.painter.paint_all(texture, art)
             frame = checker.frame()
             if frame is not None:
                 for left, top, width, height in {window.crop for window in checker.drawn_windows() if window.texture == texture}:
@@ -191,11 +218,15 @@ def import_windows(
             return True
         # uma pintura anterior também serve outras janelas: só mudam os recortes destas
         before = project.ui_dir / name
-        write_texture(name, checker.gradient.paint_all(texture, art, _pixels(before) if before.is_file() else None))
+        pixels = ahead.pop(texture, None) if not before.is_file() else None
+        if pixels is None:
+            pixels = checker.gradient.paint_all(texture, art, _pixels(before) if before.is_file() else None)
+        write_texture(name, pixels)
         return True
 
     checker.can_paint()  # escolhe o pintor
     _place(checker, files)
+    ahead = _paint_ahead(checker, files)
     for relative in files:
         step()
         text = layout(checker, relative)

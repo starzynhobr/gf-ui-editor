@@ -318,19 +318,35 @@ class CatalogApi:
         updates: dict[str, dict] = {}
         removed: set[str] = set()
         if rows:
-            unique = {row["package_id"]: row["version"] for row in rows}
+            # A mesma UI em dois projetos: pergunta pela versão mais antiga, para nenhum ficar sem o aviso.
+            unique: dict[str, str] = {}
+            for row in rows:
+                known = unique.get(row["package_id"])
+                if known is None or _version_key(row["version"]) < _version_key(known):
+                    unique[row["package_id"]] = row["version"]
             try:
                 answer = self._catalog().updates([{"id": key, "version": value} for key, value in unique.items()])
                 updates = {item["id"]: item for item in answer["updates"] if isinstance(item, dict) and "id" in item}
                 removed = {item for item in answer["removed"] if isinstance(item, str)}
             except _KNOWN:
                 offline = True
+        hidden = self._hidden_ui_updates()
         for row in rows:
             update = updates.get(row["package_id"])
             row["update"] = {"version": update.get("version")} if update and update.get("version") != row["version"] else None
             row["removed"] = row["package_id"] in removed
+            row["update_hidden"] = bool(row["update"]) and f"{row['root']}@{row['update']['version']}" in hidden
         self._mark_other_language(rows, offline)
         return {"items": rows, "offline": offline}
+
+    def _hidden_ui_updates(self) -> list[str]:
+        value = self._prefs.get("ui_updates_hidden")
+        return [item for item in value if isinstance(item, str)] if isinstance(value, list) else []
+
+    def catalog_hide_updates(self, keys: list[str]) -> None:
+        """"Agora não" da tela inicial: cala estas versões ("raiz@versão"); a próxima avisa de novo."""
+        new = [str(key) for key in keys]
+        self._prefs.set("ui_updates_hidden", [*(k for k in self._hidden_ui_updates() if k not in new), *new][-200:])
 
     def _mark_other_language(self, rows: list[dict], offline: bool) -> None:
         """Kit de textos de outro idioma (o launcher trocou depois de instalar): marca a linha e
@@ -1487,6 +1503,10 @@ def _texts_row(row: dict, status: dict) -> dict:
         "count": row.get("count") or 0,
         "pending": int(status.get("pending") or 0),
     }
+
+
+def _version_key(version: object) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", str(version or "")))
 
 
 def _installed_row(row: dict) -> dict:

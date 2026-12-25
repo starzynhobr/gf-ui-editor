@@ -8,9 +8,9 @@ export default function ProgressOverlay() {
   useEffect(
     () =>
       on('progress', (payload) => {
-        const { done, total } = payload as { done: number; total: number }
+        const { done, total, detail } = payload as { done: number; total: number; detail?: string }
         const current = useShell.getState().progress
-        if (current) useShell.setState({ progress: { ...current, done, total } })
+        if (current) useShell.setState({ progress: { ...current, done, total, detail } })
       }),
     [],
   )
@@ -19,7 +19,10 @@ export default function ProgressOverlay() {
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45" data-testid="progress">
       <div className="w-[420px] rounded-xl border border-border-strong bg-panel px-5 py-4 shadow-2xl shadow-black/50">
-        <div className="mb-3 text-text">{progress.label}</div>
+        <div className="mb-3 text-text">
+          {progress.label}
+          {progress.detail && <div className="mt-1 truncate text-[12.5px] text-muted">{progress.detail}</div>}
+        </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-input">
           {percent == null ? (
             <div className="h-full w-1/3 animate-[slide_1.1s_ease-in-out_infinite] rounded-full bg-accent" />

@@ -27,6 +27,8 @@ export interface InstalledRow {
   installed_at: string | null
   sent: boolean
   update?: { version: string } | null
+  /** "Agora não" na tela inicial, para esta versão. */
+  update_hidden?: boolean
   removed?: boolean
   /** Pacote de ícones ou kit de textos (instalados direto no jogo, sem projeto): quantos ícones ou textos. */
   count?: number
@@ -425,6 +427,7 @@ const change = <T>(...args: Parameters<typeof call>): Promise<T> => call<T>(...a
 export const catalogApi = {
   state: () => call<CatalogState>('catalog_state'),
   visibility: () => call<CatalogVisibility>('catalog_visibility'),
+  hideUpdates: (keys: string[]) => call<null>('catalog_hide_updates', keys),
   variantParents: (type: PackageType) => call<Result<{ items: VariantParent[] }>>('catalog_variant_parents', type),
   list: (query: { type?: string; q?: string; lang?: string; sort?: Sort; cursor?: string | null }) =>
     call<Result<{ items: PackageSummary[]; next: string | null }>>('catalog_list', query),

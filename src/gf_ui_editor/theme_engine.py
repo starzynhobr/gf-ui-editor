@@ -26,7 +26,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from PIL import Image
 
-from . import gamedata, game_updates, pattern, project as project_module, theme_recipe, versions
+from . import disk_space, gamedata, game_updates, pattern, project as project_module, theme_recipe, versions
 
 SKIP_DDS_DEFAULT = frozenset({
     "a10666.dds",
@@ -2915,6 +2915,7 @@ def create_project_from_theme(
 
     ui_dir = dest_root / "ui"
     ui_dir.mkdir(parents=True, exist_ok=True)
+    disk_space.mark_folder(ui_dir)
     try:
         # Copia o esqueleto limpo compatível com a base escolhida, sem misturar arquivos de outra UI.
         if template_project is not None and template_project.ui_dir.is_dir():

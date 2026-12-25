@@ -44,6 +44,14 @@ def _vivid(colors: np.ndarray) -> np.ndarray:
     return spread > np.where(purple, 150, 60)
 
 
+def largest(values: np.ndarray) -> np.ndarray:
+    """O maior canal de cada pixel; `values.max(2)` dá o mesmo, umas 10 vezes mais devagar."""
+    result = np.maximum(values[..., 0], values[..., 1])
+    for channel in range(2, values.shape[-1]):
+        np.maximum(result, values[..., channel], out=result)
+    return result
+
+
 def _theme_purple(colors: np.ndarray) -> np.ndarray:
     """Roxo de fundo, barra e borda da Violet."""
     rgb = colors[..., :3].astype(np.int16)
@@ -138,7 +146,7 @@ def _pictures(art: Pixels) -> np.ndarray:
 def _whole_photos(art: Pixels) -> np.ndarray:
     """Quadro com borda preta e uma foto dentro: fica inteiro, mesmo nas partes lisas, escuras ou roxas."""
     result = np.zeros(art.shape[:2], bool)
-    _count, labels, stats = connected_components_4((art[..., :3].max(2) > 8) & (art[..., 3] > 250))
+    _count, labels, stats = connected_components_4((largest(art[..., :3]) > 8) & (art[..., 3] > 250))
     for label, (left, top, width, height, area) in enumerate(stats):
         if label == 0 or width < 60 or height < 24 or area < 0.9 * width * height:
             continue
@@ -157,10 +165,10 @@ def _whole_photos(art: Pixels) -> np.ndarray:
 def _majority(art: Pixels, pixels: Pixels, kept: np.ndarray, reach: int = 5) -> Pixels:
     """Tons quase iguais ao longo da linha viram uma cor só: a que mais aparece em volta."""
     # borda da Violet é preto puro: não muda nem dá palpite sobre o degradê que encosta nela
-    kept = kept | ((art[..., :3].max(2) <= 8) & (art[..., 3] > 0))
+    kept = kept | ((largest(art[..., :3]) <= 8) & (art[..., 3] > 0))
     source, painted = art.astype(np.int16), pixels.astype(np.int16)
-    step_art = np.abs(np.diff(source, axis=1)).max(2)
-    step_new = np.abs(np.diff(painted, axis=1)).max(2)
+    step_art = largest(np.abs(np.diff(source, axis=1)))
+    step_new = largest(np.abs(np.diff(painted, axis=1)))
     broken = (step_art <= 24) & (step_new > 60)
     unsure = np.zeros(kept.shape, bool)
     unsure[:, 1:] |= broken
@@ -175,7 +183,7 @@ def _majority(art: Pixels, pixels: Pixels, kept: np.ndarray, reach: int = 5) -> 
     for part in np.array_split(np.arange(rows.size), max(1, rows.size // 100000)):
         r, c, near = rows[part], columns[part], around[part]
         colors = keys[r[:, None], near]
-        alike = (np.abs(source[r[:, None], near] - source[r, c][:, None]).max(2) <= 24) & ~kept[r[:, None], near]
+        alike = (largest(np.abs(source[r[:, None], near] - source[r, c][:, None])) <= 24) & ~kept[r[:, None], near]
         votes = ((colors[:, :, None] == colors[:, None, :]) & alike[:, None, :]).sum(2) * alike
         result[r, c] = pixels[r, near[np.arange(len(part)), votes.argmax(1)]]
     return result
@@ -183,7 +191,7 @@ def _majority(art: Pixels, pixels: Pixels, kept: np.ndarray, reach: int = 5) -> 
 
 def _whole_borders(art: Pixels, pixels: Pixels, kept: np.ndarray) -> Pixels:
     """Borda preta da Violet com pixels quase pretos no meio: todos levam a cor da borda, sem pontilhado."""
-    light, solid = art[..., :3].max(2), art[..., 3] > 250
+    light, solid = largest(art[..., :3]), art[..., 3] > 250
     black = (light <= 2) & solid
     almost = (light > 2) & (light <= 16) & (light - art[..., :3].min(2) <= 4) & solid & ~kept
     result = pixels.copy()
@@ -204,8 +212,8 @@ def _without_streaks(art: Pixels, pixels: Pixels, kept: np.ndarray) -> Pixels:
         above, below = slice(0, -thick - 1), slice(thick + 1, None)
         for offset in range(1, thick + 1):
             middle = slice(offset, offset - thick - 1)
-            smooth = (np.abs(source[middle] - source[above]).max(2) <= 24) & (np.abs(source[middle] - source[below]).max(2) <= 24)
-            odd = (np.abs(painted[middle] - painted[above]).max(2) > 90) & (np.abs(painted[middle] - painted[below]).max(2) > 90)
+            smooth = (largest(np.abs(source[middle] - source[above])) <= 24) & (largest(np.abs(source[middle] - source[below])) <= 24)
+            odd = (largest(np.abs(painted[middle] - painted[above])) > 90) & (largest(np.abs(painted[middle] - painted[below])) > 90)
             bad = smooth & odd & ~kept[middle] & (source[middle][..., 3] > 0)
             result[middle][bad] = pixels[above][bad]
     result = _majority(art, result, kept)
@@ -221,7 +229,7 @@ def _stretch(rows: np.ndarray, height: int) -> np.ndarray:
 
 def _title_bars(art: Pixels) -> list[tuple[slice, slice, np.ndarray]]:
     """Barras de título da Violet: faixa larga que escurece de cima para baixo, cada linha de uma cor só."""
-    light = art[..., :3].max(2)
+    light = largest(art[..., :3])
     inside = (art[..., 3] > 200) & (light > 14) & _theme_purple(art)
     _count, labels, stats = connected_components_4(inside)
     found = []
@@ -276,6 +284,15 @@ class Painter:
             pair = self._load(texture)
             self._tables[texture] = _learn(*pair) if pair is not None else (np.zeros(0, np.uint32), np.zeros(0, np.uint32))
         return self._tables[texture]
+
+    @property
+    def tables(self) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+        """Cores já aprendidas, por textura."""
+        return self._tables
+
+    def learned(self, tables: dict[str, tuple[np.ndarray, np.ndarray]]) -> None:
+        """Aproveita o que outra passada aprendeu com as mesmas texturas."""
+        self._tables = tables
 
     def _pool(self) -> tuple[np.ndarray, np.ndarray]:
         tables = [self._table(name) for name in _POOL]
@@ -359,9 +376,9 @@ class Painter:
                 continue
             box = pixels[rows, columns]
             wanted = _stretch(style, box.shape[0])
-            wrong = np.abs(box.astype(np.float64) - wanted[:, None]).max(2) > 40
+            wrong = largest(np.abs(box.astype(np.float64) - wanted[:, None])) > 40
             colors = box.astype(np.int16)
-            uneven = np.abs(colors - np.median(colors, axis=1)[:, None]).max(2) > 30  # na arte, cada linha é de uma cor só
+            uneven = largest(np.abs(colors - np.median(colors, axis=1)[:, None])) > 30  # na arte, cada linha é de uma cor só
             if wrong[inside].mean() < 0.25 and uneven[inside].mean() < 0.02:  # uma linha ou outra é a borda da UI
                 _level_bar(box, inside)
                 continue
@@ -379,7 +396,7 @@ class Painter:
             art, mine = pair[0][:height, :width], pair[1][:height, :width]
             drawn = art[..., 3] > 0
             if drawn.any():
-                distance = np.abs(self.paint(texture, art)[0].astype(np.int16) - mine).max(2)[drawn]
+                distance = largest(np.abs(self.paint(texture, art)[0].astype(np.int16) - mine))[drawn]
                 scores.append(float((distance <= 40).mean()))
         return sum(scores) / len(scores) if scores else 0.0
 
@@ -394,7 +411,7 @@ class Painter:
         if art.shape != mine.shape or art.shape[:2] != (height, width):
             return None
         pixels, known = self.paint(texture, art)
-        distance = np.abs(pixels.astype(np.int16) - mine).max(2)
+        distance = largest(np.abs(pixels.astype(np.int16) - mine))
         distance[(pixels[..., 3] == 0) & (mine[..., 3] == 0)] = 0
         blocks = np.zeros((-(-height // BLOCK), -(-width // BLOCK)), bool)
         wrong = (distance > _DIFFERENT) & known

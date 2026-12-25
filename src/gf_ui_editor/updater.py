@@ -29,6 +29,8 @@ RELEASES_API = f"https://api.github.com/repos/{REPOSITORY}/releases?per_page=30"
 # Sem login, a API do GitHub aceita 60 consultas por hora por IP (compartilhado em
 # redes/lan houses). O download direto da release não tem esse limite.
 LATEST_NOTES_DOWNLOAD = f"https://github.com/{REPOSITORY}/releases/latest/download/release-notes.json"
+# Lista pública das releases, betas inclusive, também sem o limite da API.
+RELEASES_FEED = f"https://github.com/{REPOSITORY}/releases.atom"
 TIMEOUT_SECONDS = 15
 NOTES_ASSET = "release-notes.json"
 NOTES_SIZE_LIMIT = 2_000_000  # até a 0.9.9-beta.1 eram 200 mil: ver packaging/release_notes_asset.py
@@ -172,7 +174,7 @@ def check_for_update(current: str = __version__, include_prereleases: bool = Fal
     except urllib.error.HTTPError as exc:
         if exc.code not in (403, 429):
             raise UpdateError(str(exc)) from exc
-        return _check_without_api(current)
+        return _check_without_api(current, include_prereleases)
     except (OSError, ValueError) as exc:
         raise UpdateError(str(exc)) from exc
     info = release_from_json(data)
@@ -181,16 +183,24 @@ def check_for_update(current: str = __version__, include_prereleases: bool = Fal
     return replace(info, structured_notes=fetch_structured_notes(info))
 
 
-def _check_without_api(current: str) -> UpdateInfo | None:
-    """Plano B quando a API recusa: lê a versão do release-notes.json da última release."""
+def _newest_beta_without_api(current: str) -> UpdateInfo | None:
+    """A maior versão da lista pública, se for uma beta mais nova que `current` e já tiver as notas anexadas."""
     try:
-        with _request(LATEST_NOTES_DOWNLOAD) as response:
-            payload = response.read(NOTES_SIZE_LIMIT + 1)
-        version = str(json.loads(payload).get("version", "")).lstrip("vV")
-    except (OSError, ValueError, AttributeError) as exc:
-        raise UpdateError(str(exc)) from exc
-    if not re.fullmatch(r"\d+(\.\d+){1,3}", version) or not is_newer(version, current):
+        with _request(RELEASES_FEED) as response:
+            feed = response.read(NOTES_SIZE_LIMIT).decode("utf-8", "replace")
+    except OSError:
         return None
+    versions = re.findall(r"<id>tag:github\.com,2008:Repository/\d+/v(\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z.]+)?)</id>", feed)
+    version = max(versions, key=parse_version, default="")
+    if "-" not in version or not is_newer(version, current):
+        return None  # a mais nova é estável: o caminho de sempre cuida
+    info = _info_without_api(version, None)
+    notes = fetch_structured_notes(info)
+    # As notas sobem junto com o instalador: sem elas, a release ainda está sendo montada.
+    return replace(info, structured_notes=notes) if notes is not None else None
+
+
+def _info_without_api(version: str, notes: ReleaseNotes | None) -> UpdateInfo:
     base = f"https://github.com/{REPOSITORY}/releases/download/v{version}"
     return UpdateInfo(
         version=version,
@@ -201,8 +211,23 @@ def _check_without_api(current: str) -> UpdateInfo | None:
         # Sem a API não há o digest do GitHub; o download continua só por HTTPS do próprio GitHub.
         sha256=None,
         notes_url=f"{base}/{NOTES_ASSET}",
-        structured_notes=parse_release_notes(payload),
+        structured_notes=notes,
     )
+
+
+def _check_without_api(current: str, include_prereleases: bool = False) -> UpdateInfo | None:
+    """Plano B quando a API recusa: lê a versão do release-notes.json da última release."""
+    if include_prereleases and (beta := _newest_beta_without_api(current)) is not None:
+        return beta
+    try:
+        with _request(LATEST_NOTES_DOWNLOAD) as response:
+            payload = response.read(NOTES_SIZE_LIMIT + 1)
+        version = str(json.loads(payload).get("version", "")).lstrip("vV")
+    except (OSError, ValueError, AttributeError) as exc:
+        raise UpdateError(str(exc)) from exc
+    if not re.fullmatch(r"\d+(\.\d+){1,3}", version) or not is_newer(version, current):
+        return None
+    return _info_without_api(version, parse_release_notes(payload))
 
 
 def download_installer(

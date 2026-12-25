@@ -73,7 +73,6 @@ function ColorRow({
       <input
         type="color"
         value={value}
-        onInput={(e) => onChange((e.target as HTMLInputElement).value.toLowerCase())}
         onChange={(e) => onChange(e.target.value.toLowerCase())}
         onBlur={onRelease}
       />

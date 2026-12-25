@@ -1,5 +1,5 @@
 {
-  "version": "0.9.9-beta.1",
+  "version": "0.9.9",
   "date": "2026-12-25",
   "notes": {
     "pt_BR": {
@@ -19,12 +19,34 @@
         [
           "Capa automática e versões por resolução.",
           ""
+        ],
+        [
+          "Atualizações na tela inicial.",
+          "Um cartão avisa quando uma UI do catálogo tem versão nova, com Atualizar todas."
         ]
       ],
       "improved": [
         [
           "Atualizar UI não mexe no que você editou.",
           ""
+        ],
+        [
+          "Projetos bem menores no disco.",
+          "O Windows compacta as pastas dos projetos; os arquivos continuam iguais."
+        ],
+        [
+          "Consertar UI mais rápido.",
+          "Leva cerca de metade do tempo, com o mesmo resultado."
+        ],
+        [
+          "Excluir projetos mostra o andamento.",
+          "Aparece o nome do projeto e quantos faltam."
+        ]
+      ],
+      "fixed": [
+        [
+          "Verificar atualizações.",
+          "Volta a funcionar quando o GitHub limita a conexão, também para as betas."
         ]
       ]
     },
@@ -45,12 +67,34 @@
         [
           "Automatic cover and versions per resolution.",
           ""
+        ],
+        [
+          "Updates on the home screen.",
+          "A card tells you when a catalog UI has a new version, with Update all."
         ]
       ],
       "improved": [
         [
           "Update UI leaves your edits alone.",
           ""
+        ],
+        [
+          "Much smaller projects on disk.",
+          "Windows compresses the project folders; the files stay the same."
+        ],
+        [
+          "Faster Repair UI.",
+          "It takes about half the time, with the same result."
+        ],
+        [
+          "Deleting projects shows progress.",
+          "You see the project name and how many are left."
+        ]
+      ],
+      "fixed": [
+        [
+          "Check for updates.",
+          "Works again when GitHub limits the connection, for betas too."
         ]
       ]
     },
@@ -71,12 +115,34 @@
         [
           "Portada automática y versiones por resolución.",
           ""
+        ],
+        [
+          "Actualizaciones en la pantalla inicial.",
+          "Una tarjeta avisa cuando una UI del catálogo tiene versión nueva, con Actualizar todas."
         ]
       ],
       "improved": [
         [
           "Actualizar UI no toca lo que editaste.",
           ""
+        ],
+        [
+          "Proyectos mucho más pequeños en el disco.",
+          "Windows comprime las carpetas de los proyectos; los archivos siguen iguales."
+        ],
+        [
+          "Reparar UI más rápido.",
+          "Tarda cerca de la mitad, con el mismo resultado."
+        ],
+        [
+          "Eliminar proyectos muestra el progreso.",
+          "Aparece el nombre del proyecto y cuántos faltan."
+        ]
+      ],
+      "fixed": [
+        [
+          "Buscar actualizaciones.",
+          "Vuelve a funcionar cuando GitHub limita la conexión, también para las betas."
         ]
       ]
     },
@@ -97,17 +163,149 @@
         [
           "Couverture automatique et versions par résolution.",
           ""
+        ],
+        [
+          "Mises à jour sur l’écran d’accueil.",
+          "Une carte signale quand une UI du catalogue a une nouvelle version, avec Tout mettre à jour."
         ]
       ],
       "improved": [
         [
           "Mettre à jour l'UI ne touche pas à vos modifications.",
           ""
+        ],
+        [
+          "Projets bien plus légers sur le disque.",
+          "Windows compresse les dossiers des projets ; les fichiers restent identiques."
+        ],
+        [
+          "Réparer l’UI plus rapide.",
+          "Environ deux fois moins de temps, avec le même résultat."
+        ],
+        [
+          "La suppression de projets affiche la progression.",
+          "Le nom du projet et le nombre restant apparaissent."
+        ]
+      ],
+      "fixed": [
+        [
+          "Rechercher des mises à jour.",
+          "Fonctionne à nouveau quand GitHub limite la connexion, aussi pour les bêtas."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.9-beta.1",
+      "date": "2026-12-25",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Estúdio de Temas novo.",
+              "Você vê as janelas reais enquanto monta a UI."
+            ],
+            [
+              "HP e MP em cima ou embaixo.",
+              "Modelos prontos, também nas UIs do catálogo."
+            ],
+            [
+              "Importar componentes.",
+              "Placa, alvo ou tela C de outra UI, nas suas cores."
+            ],
+            [
+              "Capa automática e versões por resolução.",
+              ""
+            ]
+          ],
+          "improved": [
+            [
+              "Atualizar UI não mexe no que você editou.",
+              ""
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "New Theme Studio.",
+              "You see the real windows while you build the UI."
+            ],
+            [
+              "HP and MP at the top or bottom.",
+              "Ready-made models, also in catalog UIs."
+            ],
+            [
+              "Import components.",
+              "Plate, target or character screen from another UI, in your colors."
+            ],
+            [
+              "Automatic cover and versions per resolution.",
+              ""
+            ]
+          ],
+          "improved": [
+            [
+              "Update UI leaves your edits alone.",
+              ""
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Nuevo Estudio de Temas.",
+              "Ves las ventanas reales mientras creas la UI."
+            ],
+            [
+              "HP y MP arriba o abajo.",
+              "Modelos listos, también en las UIs del catálogo."
+            ],
+            [
+              "Importar componentes.",
+              "Placa, objetivo o pantalla del personaje de otra UI, con tus colores."
+            ],
+            [
+              "Portada automática y versiones por resolución.",
+              ""
+            ]
+          ],
+          "improved": [
+            [
+              "Actualizar UI no toca lo que editaste.",
+              ""
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Nouveau Studio de thèmes.",
+              "Vous voyez les vraies fenêtres pendant que vous créez l'UI."
+            ],
+            [
+              "HP et MP en haut ou en bas.",
+              "Modèles prêts, aussi dans les UI du catalogue."
+            ],
+            [
+              "Importer des composants.",
+              "Plaque, cible ou écran du personnage d'une autre UI, à vos couleurs."
+            ],
+            [
+              "Couverture automatique et versions par résolution.",
+              ""
+            ]
+          ],
+          "improved": [
+            [
+              "Mettre à jour l'UI ne touche pas à vos modifications.",
+              ""
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.8",
       "date": "2026-12-23",

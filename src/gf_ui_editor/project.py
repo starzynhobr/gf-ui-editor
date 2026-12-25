@@ -28,7 +28,7 @@ import stat
 import tempfile
 import zipfile
 
-from . import gamedata, storage
+from . import disk_space, gamedata, storage
 from .game_layout import is_other_client, normalize_game_dir
 
 TEMP_PREFIX = ".gf-ui-embaixo-"  # cópia de trabalho do envio ao catálogo (alt_layout)
@@ -147,6 +147,7 @@ class Project:
     changes_ttl: float = field(default=0.0, repr=False)
     _changes_memo: tuple[float, frozenset[str]] | None = field(default=None, repr=False)
     _unpublished_memo: tuple[float, frozenset[str]] | None = field(default=None, repr=False)
+    _compared: dict[str, tuple[tuple, bool]] = field(default_factory=dict, init=False, repr=False)  # arquivo do jogo -> igual ao do projeto?
     _base_index: tuple[dict[str, str], dict[str, str]] | None = field(default=None, init=False, repr=False)
 
     @property
@@ -188,6 +189,7 @@ class Project:
         if light and not official:
             raise ValueError("A lista oficial da UI é necessária para criar um projeto leve.")
         ui_dir.mkdir(parents=True)
+        disk_space.mark_folder(ui_dir)
         for done, relative in enumerate(files, 1):
             key = relative.as_posix()
             source = source_dir / relative
@@ -723,6 +725,22 @@ class Project:
         self._unpublished_memo = (time.monotonic(), frozenset(pending))
         return pending
 
+    def _same_as_sent(self, source: Path, target: Path) -> bool:
+        """Se o jogo já tem este conteúdo. A tela pergunta a cada poucos segundos: só relê o que mudou."""
+        try:
+            mine, sent = os.stat(source), os.stat(target)
+        except FileNotFoundError:
+            return False
+        if mine.st_size != sent.st_size:
+            return False
+        marks = (str(source), str(target), mine.st_size, mine.st_mtime_ns, sent.st_mtime_ns)
+        known = self._compared.get(marks[1])
+        if known is not None and known[0] == marks:
+            return known[1]
+        same = source.read_bytes() == target.read_bytes()
+        self._compared[marks[1]] = (marks, same)
+        return same
+
     def _compute_unpublished_files(self) -> set[str]:
         assert self.game_dir is not None
         pending: set[str] = set()
@@ -734,7 +752,7 @@ class Project:
                 continue
             target = self.game_dir / "UI" / key
             try:
-                if not target.is_file() or source.read_bytes() != target.read_bytes():
+                if not self._same_as_sent(source, target):
                     pending.add(key)
             except OSError:
                 pending.add(key)

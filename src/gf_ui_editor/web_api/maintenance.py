@@ -603,7 +603,7 @@ class MaintenanceApi:
         if project is None or project.game_dir is None:
             return
         progress = getattr(self, "_progress", None)
-        pending.record_check(project, ui_health.check(project, progress("check") if progress else None).issues)
+        pending.record_check(project, ui_health.check(project, progress("check") if progress else None, judge=False).issues)
 
     def pending_files(self) -> dict:
         """Arquivos que ainda pedem um olhar (topo da lista de XMLs)."""

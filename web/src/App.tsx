@@ -115,7 +115,7 @@ export default function App() {
       void api.shellState().then((state) => {
         const before = useShell.getState().shell
         if (state.pending !== before?.pending || state.files_stamp !== before?.files_stamp) setShell(state)
-        else useShell.setState({ shell: state })
+        else if (JSON.stringify(state) !== JSON.stringify(before)) useShell.setState({ shell: state })
       }).catch(() => undefined)
     }
     window.addEventListener('focus', refresh)

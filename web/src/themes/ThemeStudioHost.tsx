@@ -110,6 +110,7 @@ export default function ThemeStudioHost() {
   const loadedRecipeForRoot = useRef<string | null>(null)
   const activeCoalesceRef = useRef<string | null>(null)
   const deriveSeqRef = useRef(0)
+  const deriveTimerRef = useRef<number | undefined>(undefined)
   const bannerTimerRef = useRef<number | null>(null)
 
   const flashBanner = useCallback((msg: string) => {
@@ -280,14 +281,18 @@ export default function ThemeStudioHost() {
 
   const deriveInBackground = useCallback((nextSimple: ThemeSimple) => {
     const seq = ++deriveSeqRef.current
-    void themeApi.derive(nextSimple).then(
-      ({ recipe: derived }) => {
-        if (seq === deriveSeqRef.current) {
-          useThemeStudio.setState({ recipe: derived })
-        }
-      },
-      () => undefined,
-    )
+    // Arrastar no seletor de cor muda o valor dezenas de vezes por segundo: só a última conta.
+    window.clearTimeout(deriveTimerRef.current)
+    deriveTimerRef.current = window.setTimeout(() => {
+      void themeApi.derive(nextSimple).then(
+        ({ recipe: derived }) => {
+          if (seq === deriveSeqRef.current) {
+            useThemeStudio.setState({ recipe: derived })
+          }
+        },
+        () => undefined,
+      )
+    }, 120)
   }, [])
 
   const pushUndoSnapshot = useCallback((coalesceKey?: string) => {

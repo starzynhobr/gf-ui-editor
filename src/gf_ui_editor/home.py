@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import time
 
-from . import storage
+from . import disk_space, storage
 
 
 def is_same_root(a: Path | None, b: Path) -> bool:
@@ -21,11 +21,13 @@ def home_projects(roots: Iterable[Path], current_root: Path | None) -> list[tupl
 
 
 def project_disk_size(root: Path | str) -> int:
-    total = 0
+    """Quanto o projeto ocupa de verdade: pasta compactada pelo Windows ocupa menos que a soma dos arquivos."""
+    total, measure = 0, disk_space.size_on_disk()
     for folder, _dirs, names in os.walk(root):
         for name in names:
             try:
-                total += os.stat(os.path.join(folder, name)).st_size
+                path = os.path.join(folder, name)
+                total += measure(path, os.stat(path))
             except OSError:
                 pass
     return total

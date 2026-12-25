@@ -20,6 +20,7 @@ import {
 import { Icon } from '../ui/Icon'
 import { openMenuAt } from '../ui/Menu'
 import PublishedPanel from './PublishedPanel'
+import UiUpdatesPanel from './UiUpdatesPanel'
 import { openWhatsNew } from './WhatsNewDialog'
 import { saveProjectVersion, showCleanup, showPull, showVersions } from '../project/flows'
 import { useListAnimation } from '../ui/animate'
@@ -294,6 +295,7 @@ export default function HomeScreen() {
         </div>
 
         <aside className="w-[280px] shrink-0 space-y-3">
+          <UiUpdatesPanel />
           <section className="card px-3.5 py-3">
             <div className="section-label mb-2">{t('NOVIDADES · {version}', { version: data?.version ?? '' })}</div>
             {data && data.news.length ? (

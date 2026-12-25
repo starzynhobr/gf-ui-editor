@@ -221,11 +221,14 @@ def test_duplicate_rename_and_delete_projects(tmp_path: Path, game: Path, projec
 
     original = desktop.move_to_trash
     desktop.move_to_trash = fake_trash
+    seen = []
+    api._emit = lambda event, payload=None: seen.append((event, payload["done"], payload["total"], payload["detail"])) if event == "progress" else None
     try:
         result = api.delete_projects([str(projects / "Cópia"), str(projects / "Novo-nome")], remove_custom=False)
     finally:
         desktop.move_to_trash = original
     assert result["failed"] == [] and trashed == ["Cópia", "Novo-nome"]
+    assert seen == [("progress", 0, 2, "Cópia"), ("progress", 1, 2, "Novo nome")]
     assert result["state"]["project"] is None and api.prefs.last_project == ""
 
 

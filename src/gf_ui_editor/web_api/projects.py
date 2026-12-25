@@ -17,7 +17,7 @@ import time
 from typing import Any, Callable
 import zipfile
 
-from .. import __version__, desktop, element_tree, file_list, game_layout, game_updates, home, layout_paths, new_project, publishing, release_notes, remote_manifest, storage, textures
+from .. import __version__, desktop, disk_space, element_tree, file_list, game_layout, game_updates, home, layout_paths, new_project, publishing, release_notes, remote_manifest, storage, textures
 from ..preferences import UI_LANGUAGES, UI_MODES, MemoryStore, Preferences
 from ..standalone_document import StandaloneTextures
 from ..xml_document import DocumentError, UIDocument
@@ -36,6 +36,7 @@ from ..project import (
     rename_project,
 )
 
+_COMPRESSING = threading.Lock()
 PROGRESS_INTERVAL = 0.08  # segundos entre dois eventos de progresso (a cópia passa por ~18 mil arquivos)
 
 
@@ -334,9 +335,13 @@ class ProjectsApi:
         pending = self._sizes.pending(roots)
         if pending:
             def work() -> None:
-                self._sizes.compute(
-                    pending, lambda key, size: self._emit("project_size", {"root": key, "size": home.human_size(size)})
-                )
+                show = lambda key, size: self._emit("project_size", {"root": key, "size": home.human_size(size)})  # noqa: E731
+                self._sizes.compute(pending, show)
+                with _COMPRESSING:  # a tela inicial pode ter sido aberta de novo enquanto isso
+                    for key, edited in pending:
+                        # O projeto aberto fica para depois: pode estar gravando ou enviando agora.
+                        if not self._is_current(key) and disk_space.compress_project(Path(key)):
+                            self._sizes.compute([(key, edited)], show)
 
             threading.Thread(target=work, name="gf-ui-project-sizes", daemon=True).start()
         project = self._project or self._project_to_continue(rows)
@@ -471,10 +476,13 @@ class ProjectsApi:
             self._open_path = None
             self._prefs.remove("last_project")
         failed = []
-        for root in roots:
+        total = len(roots) if len(roots) > 1 else 0  # um só: barra sem contagem
+        for index, root in enumerate(roots):
             path = Path(root)
+            title = path.name
             try:
                 title = storage.peek_project(path)[0] or path.name
+                self._emit("progress", {"label": "delete", "done": index, "total": total, "detail": title})
                 delete_project(path, desktop.move_to_trash, remove_custom=remove_custom)
             except OSError:
                 failed.append(title)

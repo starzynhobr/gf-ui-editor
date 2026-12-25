@@ -105,6 +105,7 @@ KEYS: dict[str, Key] = {
     "beta_updates": Key("flag", False),  # o app passa True como padrão numa versão beta
     "last_update_check": Key("float", 0.0),
     "skipped_update_version": Key("str", ""),
+    "ui_updates_hidden": Key("json", []),  # "Agora não" da tela inicial: ["raiz@versão"]
     "notes_seen_version": Key("str", ""),
     "notes_pill_version": Key("str", ""),
     "manifest_seen": Key("json", []),
