@@ -1,5 +1,6 @@
 // Textos do catálogo que dependem de código (tipos, selos, ordem, erros), traduzidos.
 import { t } from '../i18n'
+import type { ComponentKind } from '../project/toolsApi'
 import type { Badge, CatalogError, PackageType, Rarity, Sort } from './catalogApi'
 
 export const LANGUAGE_NAMES: Record<string, string> = { pt: 'Português', en: 'English', es: 'Español', fr: 'Français' }
@@ -8,13 +9,21 @@ export function typeLabel(type: PackageType): string {
   if (type === 'ui') return t('UI completa')
   if (type === 'texts') return t('Kit de textos')
   if (type === 'icons') return t('Ícones de skill')
+  if (type === 'component') return t('Componente')
   return t('Ajuste parcial')
+}
+
+/** A peça de um componente. */
+export function pieceLabel(kind: ComponentKind): string {
+  if (kind === 'plate') return t('Placa de HP e MP')
+  return kind === 'target' ? t('Alvo') : t('Tela C')
 }
 
 /** O que cada tipo de pacote leva (ajuda do formulário, legenda do filtro e dica do card). */
 export function typeHelp(type: PackageType): string {
   if (type === 'ui') return t('A interface inteira do projeto (todas as janelas e texturas que você mudou). Instalar troca a UI do jogo por esta.')
   if (type === 'texts') return t('Só textos do jogo (data/Translate), como descrições e nomes. Não muda nenhuma janela. Tem idioma.')
+  if (type === 'component') return t('Uma peça só (placa de HP e MP, alvo ou tela C) para usar dentro da sua UI, nas cores dela ou como o autor fez.')
   if (type === 'icons') {
     return t('Troca ícones de habilidades (pasta UI/skillicon), por exemplo para diferenciar skills com ícones parecidos. Vai por cima de qualquer UI.')
   }
@@ -95,6 +104,8 @@ export function errorMessage(error: CatalogError): string {
       return t('Um ícone do pacote é grande demais (até 128×128).')
     case 'package_bad_type':
       return t('O pacote mistura tipos: ícones de skill vão num pacote só de ícones.')
+    case 'component_no_install':
+      return t('Componente entra num projeto: abra a sua UI e clique em Usar no meu projeto.')
     case 'icons_no_project':
       return t('Pacote de ícones não vira projeto: use Instalar.')
     case 'icons_not_installed_here':

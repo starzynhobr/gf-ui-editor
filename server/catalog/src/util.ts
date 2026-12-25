@@ -140,7 +140,9 @@ export function str(value: unknown, field: string, max: number, { required = tru
 }
 
 export const LANGUAGES = ["pt", "en", "es", "fr"] as const;
-export const TYPES = ["ui", "texts", "partial", "icons"] as const;
+export const TYPES = ["ui", "texts", "partial", "icons", "component"] as const;
+/** Peças que o editor sabe importar sozinhas e a janela de cada uma (COMPONENTS em catalog_package.py). */
+export const COMPONENTS: Readonly<Record<string, string>> = { plate: "basicchar.xml", target: "target.xml", character: "selfequipment.xml" };
 /** Raridade que só a moderação dá. Mora na coluna `badges`, mas sai num campo próprio: editor antigo mostraria "Aprovado" para um selo que não conhece. */
 /** Disposições além da principal: 'bottom' = placa com HP e MP embaixo. */
 export const LAYOUTS = ["bottom"] as const;

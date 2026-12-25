@@ -8,7 +8,7 @@ Duas origens:
 from __future__ import annotations
 
 import base64
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import io
 from pathlib import Path
 import re
@@ -22,7 +22,7 @@ from .painter import modelos, personagem
 from .project import Project, extract_ui_zip
 from .xml_document import UIDocument, order_crops
 
-WINDOWS = {"plate": "BasicChar", "target": "Target", "character": "SelfEquipment"}
+WINDOWS = catalog_package.COMPONENTS
 CHARACTER = "character"
 MODEL_KINDS = {"plate": (modelos.EM_CIMA, modelos.EMBAIXO), "target": (modelos.ALVO,), "character": (CHARACTER,)}
 _BARS = {"BasicChar": {"5100": "hp", "5110": "mp", "5120": "exp"}, "Target": {"3000": "hp", "3010": "mp", "3020": "exp"}}
@@ -259,6 +259,23 @@ def _pack(sizes: list[tuple[int, int]]) -> tuple[list[tuple[int, int]], int, int
     return corners, (right + 3) // 4 * 4, (y + shelf + 3) // 4 * 4
 
 
+def _arrangement(states: list[Rect], area: Rect) -> tuple:
+    """Os recortes dos estados, contados do canto da peça."""
+    return area[2:], tuple((x - area[0], y - area[1], w, h) for x, y, w, h in states)
+
+
+def _violet_places(window: str) -> dict[str, tuple[str, tuple[int, int], tuple]]:
+    """Onde a UI Violet recorta cada controle da janela: (textura, canto, estados)."""
+    found: dict[str, tuple[str, tuple[int, int], tuple]] = {}
+    text = _violet_text(window)
+    for control in ui_health._controls(text):
+        if control.is_root or not control.states or not control.texture.lower().endswith(".dds") or control.texture.lower().startswith("slot"):
+            continue
+        area = _reach(text[control.start:control.end], control.states)
+        found.setdefault(control.window_id, (control.texture, area[:2], _arrangement(control.states, area)))
+    return found
+
+
 def from_project(project: Project, source: Project, window: str, *, recolor: bool = True) -> Component:
     """A janela de outra UI: posições e desenho dela, nas cores do projeto (`recolor`) ou como são lá."""
     text = _window_text(source, window)
@@ -268,6 +285,8 @@ def from_project(project: Project, source: Project, window: str, *, recolor: boo
     recipe = alt_layout.recipe(project) if recolor else None
     palette = _palette(recipe) if recipe is not None else []
     pieces: list[tuple[object, Rect, np.ndarray]] = []
+    moves: list[tuple[object, str, int, int]] = []  # controle, textura nova e quanto o recorte anda
+    places = _violet_places(window) if recolor else {}
     try:
         for control in ui_health._controls(text):
             texture = control.texture
@@ -285,6 +304,12 @@ def from_project(project: Project, source: Project, window: str, *, recolor: boo
             own = mine.crop(texture, area)
             if own is not None and (_same_shape(own, art) if recolor else np.array_equal(own, art)):
                 continue  # a UI já desenha esta peça no mesmo lugar
+            if own is None and control.window_id in places:
+                # Num pacote a arte vem num .dds só dela: a peça comum é achada pelo lugar que tem na Violet.
+                usual, corner, shape = places[control.window_id]
+                if shape == _arrangement(control.states, area) and _same_shape(mine.crop(usual, (*corner, *area[2:])), art):
+                    moves.append((control, usual, corner[0] - area[0], corner[1] - area[1]))
+                    continue
             if recipe is not None:
                 bar = _BARS.get(window, {}).get(control.window_id)
                 if bar is not None:
@@ -311,20 +336,59 @@ def from_project(project: Project, source: Project, window: str, *, recolor: boo
         slug = re.sub(r"[^a-z0-9]+", "-", source.name.lower()).strip("-")[:24] or "ui"
         name = f"comp-{window.lower()}-{slug}.dds"
         textures[name] = sheet
-        for control, area, art in sorted(pieces, key=lambda item: -item[0].start):
+        for control, area, art in pieces:
             x, y = corners[unique[(control.texture.lower(), area, art.tobytes())]]
-            end = control.end
-            if control.is_root:
-                inner = text.find("<Container_Node", control.start, control.end)
-                end = inner if inner >= 0 else end
-            block = hud_layout._put(text[control.start:end], "BackGroundMap", "BGmap", name)
-            text = text[:control.start] + _shift(block, x - area[0], y - area[1]) + text[end:]
+            moves.append((control, name, x - area[0], y - area[1]))
+    for control, texture, dx, dy in sorted(moves, key=lambda item: -item[0].start):
+        end = control.end
+        if control.is_root:
+            inner = text.find("<Container_Node", control.start, control.end)
+            end = inner if inner >= 0 else end
+        block = hud_layout._put(text[control.start:end], "BackGroundMap", "BGmap", texture)
+        text = text[:control.start] + _shift(block, dx, dy) + text[end:]
     base = _saved_screen(source) or hud_layout.DEFAULT_SCREEN
     component = Component(window, text, textures, base, _far(text))
     wanted = _saved_screen(project)
     if component.everywhere and wanted is not None and wanted != base:
         component.text, component.screen = _on_screen(text, window, project, base, wanted), wanted
     return component
+
+
+def available(project: Project) -> list[str]:
+    """As peças que o projeto tem para mandar ao catálogo."""
+    names = {path.as_posix().lower() for path in project.files()}
+    return [kind for kind, window in WINDOWS.items() if f"{window}.xml".lower() in names]
+
+
+def extract(source: Project, kind: str, name: str) -> Component:
+    """A peça sozinha, para outra pessoa usar: só leva o desenho que não é o da UI Violet.
+
+    As posições saem sempre na tela padrão, que é a que `from_project` supõe para um pacote.
+    """
+    window = WINDOWS[kind]
+    with tempfile.TemporaryDirectory(prefix="gf-ui-peca-") as folder:
+        root = Path(folder)
+        (root / "ui").mkdir()
+        empty = Project(root, "Violet", None, {})
+        named = replace(source, name=name)
+        component = from_project(empty, named, window, recolor=False)
+    screen = hud_layout.DEFAULT_SCREEN
+    if component.everywhere and component.screen != screen:
+        component.text, component.screen = _on_screen(component.text, window, source, component.screen, screen), screen
+    return component
+
+
+def cover(source: Project, kind: str) -> bytes:
+    """A capa do pacote: a peça de perto, no meio. PNG em 1280×768."""
+    from PIL import Image
+
+    data = preview(source, extract(source, kind, source.name), cover=True).get("cover")
+    if data is None:
+        raise ValueError("Não deu para desenhar esta peça.")
+    with Image.open(io.BytesIO(data)) as image:
+        image.load()
+        assert image.size == alt_layout.COVER_SIZE
+    return data
 
 
 def open_zip(path: Path, folder: Path) -> Project:
@@ -405,8 +469,27 @@ def _shown(window: str, controls: dict) -> set[str] | None:
     }
 
 
-def preview(project: Project, component: Component) -> dict[str, bytes]:
-    """PNGs da peça no lugar em que ela vai ficar: {"screen": tela inteira, "detail": de perto}."""
+def _framed(canvas, box: Rect) -> bytes:
+    """O pedaço da tela em volta de `box`, na proporção da capa, ampliado."""
+    from PIL import Image
+
+    x, y, width, height = box
+    target = alt_layout.COVER_SIZE
+    wide = min(max(width * 1.15, height * 1.15 * target[0] / target[1], 240), canvas.width, canvas.height * target[0] / target[1])
+    high = wide * target[1] / target[0]
+    left = min(max(x + width / 2 - wide / 2, 0), canvas.width - wide)
+    top = min(max(y + height / 2 - high / 2, 0), canvas.height - high)
+    piece = canvas.crop((round(left), round(top), round(left + wide), round(top + high)))
+    buffer = io.BytesIO()
+    piece.convert("RGB").resize(target, Image.Resampling.LANCZOS).save(buffer, format="PNG", compress_level=1)
+    return buffer.getvalue()
+
+
+def preview(project: Project, component: Component, *, cover: bool = False) -> dict[str, bytes]:
+    """PNGs da peça no lugar em que ela vai ficar: {"screen": tela inteira, "detail": de perto}.
+
+    `cover`: só {"cover": a peça no meio, em 1280×768}.
+    """
     from PIL import Image
 
     store, font = _Preview(project, component), cover_studio._load_ui_font(11)
@@ -431,7 +514,7 @@ def preview(project: Project, component: Component) -> dict[str, bytes]:
         area = multi_resolution._union(boxes)
         if component.everywhere:
             left, top = area[:2]
-        elif window == "SelfEquipment":
+        elif window == "SelfEquipment" or cover:
             left, top = max(0, (size[0] - image.width) // 2), max(0, (size[1] - image.height) // 2)
         else:
             left, top = 24, 24
@@ -442,6 +525,13 @@ def preview(project: Project, component: Component) -> dict[str, bytes]:
         cover_studio._safe_alpha_composite(canvas, image, left, top)
     finally:
         store.close()
+    if cover:
+        if component.everywhere and "5100" in controls:
+            keys = ("5100", "5110", hud_layout._PLATE)
+            box = multi_resolution._union([controls[key].rect for key in keys if key in controls and controls[key].rect[2]])
+        else:
+            box = (left, top, image.width, image.height)
+        return {"cover": _framed(canvas, box)}
     if component.everywhere and "5100" in controls:
         # De perto: HP e MP com a placa em volta, no tamanho do jogo.
         parts = [controls[key].rect for key in ("5100", "5110", hud_layout._PLATE) if key in controls and controls[key].rect[2]]
@@ -493,4 +583,4 @@ def apply(project: Project, component: Component) -> tuple[list[str], Path]:
     return changed, backup
 
 
-__all__ = ["Component", "MODEL_KINDS", "WINDOWS", "apply", "from_model", "from_project", "preview"]
+__all__ = ["Component", "MODEL_KINDS", "WINDOWS", "apply", "available", "cover", "extract", "from_model", "from_project", "preview"]

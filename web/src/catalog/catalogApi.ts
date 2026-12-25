@@ -1,10 +1,11 @@
 // Chamadas do catálogo (web_api/catalog.py) e tipos do contrato (vault/catalogo-api.md).
 // Tudo que vem do servidor é dado de terceiros: mostrar só como texto (nada de HTML/Markdown).
 import { call, type CanvasDocument } from '../bridge'
+import type { ComponentKind } from '../project/toolsApi'
 import { expireExplore } from './exploreCache'
 import type { HudModelItem } from '../themes/themeApi'
 
-export type PackageType = 'ui' | 'texts' | 'partial' | 'icons'
+export type PackageType = 'ui' | 'texts' | 'partial' | 'icons' | 'component'
 export type Badge = 'official' | 'approved' | 'tested'
 /** Raridade que só a moderação dá. */
 export type Rarity = 'rare' | 'epic' | 'legendary'
@@ -64,6 +65,10 @@ export interface PackageSummary {
   created_at?: string
   updated_at: string
   installed?: InstalledRow[]
+  /** Tipo "component": qual peça é. */
+  component?: ComponentKind | null
+  /** Peças que dá para levar ao projeto: a do componente, ou as da UI, se o autor deixa. */
+  pieces?: ComponentKind[]
   /** Família de variantes por idioma (id do principal) e quantas variantes ativas ela tem. */
   family?: string
   variant_count?: number
@@ -228,6 +233,8 @@ export interface SubmitInfo {
   /** Pacote já publicado a partir deste projeto (para sugerir "nova versão"). */
   published?: { package_id: string; name: string; version: string; type?: PackageType } | null
   cover_size: [number, number]
+  /** Peças que o projeto tem para mandar sozinhas. */
+  components?: ComponentKind[]
   /** Ícones de skill do projeto (ui/skillicon) que diferem do oficial. */
   icons?: string[]
   /** Nome da skill de cada ícone, quando o jogo diz (C_Spell + T_Spell). */
@@ -290,6 +297,8 @@ export interface SubmitForm {
   files?: string[]
   /** Exemplos "antes → depois" que vão no manifesto (até 5). */
   samples?: TextSample[]
+  /** Tipo "component": a peça que vai. */
+  component?: ComponentKind | null
   /** Modelo da versão com HP e MP embaixo que vai junto; nulo = não vai. */
   bottom_model?: string | null
 }
@@ -429,7 +438,7 @@ export const catalogApi = {
   visibility: () => call<CatalogVisibility>('catalog_visibility'),
   hideUpdates: (keys: string[]) => call<null>('catalog_hide_updates', keys),
   variantParents: (type: PackageType) => call<Result<{ items: VariantParent[] }>>('catalog_variant_parents', type),
-  list: (query: { type?: string; q?: string; lang?: string; sort?: Sort; cursor?: string | null }) =>
+  list: (query: { type?: string; q?: string; lang?: string; sort?: Sort; cursor?: string | null; component?: string }) =>
     call<Result<{ items: PackageSummary[]; next: string | null }>>('catalog_list', query),
   detail: (id: string) => call<Result<PackageDetail & { installed: InstalledRow[] }>>('catalog_detail', id),
   install: (id: string, mode: 'install' | 'edit') => change<Result<InstallResult | IconsInstallResult | TextsInstallResult>>('catalog_install', id, mode),
@@ -465,6 +474,7 @@ export const catalogApi = {
     projectRoot
       ? call<Result<CoverStudioScene>>('catalog_cover_studio', projectRoot)
       : call<Result<CoverStudioScene>>('catalog_cover_studio'),
+  componentCover: (kind: ComponentKind, projectRoot: string | null) => call<Result<{ image: string }>>('catalog_component_cover', kind, projectRoot),
   pickCover: () => call<Result<CustomCover> | null>('catalog_pick_cover'),
   removeCover: (token: string) => call<void>('catalog_remove_cover', token),
   pickScreenshot: () => call<Result<Screenshot> | null>('catalog_pick_screenshot'),

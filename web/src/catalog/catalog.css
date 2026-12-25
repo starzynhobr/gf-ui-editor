@@ -134,6 +134,7 @@
 .gf-catalog-facts span { padding: 2px 8px; border-radius: 6px; font-size: 12px; background: var(--color-chip); border: 1px solid var(--color-border); }
 .gf-catalog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .gf-catalog-actions .btn { justify-content: center; }
+.gf-catalog-actions .btn:only-child, .gf-catalog-actions .gf-catalog-wide { grid-column: 1 / -1; }
 .gf-catalog-layouts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .gf-catalog-layouts button {
   display: grid; gap: 6px; padding: 6px; border-radius: 8px; font-size: 12.5px; text-align: center;

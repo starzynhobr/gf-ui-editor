@@ -17,7 +17,10 @@ import { openDropDialog } from './DropDialog'
 import { openCleanupDialog } from './CleanupDialog'
 import { openUiCheckDialog } from './UiCheckDialog'
 import { openUiUpdateDialog } from './UiUpdateDialog'
-import { openComponentsDialog } from './ComponentsDialog'
+import { openComponentsDialog, type StartPiece } from './ComponentsDialog'
+import { isError as isCatalogError } from '../catalog/catalogApi'
+import { expireExplore } from '../catalog/exploreCache'
+import { errorMessage as catalogErrorMessage } from '../catalog/labels'
 import { openOfficialControlsDialog, openOfficialReferenceDialog } from './OfficialDialogs'
 import { officialKey, refreshOfficialStatus, startOfficialScan, useOfficial } from './official'
 import { openPullDialog } from './PullDialog'
@@ -408,14 +411,19 @@ export async function openUiUpdate(): Promise<void> {
 }
 
 /** Troca a placa, o alvo ou a janela do personagem por um modelo pronto ou pela peça de outro projeto. */
-export async function openComponents(): Promise<void> {
+export async function openComponents(start?: StartPiece): Promise<void> {
   const title = t('Importar componentes')
   const root = useShell.getState().shell?.project?.root
   if (!root || !(await saveBeforeProjectAction())) return
   try {
-    const spec = await openComponentsDialog()
+    const spec = await openComponentsDialog(start)
     if (!spec) return
     const result = await withProgress(t('Importando o componente…'), () => toolsApi.componentsImport(spec))
+    if (isCatalogError(result)) {
+      await message('error', title, catalogErrorMessage(result))
+      return
+    }
+    if (spec.package) expireExplore()
     await projectFilesChanged(root, result.open_affected)
     if (!result.open_affected) await openXml(result.path)
     const { choice } = await ask({

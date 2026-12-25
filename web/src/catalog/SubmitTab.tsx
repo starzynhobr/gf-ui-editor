@@ -23,7 +23,8 @@ import {
   type TextSample,
 } from './catalogApi'
 import { discardDraft, editDraft, useCatalog, useSubmitDraft } from './index'
-import { errorMessage, LANGUAGE_NAMES, statusLabel, typeHelp, typeLabel } from './labels'
+import type { ComponentKind } from '../project/toolsApi'
+import { errorMessage, LANGUAGE_NAMES, pieceLabel, statusLabel, typeHelp, typeLabel } from './labels'
 import { languageName } from './actions'
 import { ICONS_ON_COVER, renderCover, renderStudioCover } from './cover'
 import CoverStudio from './CoverStudio'
@@ -167,6 +168,12 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
       {hint && <span className="gf-catalog-field-hint">{hint}</span>}
     </label>
   )
+}
+
+/** Nome sugerido de uma peça, nos 60 caracteres do catálogo. */
+function pieceName(base: string, kind: ComponentKind): string {
+  const suffix = ` - ${pieceLabel(kind)}`
+  return base.slice(0, 60 - suffix.length).trim() + suffix
 }
 
 /** Formulário inicial a partir do projeto. */
@@ -532,6 +539,8 @@ export default function SubmitTab() {
       ? `texts|${form?.name}|${form?.language}|${sampleKeys.join(',')}`
       : kind === 'icons'
         ? `icons|${form?.name}|${iconKeys.join(',')}`
+        : kind === 'component'
+        ? `component|${form?.component}`
         : useStudio
           ? `studio|${studioScene ? studioKey : 'loading'}`
           : `ui|${coverFiles.join(',')}`
@@ -541,6 +550,7 @@ export default function SubmitTab() {
     let active = true
     const texts = form.type === 'texts'
     const icons = form.type === 'icons'
+    const piece = form.type === 'component' ? form.component : null
     const name = form.name.trim() || info.name
     // No kit e nos ícones, o nome aparece na capa: enquanto digita, espera um respiro antes de redesenhar.
     const timer = window.setTimeout(() => {
@@ -552,6 +562,11 @@ export default function SubmitTab() {
               const ordered = iconKeys.flatMap((key) => (byName.has(key) ? [byName.get(key)!] : []))
               return renderCover([], null, { name, count: info.icons?.length ?? 0, pairs: ordered })
             })
+          : piece
+            ? catalogApi.componentCover(piece, targetRoot ?? null).then((result) => {
+                if (isError(result)) throw new Error(result.error)
+                return result.image
+              })
           : useStudio && studioScene
             ? renderStudioCover(studioScene, studioElements ?? studioScene.elements)
             : (targetRoot ? catalogApi.coverScenes(coverFiles, targetRoot) : catalogApi.coverScenes(coverFiles)).then((scenes) => renderCover(scenes, null))
@@ -608,12 +623,13 @@ export default function SubmitTab() {
   const set = <K extends keyof SubmitForm>(key: K, value: SubmitForm[K]) => editDraft({ form: { ...form, [key]: value } })
   const partial = form.type === 'partial'
   const iconsKind = form.type === 'icons'
-  const noUi = form.type === 'texts' || iconsKind
+  const componentKind = form.type === 'component'
+  const noUi = form.type === 'texts' || iconsKind || componentKind
   const shipXml = noUi ? [] : partial ? info.xml.filter((name) => partialFiles.includes(name)) : info.xml
   const shipDds = noUi ? [] : partial ? info.dds.filter((name) => partialFiles.includes(name)) : info.dds
   const extras = info.extras ?? []
   const shipExtras = noUi ? [] : partial ? extras.filter((name) => partialFiles.includes(name)) : extras
-  const shipTexts = form.type === 'ui' || iconsKind ? 0 : info.texts
+  const shipTexts = form.type === 'ui' || iconsKind || componentKind ? 0 : info.texts
   const shipIcons = iconsKind ? (info.icons?.length ?? 0) : 0
   const problems: string[] = []
   if (form.name.trim().length < 2 || form.name.length > 60 || BAD_NAME.test(form.name)) problems.push(t('Nome de 2 a 60 letras, sem / \\ : * ? " < > |'))
@@ -666,7 +682,8 @@ export default function SubmitTab() {
     const chosen = form.type === 'texts' ? samples : form.type === 'partial' ? pool : []
     const payload: SubmitForm = {
       ...form,
-      ...(iconsKind ? { language: null } : {}),
+      ...(iconsKind || componentKind ? { language: null } : {}),
+      component: componentKind ? form.component : null,
       ...(partial ? { files: [...shipXml, ...shipDds] } : {}),
       variant_of: variantOf,
       samples: chosen.slice(0, SAMPLES_MAX),
@@ -722,7 +739,7 @@ export default function SubmitTab() {
     if (info.published?.package_id && (!info.published.type || info.published.type === form.type)) {
       add(info.published.package_id, info.published.name, info.published.version)
     }
-    if (info.origin?.package_id) {
+    if (info.origin?.package_id && form.type !== 'component') {
       add(info.origin.package_id, info.origin.name, info.origin.version)
     }
     return list
@@ -738,6 +755,25 @@ export default function SubmitTab() {
     editDraft({ form: { ...form, package_id: id, variant_of: null, version: nextVersion } })
   }
 
+  /** O nome sugerido acompanha a peça enquanto a pessoa não escreve o dela. */
+  const changeType = (type: PackageType, component: ComponentKind | null = info.components?.[0] ?? null) => {
+    const base = info.published?.name ?? info.origin?.name ?? info.name
+    const suggested = [base, ...(info.components ?? []).map((kind) => pieceName(base, kind))]
+    const name = type === 'component' && component ? pieceName(base, component) : base
+    const mine = info.published && (!info.published.type || info.published.type === type) ? info.published : null
+    editDraft({
+      cover: null,
+      form: {
+        ...form,
+        type,
+        component: type === 'component' ? component : null,
+        name: suggested.includes(form.name) ? name : form.name,
+        // O pacote escolhido em "Nova versão" é de outro tipo: o servidor recusaria.
+        ...(type === form.type ? {} : { package_id: mine?.package_id ?? null, version: mine ? bumpPatch(mine.version) : '1.0.0' }),
+      },
+    })
+  }
+
   return (
     <div className="gf-catalog-submit" data-testid="catalog-submit">
       {header}
@@ -750,12 +786,13 @@ export default function SubmitTab() {
             <Field label={t('Tipo')}>
               <Select
                 value={form.type}
-                onChange={(value) => set('type', value as PackageType)}
+                onChange={(value) => changeType(value as PackageType)}
                 testId="catalog-type"
                 label={t('Tipo')}
                 options={[
                   { value: 'ui', label: typeLabel('ui'), disabled: !info.xml.length && !info.dds.length },
                   { value: 'partial', label: typeLabel('partial'), disabled: !info.xml.length && !info.dds.length && !extras.length },
+                  { value: 'component', label: typeLabel('component'), disabled: !info.components?.length },
                   { value: 'texts', label: typeLabel('texts'), disabled: !info.texts },
                   { value: 'icons', label: typeLabel('icons'), disabled: !info.icons?.length },
                 ]}
@@ -764,7 +801,18 @@ export default function SubmitTab() {
             <Field label={t('Versão')}>
               <input className="field" value={form.version} onChange={(event) => set('version', event.currentTarget.value.trim())} />
             </Field>
-            {!iconsKind && (
+            {componentKind && (
+              <Field label={t('Peça')}>
+                <Select
+                  value={form.component ?? ''}
+                  onChange={(value) => changeType('component', value as ComponentKind)}
+                  testId="catalog-component"
+                  label={t('Peça')}
+                  options={(info.components ?? []).map((kind) => ({ value: kind, label: pieceLabel(kind) }))}
+                />
+              </Field>
+            )}
+            {!iconsKind && !componentKind && (
               <Field label={t('Idioma')} hint={form.type === 'texts' ? t('Obrigatório em kit de textos') : t('Só se tiver texto nos XML ou DDS')}>
                 <Select
                   value={form.language ?? ''}
@@ -818,10 +866,14 @@ export default function SubmitTab() {
           )}
           <label className="gf-catalog-check">
             <input type="checkbox" checked={form.allows_derivatives} onChange={(event) => set('allows_derivatives', event.currentTarget.checked)} />
-            {t('Permitir que outras pessoas publiquem UIs baseadas nesta')}
+            {componentKind
+              ? t('Permitir que outras pessoas publiquem UIs com esta peça')
+              : t('Permitir que outras pessoas usem peças desta UI e publiquem UIs baseadas nela')}
           </label>
           <div className="gf-catalog-summary-box" data-testid="catalog-summary-box">
-            {iconsKind
+            {componentKind
+              ? t('Vai no pacote: só esta janela e os pedaços de textura que ela usa. O resto da UI fica de fora.')
+              : iconsKind
               ? t('Vai no pacote: {count} ícones de skill (só os que diferem do oficial). XML, texturas e textos ficam de fora.', { count: shipIcons })
               : t('Vai no pacote: {xml} XML, {dds} texturas, {texts} textos (só o que difere do oficial).', {
                   xml: shipXml.length,
@@ -943,7 +995,7 @@ export default function SubmitTab() {
             <SamplePicker info={info} chosen={sampleKeys} />
           ) : iconsKind ? (
             <IconPicker info={info} chosen={iconKeys} projectRoot={targetRoot} />
-          ) : !useStudio || form.type !== 'ui' ? (
+          ) : !componentKind && (!useStudio || form.type !== 'ui') ? (
             <CoverPicker info={info} chosen={coverFiles} />
           ) : null}
           <div className="section-label">{t('Capturas (opcional, até 4)')}</div>

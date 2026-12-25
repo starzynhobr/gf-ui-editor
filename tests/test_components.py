@@ -1,15 +1,21 @@
 """Importar componentes: modelos prontos e a peça de outro projeto."""
 from __future__ import annotations
 
+import io
 from pathlib import Path
 import zipfile
 
+from PIL import Image
 import numpy as np
 import pytest
 
-from gf_ui_editor import components, cover_studio, multi_resolution, project as project_module, theme_engine, ui_health
+from gf_ui_editor import catalog_package, components, cover_studio, multi_resolution, project as project_module, theme_engine, ui_health
 from gf_ui_editor.project import Project
 from gf_ui_editor.web_api.components import ComponentsApi
+from gf_ui_editor.web_shell import WebApi
+
+from catalog_helpers import package_bytes  # põe harness/ no caminho
+from catalog_fake import serve
 
 
 def _project(tmp_path: Path, monkeypatch, name: str, plate_y: int = 0) -> Project:
@@ -173,3 +179,82 @@ def test_piece_from_a_zip_equals_the_piece_from_the_project(tmp_path: Path, monk
     assert source is api._zip_source(archive) and not list(source.root.rglob("*.exe"))
     with pytest.raises(ValueError):
         api._component(mine, {"kind": "plate", "zip": str(tmp_path / "nada.txt")})
+
+
+def test_catalog_package_of_one_piece_gives_the_same_result(tmp_path: Path, monkeypatch) -> None:
+    mine = _project(tmp_path, monkeypatch, "Minha")
+    other = _project(tmp_path, monkeypatch, "Outra", plate_y=850)
+    assert components.available(other) == ["plate", "target", "character"]
+    target = tmp_path / "peca.zip"
+    result = catalog_package.export_package(other, target, {"name": "Barra", "type": "component", "component": "plate", "version": "1.0.0"})
+    assert result.ui_files == ["BasicChar.xml", "comp-basicchar-barra.dds"] and "folder" not in result.manifest
+    contents = catalog_package.validate_package(target, tmp_path / "aberta")
+    assert contents.manifest["component"] == "plate"
+    package = Project(contents.folder, "Barra", None, {})
+    for recolor in (True, False):
+        direct = components.preview(mine, components.from_project(mine, other, "BasicChar", recolor=recolor))
+        packed = components.preview(mine, components.from_project(mine, package, "BasicChar", recolor=recolor))
+        for name, data in direct.items():
+            a, b = (np.asarray(Image.open(io.BytesIO(item)).convert("RGB")) for item in (data, packed[name]))
+            assert (a == b).all(), (recolor, name)
+    with Image.open(io.BytesIO(components.cover(other, "plate"))) as cover:
+        assert cover.size == (1280, 768)
+
+
+def test_component_manifest_is_strict(tmp_path: Path, monkeypatch) -> None:
+    other = _project(tmp_path, monkeypatch, "Outra")
+    meta = {"name": "Peca", "type": "component", "version": "1.0.0"}
+    for piece in (None, "mochila"):
+        with pytest.raises(catalog_package.PackageError):
+            catalog_package.export_package(other, tmp_path / "x.zip", {**meta, "component": piece})
+    texture = (other.resolve("main.dds")).read_bytes()
+    window = other.resolve("Target.xml").read_bytes()
+    for kind, piece, files in (
+        ("component", "plate", {"ui/Target.xml": window}),
+        ("component", "target", {"ui/Target.xml": window, "ui/BasicChar.xml": window}),
+        ("component", "target", {"ui/main.dds": texture}),
+        ("partial", "target", {"ui/Target.xml": window}),
+    ):
+        path = tmp_path / "ruim.zip"
+        path.write_bytes(package_bytes(files, type=kind, component=piece))
+        with pytest.raises(catalog_package.PackageError):
+            catalog_package.validate_package(path, tmp_path / "ruim")
+
+
+def test_pieces_come_from_the_catalog(tmp_path: Path, monkeypatch) -> None:
+    server, fake, _thread = serve(auto_login=True)
+    try:
+        monkeypatch.setenv("GF_UI_CATALOG_URL", fake.base)
+        mine = _project(tmp_path, monkeypatch, "Minha")
+        other = _project(tmp_path, monkeypatch, "Outra", plate_y=850)
+        path = tmp_path / "peca.zip"
+        catalog_package.export_package(other, path, {"name": "Barra", "type": "component", "component": "plate", "version": "1.0.0"})
+        piece = fake.add_zip(path.read_bytes())["id"]
+        ui = {
+            "ui/BasicChar.xml": catalog_package.tidy_xml(other.resolve("BasicChar.xml").read_bytes()),
+            "ui/main.dds": other.resolve("main.dds").read_bytes(),
+        }
+        whole = fake.add_package({"name": "UI Aberta", "type": "partial", "version": "1.0.0"}, ui)["id"]
+        closed = fake.add_package({"name": "UI Fechada", "type": "partial", "version": "1.0.0", "allows_derivatives": False}, ui)["id"]
+        api = WebApi("pt_BR", False, default_ui_directory=mine.game_dir / "UI", xml=None)
+        api._prefs.catalog_preview = True
+        api._project = mine
+        assert [item["id"] for item in api.components_catalog("plate")["items"]] == [piece, whole]
+        assert api.components_catalog("target")["items"] == []
+        assert api.catalog_list({"type": "component", "component": "plate"})["items"][0]["component"] == "plate"
+        for source in (piece, whole):
+            assert api.components_preview({"kind": "plate", "package": source})["detail"].startswith("data:image/png")
+        assert fake.packages[piece]["stats"]["downloads"] == 0  # só ver não conta
+        with pytest.raises(ValueError):
+            api.components_preview({"kind": "plate", "package": closed})
+        assert api.components_preview({"kind": "target", "package": piece})["error"] == "package_bad_type"
+        assert api.components_import({"kind": "plate", "package": piece, "recolor": False})["everywhere"]
+        assert fake.packages[piece]["stats"]["downloads"] == 1
+        assert _controls(mine.resolve("BasicChar.xml").read_bytes().decode("latin-1"))["5100"].rect == (700, 850, 400, 20)
+        assert api.catalog_install(piece, "install")["error"] == "component_no_install"
+        info = api.catalog_submit_info(str(other.root))
+        assert info["components"] == ["plate", "target", "character"]
+        assert api.catalog_component_cover("plate", str(other.root))["image"].startswith("data:image/png")
+    finally:
+        server.shutdown()
+        server.server_close()

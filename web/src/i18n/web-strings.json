@@ -1979,11 +1979,6 @@
     "es_ES": "Nueva versión de un paquete tuyo",
     "fr_FR": "Nouvelle version de votre paquet"
   },
-  "Permitir que outras pessoas publiquem UIs baseadas nesta": {
-    "en_US": "Let other people publish UIs based on this one",
-    "es_ES": "Permitir que otras personas publiquen UIs basadas en esta",
-    "fr_FR": "Autoriser d'autres personnes à publier des UI basées sur celle-ci"
-  },
   "Vai no pacote: {xml} XML, {dds} texturas, {texts} textos (só o que difere do oficial).": {
     "en_US": "In the package: {xml} XML, {dds} textures, {texts} texts (only what differs from official).",
     "es_ES": "En el paquete: {xml} XML, {dds} texturas, {texts} textos (solo lo que difiere de la oficial).",
@@ -5993,5 +5988,95 @@
     "en_US": "{count} projects moved to the Recycle Bin.",
     "es_ES": "{count} proyectos fueron a la Papelera.",
     "fr_FR": "{count} projets envoyés dans la Corbeille."
+  },
+  "Peça": {
+    "en_US": "Piece",
+    "es_ES": "Pieza",
+    "fr_FR": "Pièce"
+  },
+  "Todas": {
+    "en_US": "All",
+    "es_ES": "Todas",
+    "fr_FR": "Toutes"
+  },
+  "Abra o projeto que vai receber a peça.": {
+    "en_US": "Open the project that will receive the piece.",
+    "es_ES": "Abre el proyecto que va a recibir la pieza.",
+    "fr_FR": "Ouvrez le projet qui recevra la pièce."
+  },
+  "Usar no meu projeto": {
+    "en_US": "Use in my project",
+    "es_ES": "Usar en mi proyecto",
+    "fr_FR": "Utiliser dans mon projet"
+  },
+  "Usar só uma peça…": {
+    "en_US": "Use just one piece…",
+    "es_ES": "Usar solo una pieza…",
+    "fr_FR": "Utiliser une seule pièce…"
+  },
+  "Componente": {
+    "en_US": "Component",
+    "es_ES": "Componente",
+    "fr_FR": "Composant"
+  },
+  "Placa de HP e MP": {
+    "en_US": "HP and MP plate",
+    "es_ES": "Placa de HP y MP",
+    "fr_FR": "Plaque HP et MP"
+  },
+  "Uma peça só (placa de HP e MP, alvo ou tela C) para usar dentro da sua UI, nas cores dela ou como o autor fez.": {
+    "en_US": "A single piece (HP and MP plate, target or C window) to use inside your UI, in its colors or as the author made it.",
+    "es_ES": "Una sola pieza (placa de HP y MP, objetivo o ventana C) para usar dentro de tu UI, con sus colores o como la hizo el autor.",
+    "fr_FR": "Une seule pièce (plaque HP et MP, cible ou fenêtre C) à utiliser dans votre UI, dans ses couleurs ou telle que l'auteur l'a faite."
+  },
+  "Componente entra num projeto: abra a sua UI e clique em Usar no meu projeto.": {
+    "en_US": "A component goes into a project: open your UI and click Use in my project.",
+    "es_ES": "Un componente va dentro de un proyecto: abre tu UI y haz clic en Usar en mi proyecto.",
+    "fr_FR": "Un composant va dans un projet : ouvrez votre UI et cliquez sur Utiliser dans mon projet."
+  },
+  "Permitir que outras pessoas publiquem UIs com esta peça": {
+    "en_US": "Allow other people to publish UIs with this piece",
+    "es_ES": "Permitir que otras personas publiquen UIs con esta pieza",
+    "fr_FR": "Autoriser d'autres personnes à publier des UI avec cette pièce"
+  },
+  "Permitir que outras pessoas usem peças desta UI e publiquem UIs baseadas nela": {
+    "en_US": "Allow other people to use pieces of this UI and publish UIs based on it",
+    "es_ES": "Permitir que otras personas usen piezas de esta UI y publiquen UIs basadas en ella",
+    "fr_FR": "Autoriser d'autres personnes à utiliser des pièces de cette UI et à publier des UI basées dessus"
+  },
+  "Vai no pacote: só esta janela e os pedaços de textura que ela usa. O resto da UI fica de fora.": {
+    "en_US": "In the package: only this window and the texture parts it uses. The rest of the UI stays out.",
+    "es_ES": "En el paquete: solo esta ventana y los trozos de textura que usa. El resto de la UI queda fuera.",
+    "fr_FR": "Dans le paquet : seulement cette fenêtre et les morceaux de texture qu'elle utilise. Le reste de l'UI n'y est pas."
+  },
+  "Do catálogo": {
+    "en_US": "From the catalog",
+    "es_ES": "Del catálogo",
+    "fr_FR": "Du catalogue"
+  },
+  "Componentes publicados e peças das UIs que o autor deixa usar.": {
+    "en_US": "Published components and pieces of the UIs whose author allows it.",
+    "es_ES": "Componentes publicados y piezas de las UIs cuyo autor lo permite.",
+    "fr_FR": "Composants publiés et pièces des UI dont l'auteur l'autorise."
+  },
+  "Nada no catálogo para esta peça ainda.": {
+    "en_US": "Nothing in the catalog for this piece yet.",
+    "es_ES": "Aún no hay nada en el catálogo para esta pieza.",
+    "fr_FR": "Rien dans le catalogue pour cette pièce pour l'instant."
+  },
+  "Abrir projeto": {
+    "en_US": "Open project",
+    "es_ES": "Abrir proyecto",
+    "fr_FR": "Ouvrir le projet"
+  },
+  "Instalar outra cópia": {
+    "en_US": "Install another copy",
+    "es_ES": "Instalar otra copia",
+    "fr_FR": "Installer une autre copie"
+  },
+  "Reinstalar": {
+    "en_US": "Reinstall",
+    "es_ES": "Reinstalar",
+    "fr_FR": "Réinstaller"
   }
 }

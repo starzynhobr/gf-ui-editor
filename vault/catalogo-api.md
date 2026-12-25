@@ -198,3 +198,12 @@ Login do Discord testado no ar em 01/12/2026 (StarzynhoBR entrou como moderador;
 - Imagens do envio: a capa é a fotinha da versão de baixo e a primeira captura é a da versão de cima.
 - O detalhe devolve `layout` e `layouts: [{layout, id, version, size, cover_url, launcher_zip}]` (vazio se só há uma). Os downloads das duas somam na principal.
 - No editor: `alt_layout.py` monta a segunda versão numa cópia temporária, nas cores do projeto; `catalog_submit` envia as duas.
+
+## Componentes (25/12/2026)
+
+- `type: "component"` com `component: "plate" | "target" | "character"`: uma peça só. O pacote leva **um** XML (`BasicChar`, `Target` ou `SelfEquipment`) e as texturas `ui/*.dds` dela (até 40 arquivos); sem `folder`, textos, extras ou `layout`. A peça não muda entre versões do mesmo pacote.
+- O que na peça é igual à UI Violet continua apontando para a textura original; só o desenho próprio vai no `.dds`. As posições saem na tela padrão (`hud_layout.DEFAULT_SCREEN`).
+- Editor antigo não vê o tipo: sem `components` em `X-Package-Features`, a lista e `/v1/me/packages` escondem e o download responde 426.
+- Lista: `component` e `pieces` em cada item; filtro `?component=`. `pieces` = as peças que dá para levar a outro projeto. Numa UI ou ajuste parcial, só vem preenchido com `allows_derivatives` ligado.
+- `POST /v1/packages/{id}/use`: usou a peça no projeto, conta como download (a prévia baixa com `?preview=1` e não conta).
+- No editor: `components.extract`/`cover` montam o pacote e a capa; `components_catalog` e `{"package": id}` em `web_api/components.py` trazem para o projeto. Componente não aparece em Instalados.

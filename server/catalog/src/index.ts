@@ -1,7 +1,7 @@
 // Worker do catálogo de UIs do STZ GF UI. Contrato: vault/catalogo-api.md.
 
 import { authCallback, authDiscord, authLogout, authPoll, authStart, publicUser, requireUser } from "./auth";
-import { checkUpdates, downloadPackage, like, listPackages, myPackages, packageDetail, report, serveFile } from "./catalog";
+import { checkUpdates, downloadPackage, like, listPackages, myPackages, packageDetail, report, serveFile, usePackage } from "./catalog";
 import { approve, ban, queue, reject, reports, setPackageStatus, setRarity, submissionDetail, submissionPackage } from "./mod";
 import { completeSubmission, createSubmission, receiveUpload } from "./submit";
 import { Env, errorResponse, HttpError, json, nowIso, VERSION } from "./util";
@@ -23,6 +23,7 @@ const routes: Array<[string, RegExp, Handler]> = [
   ["GET", /^\/v1\/packages$/, (r, e) => listPackages(r, e)],
   ["GET", new RegExp(`^/v1/packages/${ID}$`), (r, e, [id]) => packageDetail(r, e, id)],
   ["GET", new RegExp(`^/v1/packages/${ID}/download$`), (r, e, [id]) => downloadPackage(r, e, id)],
+  ["POST", new RegExp(`^/v1/packages/${ID}/use$`), (r, e, [id]) => usePackage(r, e, id)],
   ["POST", new RegExp(`^/v1/packages/${ID}/like$`), (r, e, [id]) => like(r, e, id, true)],
   ["DELETE", new RegExp(`^/v1/packages/${ID}/like$`), (r, e, [id]) => like(r, e, id, false)],
   ["POST", new RegExp(`^/v1/packages/${ID}/report$`), (r, e, [id]) => report(r, e, id)],

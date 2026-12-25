@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -151,3 +152,19 @@ def test_peek_project_reads_name_and_count_without_touching_the_project_date(tmp
     assert storage.peek_project(project.root) == ("Meu Projeto", 2)
     assert storage.last_modified(project.root) == old  # a lista da tela inicial não "edita" o projeto
     assert storage.peek_project(tmp_path) == (None, None)
+
+
+def test_opening_a_project_is_not_an_edit(tmp_path):
+    root = tmp_path / "projeto"
+    (root / "ui").mkdir(parents=True)
+    (root / "ui" / "Bank.xml").write_bytes(b"<x/>")
+    storage.project_database(root)
+    storage.close_all()
+    os.utime(root / storage.PROJECT_DB, (1_000_000, 1_000_000))
+    wal = root / f"{storage.PROJECT_DB}-wal"
+    wal.write_bytes(b"")  # o que fica quando o banco só é aberto
+    assert storage.last_modified(root) == 1_000_000
+    wal.write_bytes(b"gravado")
+    assert storage.last_modified(root) > 1_000_000
+    wal.unlink()
+    assert storage.peek_project(root)[1] == 1  # sem referências gravadas, conta a pasta

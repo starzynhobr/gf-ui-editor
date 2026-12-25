@@ -2,7 +2,7 @@
 
 import { currentUser, requireUser } from "./auth";
 import { extraPaths, understands } from "./extras";
-import { Env, HttpError, installId, json, LANGUAGES, newId, nowIso, parseJsonColumn, publicUrl, RARITIES, readJson, str, TYPES, verifySignature } from "./util";
+import { COMPONENTS, Env, HttpError, installId, json, LANGUAGES, newId, nowIso, parseJsonColumn, publicUrl, RARITIES, readJson, str, TYPES, verifySignature } from "./util";
 
 const PAGE_SIZE = 24;
 
@@ -47,6 +47,7 @@ interface Manifest {
   game?: { ui_list_crc?: string; texts_list_crc?: string };
   based_on?: string | null;
   allows_derivatives?: boolean;
+  component?: string;
   built_at?: string;
   samples?: Array<{ file: string; id: string; before?: string; after: string }>;
 }
@@ -60,6 +61,14 @@ function changes(manifest: Manifest) {
   const texts = manifest.texts ?? {};
   const textCount = Object.values(texts).reduce((sum, n) => sum + (Number.isFinite(n) ? n : 0), 0);
   return { xml, dds, icons, extras, texts, counts: { xml: xml.length, dds: dds.length, icons: icons.length, extras: extras.length, texts: textCount } };
+}
+
+/** As peças que dá para levar a outro projeto: a do componente, ou as de uma UI que o autor deixou usar. */
+function pieces(type: string, manifest: Manifest): string[] {
+  if (type === "component") return manifest.component ? [manifest.component] : [];
+  if ((type !== "ui" && type !== "partial") || manifest.allows_derivatives === false) return [];
+  const names = new Set((manifest.files ?? []).map((f) => f.path.toLowerCase()));
+  return Object.keys(COMPONENTS).filter((key) => names.has(`ui/${COMPONENTS[key]}`));
 }
 
 function summary(row: Row, base: string) {
@@ -80,6 +89,8 @@ function summary(row: Row, base: string) {
     cover_url: fileUrl(base, row.cover_key),
     changes: changes(manifest).counts,
     launcher_zip: !!manifest.folder,
+    component: manifest.component ?? null,
+    pieces: pieces(row.type, manifest),
     stats: { downloads: row.downloads, downloads_30d: row.downloads_30d, likes: row.likes },
     updated_at: row.updated_at,
     family: row.family,
@@ -95,6 +106,13 @@ export async function listPackages(request: Request, env: Env): Promise<Response
   if (type) {
     if (!(TYPES as readonly string[]).includes(type)) throw new HttpError(400, "invalid", "type inválido.");
     where.push("p.type = ?"); binds.push(type);
+  }
+  // Editor antigo não conhece o tipo: para ele, componente não existe.
+  if (!understands(request, "components")) where.push("p.type != 'component'");
+  const component = params.get("component");
+  if (component) {
+    if (!Object.hasOwn(COMPONENTS, component)) throw new HttpError(400, "invalid", "component inválido.");
+    where.push("json_extract(v.manifest, '$.component') = ?"); binds.push(component);
   }
   const lang = params.get("lang");
   if (lang) {
@@ -124,7 +142,7 @@ export async function listPackages(request: Request, env: Env): Promise<Response
     .bind(...binds, PAGE_SIZE + 1, offset).all<Row>();
   const base = publicUrl(env, request);
   const items = rows.results.slice(0, PAGE_SIZE).map((row) => summary(row, base));
-  return json({ items, next: rows.results.length > PAGE_SIZE ? String(offset + PAGE_SIZE) : null }, 200, { "cache-control": "public, max-age=60" });
+  return json({ items, next: rows.results.length > PAGE_SIZE ? String(offset + PAGE_SIZE) : null }, 200, { "cache-control": "public, max-age=60", vary: "x-package-features" });
 }
 
 async function activePackage(env: Env, id: string): Promise<Row> {
@@ -185,7 +203,8 @@ export async function downloadPackage(request: Request, env: Env, id: string): P
   const forLauncher = new URL(request.url).searchParams.get("launcher") === "1";
   if (forLauncher && !manifest.folder) throw new HttpError(404, "not_found", "Esta UI ainda não tem .zip para o launcher.");
   // Editor antigo: recusa clara antes de contar o download (a mensagem aparece como está na tela dele).
-  const needsUpdate = (!!manifest.folder && !understands(request, "folder"))
+  const needsUpdate = (row.type === "component" && !understands(request, "components"))
+    || (!!manifest.folder && !understands(request, "folder"))
     || (!understands(request, "extras") && extraPaths(manifest.files ?? []).length > 0)
     // Até a 0.9.8 o editor recusava pacotes de mais de 200 MB.
     || (!understands(request, "large") && (manifest.files ?? []).reduce((sum, f) => sum + (f.size ?? 0), 0) > 200 * 1024 * 1024)
@@ -199,9 +218,7 @@ export async function downloadPackage(request: Request, env: Env, id: string): P
   // ?preview=1: ver o conteúdo (ex.: ícones novos) sem contar download nem liberar curtida.
   const preview = new URL(request.url).searchParams.get("preview") === "1";
   if (install && !preview) {
-    await env.DB.prepare(
-      "INSERT INTO installs (package_id, install_id, version, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (package_id, install_id) DO UPDATE SET version = excluded.version",
-    ).bind(id, install, row.version, nowIso()).run();
+    await recordInstall(env, id, install, row.version);
   }
   return new Response(object.body, {
     headers: {
@@ -212,6 +229,20 @@ export async function downloadPackage(request: Request, env: Env, id: string): P
       "cache-control": "no-store",
     },
   });
+}
+
+async function recordInstall(env: Env, id: string, install: string, version: string): Promise<void> {
+  await env.DB.prepare(
+    "INSERT INTO installs (package_id, install_id, version, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (package_id, install_id) DO UPDATE SET version = excluded.version",
+  ).bind(id, install, version, nowIso()).run();
+}
+
+/** Usou uma peça no projeto: conta como download. A prévia, que baixou com ?preview=1, não contou. */
+export async function usePackage(request: Request, env: Env, id: string): Promise<Response> {
+  const row = await activePackage(env, id);
+  const install = installId(request);
+  if (install) await recordInstall(env, id, install, row.version);
+  return json({ ok: true });
 }
 
 /** Nome de arquivo que cabe no cabeçalho; sem nenhuma letra latina, vale o slug. */
@@ -310,7 +341,7 @@ export async function myPackages(request: Request, env: Env): Promise<Response> 
     `SELECT p.id, p.status AS package_status, p.type, p.language, COALESCE(p.family, p.id) AS family, p.layout, v.id AS submission_id, v.version, v.name,
             CASE WHEN p.status = 'removed' THEN 'removed' ELSE v.status END AS status, v.reason, v.created_at
        FROM packages p JOIN versions v ON v.package_id = p.id
-      WHERE p.author_id = ? ORDER BY v.created_at DESC LIMIT 100`,
+      WHERE p.author_id = ?${understands(request, "components") ? "" : " AND p.type != 'component'"} ORDER BY v.created_at DESC LIMIT 100`,
   ).bind(user.id).all();
   return json({ items: rows.results });
 }

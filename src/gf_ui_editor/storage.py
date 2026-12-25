@@ -16,6 +16,7 @@ os arquivos originais ficam com o sufixo ``.migrated``.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 from collections.abc import Callable, Iterable, Sequence
@@ -239,11 +240,16 @@ def is_project(root: Path) -> bool:
 
 
 def last_modified(root: Path) -> float:
-    """Última gravação no projeto (com WAL, a escrita recente fica no arquivo -wal)."""
+    """Última gravação no projeto (com WAL, a escrita recente fica no arquivo -wal).
+
+    Só abrir o banco já cria um -wal vazio com a hora de agora: ele não conta como edição.
+    """
     times = []
     for name in (PROJECT_DB, PROJECT_DB + "-wal", "project.json"):
         try:
-            times.append((root / name).stat().st_mtime)
+            info = (root / name).stat()
+            if info.st_size or not name.endswith("-wal"):
+                times.append(info.st_mtime)
         except OSError:
             continue
     return max(times, default=0.0)
@@ -304,6 +310,8 @@ def peek_project(root: Path) -> tuple[str | None, int | None]:
         name = json.loads(row[0]) if row else None
     except ValueError:
         name = None
+    if not count:  # projeto sem as referências gravadas: conta o que está na pasta
+        count = sum(len(names) for _folder, _dirs, names in os.walk(root / "ui"))
     return (str(name) if name else None), int(count)
 
 

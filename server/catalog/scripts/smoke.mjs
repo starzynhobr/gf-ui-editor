@@ -169,6 +169,41 @@ const kept = await listed();
 check("versão nova mantém a raridade", kept.version === "1.0.1" && kept.rarity === "legendary");
 check("tirar a raridade", (await rarity(null)).status === 200 && (await listed()).rarity === null);
 
+// Componente: uma peça só, escondida dos editores que não conhecem o tipo.
+const knows = { "x-package-features": "extras, folder, screens, large, components" };
+const file = (path) => ({ path, sha256: "b".repeat(64), size: 500 });
+const { folder: _folder, samples: _samples, ...bare } = manifest;
+const piece = { ...bare, name: "Peca Smoke", type: "component", component: "plate", files: [file("ui/BasicChar.xml"), file("ui/comp-basicchar-x.dds")] };
+const sendPiece = (body) => call("POST", "/v1/submissions", { token: moderator, body: { ...body, terms_accepted: true,
+  upload: { package: { size: zip.length, sha256: sha(zip) }, cover: { size: cover.length, sha256: sha(cover), type: "image/webp" }, screenshots: [] } } });
+check("peça desconhecida recusada", (await sendPiece({ ...piece, component: "mochila" })).status === 400 && (await sendPiece({ ...piece, component: undefined })).status === 400);
+check("peça com outra janela recusada", (await sendPiece({ ...piece, files: [file("ui/Target.xml")] })).status === 400
+  && (await sendPiece({ ...piece, files: [...piece.files, file("ui/Target.xml")] })).status === 400
+  && (await sendPiece({ ...piece, files: [...piece.files, file("extras/effect/texture/miss.dds")] })).status === 400);
+check("component só no tipo dele", (await sendPiece({ ...piece, type: "ui" })).status === 400);
+const sentPiece = await sendPiece(piece);
+check("envia a peça", sentPiece.status === 201, JSON.stringify(sentPiece.data).slice(0, 160));
+const { submission_id: pieceSub, package_id: pieceId, uploads: pieceUp } = sentPiece.data;
+await call("PUT", rel(pieceUp.package.url), { raw: zip, headers: { ...pieceUp.package.headers } });
+await call("PUT", rel(pieceUp.cover.url), { raw: cover, headers: { ...pieceUp.cover.headers } });
+await call("POST", `/v1/submissions/${pieceSub}/complete`, { token: moderator });
+check("aprova a peça", (await call("POST", `/v1/mod/submissions/${pieceSub}/approve`, { token: moderator, body: { badges: ["approved"] } })).status === 200);
+const seen = async (query, headers) => (await call("GET", `/v1/packages${query}`, { headers })).data.items;
+check("editor antigo não vê a peça", !(await seen("", {})).some((p) => p.id === pieceId) && !(await seen("?type=component", {})).length);
+const shown = (await seen("", knows)).find((p) => p.id === pieceId);
+check("editor novo vê a peça", shown?.component === "plate" && shown.pieces.join() === "plate");
+check("filtro por peça", (await seen("?type=component&component=plate", knows)).length === 1 && (await seen("?type=component&component=target", knows)).length === 0
+  && (await call("GET", "/v1/packages?component=x", { headers: knows })).status === 400);
+check("UI diz que peças empresta", (await seen("", knows)).find((p) => p.id === pkg)?.pieces.join() === "plate");
+check("editor antigo não baixa a peça", (await call("GET", `/v1/packages/${pieceId}/download`, { headers: { "x-package-features": "extras, folder, screens, large" } })).status === 426);
+check("prévia da peça não conta", (await call("GET", `/v1/packages/${pieceId}/download?preview=1`, { headers: knows })).status === 200
+  && (await call("GET", `/v1/packages/${pieceId}`)).data.stats.downloads === 0);
+check("usar a peça conta uma vez", (await call("POST", `/v1/packages/${pieceId}/use`, { body: {} })).status === 200 && (await call("POST", `/v1/packages/${pieceId}/use`, { body: {} })).status === 200
+  && (await call("GET", `/v1/packages/${pieceId}`)).data.stats.downloads === 1);
+check("peça não troca numa versão nova", (await sendPiece({ ...piece, version: "1.0.1", package_id: pieceId, component: "target", files: [file("ui/Target.xml")] })).status === 400);
+check("meus envios: editor antigo não vê a peça", !(await call("GET", "/v1/me/packages", { token: moderator })).data.items.some((i) => i.id === pieceId)
+  && (await call("GET", "/v1/me/packages", { token: moderator, headers: knows })).data.items.some((i) => i.id === pieceId));
+
 check("remover", (await call("POST", `/v1/mod/packages/${pkg}/remove`, { token: moderator })).status === 200
   && (await call("GET", `/v1/packages/${pkg}`)).status === 404);
 const up2 = await call("POST", "/v1/updates", { body: { installed: [{ id: pkg, version: "1.0.0" }] } });

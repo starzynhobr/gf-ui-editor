@@ -2,7 +2,7 @@
 
 import { requireUser } from "./auth";
 import { EXTRA_PATHS, MAX_EXTRA_SIZE } from "./extras";
-import { Env, HttpError, json, LANGUAGES, LAYOUTS, newId, nowIso, parseJsonColumn, publicUrl, readJson, sign, str, TYPES, User, verifySignature } from "./util";
+import { COMPONENTS, Env, HttpError, json, LANGUAGES, LAYOUTS, newId, nowIso, parseJsonColumn, publicUrl, readJson, sign, str, TYPES, User, verifySignature } from "./util";
 
 const DAILY_LIMIT = 3;
 const UPLOAD_TTL = 15 * 60;
@@ -13,7 +13,7 @@ const FILE_PATH = /^(manifest\.json|texts\.json|ui\/[^/\\:*?"<>|\u0000-\u001f]+\
 const SCREEN_PATH = /^ui\/\d{3,5}x\d{3,5}\//i;
 const ICON_PATH = /^ui\/skillicon\/[^/]+\.dds$/i;
 // Pacote de ícones pode trocar muitos (são 4.715 ícones de 32×32 no jogo).
-const MAX_FILES: Record<string, number> = { ui: 900, partial: 900, texts: 10, icons: 5000 };
+const MAX_FILES: Record<string, number> = { ui: 900, partial: 900, texts: 10, icons: 5000, component: 40 };
 const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
 const IMAGE_TYPES: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 
@@ -70,6 +70,10 @@ function validateManifest(raw: unknown, user: User) {
     if (type !== "ui" || !(LAYOUTS as readonly unknown[]).includes(m.layout)) throw new HttpError(400, "invalid", "layout inválido.");
     layout = m.layout as string;
   }
+  const component = type === "component" ? m.component : null;
+  if (type === "component" ? typeof component !== "string" || !Object.hasOwn(COMPONENTS, component) : m.component !== undefined && m.component !== null) {
+    throw new HttpError(400, "invalid", "component inválido.");
+  }
   const maxFiles = MAX_FILES[type] ?? 600;
   if (!Array.isArray(m.files) || m.files.length === 0 || m.files.length > maxFiles) throw new HttpError(400, "invalid", `files deve ter de 1 a ${maxFiles} itens.`);
   let total = 0;
@@ -98,6 +102,11 @@ function validateManifest(raw: unknown, user: User) {
     total += size;
   }
   if (total > 300 * 1024 * 1024) throw new HttpError(400, "too_large", "Pacote passa de 300 MB descompactado.");
+  if (type === "component") {
+    // Uma peça: só a janela dela e as texturas.
+    const others = [...seen].filter((path) => path !== "manifest.json" && !/^ui\/[^/]+\.dds$/.test(path));
+    if (others.length !== 1 || others[0] !== `ui/${COMPONENTS[component as string]}`) throw new HttpError(400, "invalid_path", "Um componente leva só o XML da janela dele e as texturas.");
+  }
   if (type === "texts" && !seen.has("texts.json")) throw new HttpError(400, "invalid", "Kit de textos precisa de texts.json.");
   if (m.texts !== undefined) {
     if (!m.texts || typeof m.texts !== "object" || Array.isArray(m.texts)) throw new HttpError(400, "invalid", "texts inválido.");
@@ -120,7 +129,7 @@ function validateManifest(raw: unknown, user: User) {
       str(after, "samples.after", 300);
     }
   }
-  return { name, type, version, summary, description, language, layout };
+  return { name, type, version, summary, description, language, layout, component };
 }
 
 function slugify(name: string): string {
@@ -223,6 +232,11 @@ export async function createSubmission(request: Request, env: Env): Promise<Resp
     if (owner.author_id !== user.id && user.role !== "moderator") throw new HttpError(403, "forbidden", "Este pacote é de outra pessoa.");
     if ((owner.layout ?? null) !== manifest.layout) throw new HttpError(400, "invalid", "A disposição do pacote não pode mudar.");
     if (owner.type !== manifest.type) throw new HttpError(400, "invalid", "O tipo do pacote não pode mudar.");
+    if (manifest.component) {
+      const current = await env.DB.prepare("SELECT json_extract(manifest, '$.component') AS component FROM versions WHERE package_id = ? ORDER BY created_at DESC LIMIT 1")
+        .bind(packageId).first<{ component: string | null }>();
+      if (current && current.component !== manifest.component) throw new HttpError(400, "invalid", "A peça do pacote não pode mudar.");
+    }
     const pending = await env.DB.prepare("SELECT 1 FROM versions WHERE package_id = ? AND status IN ('uploading', 'queued')").bind(packageId).first();
     if (pending) throw new HttpError(409, "pending_version", "Já existe uma versão aguardando revisão.");
     const dup = await env.DB.prepare("SELECT 1 FROM versions WHERE package_id = ? AND version = ?").bind(packageId, manifest.version).first();

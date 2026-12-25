@@ -37,6 +37,7 @@ from pathlib import Path
 import re
 import stat
 import struct
+import tempfile
 import zipfile
 import zlib
 
@@ -52,7 +53,8 @@ ICON_FOLDER = "skillicon"  # UI/skillicon do jogo: ícones de habilidade (DDS 32
 ICON_PREFIX = f"{UI_FOLDER}/{ICON_FOLDER}/"
 EXTRA_FILES = frozenset(f"{game_extras.FOLDER}/{key}" for key in game_extras.TEXTURES)
 MAX_EXTRA_SIZE = 1024 * 1024  # a maior do jogo tem 192 KB
-TYPES = ("ui", "texts", "partial", "icons")
+TYPES = ("ui", "texts", "partial", "icons", "component")
+COMPONENTS = {"plate": "BasicChar", "target": "Target", "character": "SelfEquipment"}  # a peça e a janela dela
 LANGUAGES = ("pt", "en", "es", "fr")
 
 MAX_FILES = 900  # uma UI inteira (~400) mais as pastas de resolução (~90 a 250)
@@ -217,6 +219,9 @@ def check_manifest(manifest: object) -> dict:
         raise PackageError("language_required", "language")
     if manifest.get("layout") is not None and (manifest["layout"] not in LAYOUTS or manifest["type"] != "ui"):
         raise PackageError("bad_manifest", "layout")
+    piece = manifest.get("component")
+    if (manifest["type"] == "component") != (isinstance(piece, str) and piece in COMPONENTS):
+        raise PackageError("bad_manifest", "component")
     based_on = manifest.get("based_on")
     if based_on is not None and (not isinstance(based_on, str) or not _PACKAGE_ID.match(based_on)):
         raise PackageError("bad_manifest", "based_on")
@@ -599,7 +604,16 @@ def validate_package(archive_path: Path, destination: Path, *, expected_sha256: 
             with open(target, "xb") as handle:  # "x": nunca grava por cima de algo já extraído
                 handle.write(raw)
     _check_type(manifest["type"], contents)
+    if manifest["type"] == "component":
+        _check_component(manifest["component"], contents)
     return contents
+
+
+def _check_component(piece: str, contents: PackageContents) -> None:
+    """Uma peça: só o XML da janela dela e as texturas."""
+    windows = [name.lower() for name in contents.ui_files if name.lower().endswith(".xml")]
+    if windows != [f"{COMPONENTS[piece]}.xml".lower()] or contents.texts is not None:
+        raise PackageError("bad_type", "component")
 
 
 def _check_type(kind: str, contents: PackageContents) -> None:
@@ -778,6 +792,8 @@ def export_package(
     kind = meta.get("type")
     if kind == "icons":
         return _export_icons(project, destination, meta)
+    if kind == "component":
+        return _export_component(project, destination, meta)
     shipped, _official = project.shipped_files(progress)
     ui_files: list[tuple[str, Path]] = []
     skipped: list[str] = []
@@ -846,6 +862,7 @@ def _manifest(project: Project, meta: dict, kind: str, entries: list[tuple[str, 
         "based_on": meta.get("based_on") or None,
         "allows_derivatives": bool(meta.get("allows_derivatives", True)),
         **({"layout": meta["layout"]} if meta.get("layout") else {}),
+        **({"component": meta.get("component")} if kind == "component" else {}),
         "game": game_crcs(project.game_dir),
         "editor_version": __version__,
         "files": [
@@ -864,6 +881,27 @@ def _write_package(destination: Path, manifest: dict, entries: list[tuple[str, b
         for name, raw in entries:
             archive.writestr(_member_name(name, root), raw)
     os.replace(staged, destination)
+
+
+def _export_component(project: Project, destination: Path, meta: dict) -> ExportResult:
+    """Pacote de uma peça: a janela dela e só os pedaços de textura que a UI desenhou."""
+    from . import components, theme_engine
+
+    piece = meta.get("component")
+    if piece not in COMPONENTS:
+        raise PackageError("bad_manifest", "component")
+    component = components.extract(project, piece, str(meta.get("name") or project.name))
+    name = f"{UI_FOLDER}/{component.window}.xml"
+    entries = [(name, check_xml(name, tidy_xml(component.text.encode("latin-1"))))]
+    with tempfile.TemporaryDirectory() as folder:
+        for key, pixels in component.textures.items():
+            staged = Path(folder) / key
+            header = theme_engine.make_bgra32_dds_header(pixels.shape[1], pixels.shape[0])
+            theme_engine.write_dds_bgra(staged, header, pixels, compress_large=False)
+            entries.append((f"{UI_FOLDER}/{key}", check_dds(key, staged.read_bytes())))
+    manifest = _manifest(project, {**meta, "language": None}, "component", entries)
+    _write_package(destination, manifest, entries)
+    return ExportResult(destination, manifest, [entry.split("/", 1)[1] for entry, _ in entries], 0, [])
 
 
 def _export_icons(project: Project, destination: Path, meta: dict) -> ExportResult:

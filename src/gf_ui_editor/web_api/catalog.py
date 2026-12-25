@@ -39,6 +39,7 @@ from .. import (
     catalog_package as cp,
     catalog_submit as cs,
     catalog_texts as ct,
+    components,
     cover_studio,
     desktop,
     game_layout,
@@ -194,6 +195,7 @@ class CatalogApi:
             payload = self._catalog().list_packages(
                 type=query.get("type") or None, q=(query.get("q") or "")[:100] or None,
                 lang=query.get("lang") or None, sort=query.get("sort") or "recent", cursor=query.get("cursor") or None,
+                component=query.get("component") or None,
             )
         except _KNOWN as exc:
             return _error(exc)
@@ -259,6 +261,8 @@ class CatalogApi:
         try:
             contents, package = self._download_validated(package_id, folder)
             self._emit("catalog_step", {"step": "install"})
+            if contents.manifest["type"] == "component":
+                return {"error": "component_no_install"}  # vai para dentro de um projeto (ComponentsApi)
             if contents.manifest["type"] == "icons":
                 # Ícones: ajuste por cima da pasta UI do jogo, sem projeto (catalog_icons).
                 if mode != "install":
@@ -794,6 +798,7 @@ class CatalogApi:
             "dds": dds,
             "skipped": skipped,
             "extras": list(game_extras.files(project)),
+            "components": components.available(project) if xml or dds else [],
             "texts": sum(len(records) for records in texts["files"].values()) if texts else 0,
             "icons": icons,
             "icon_skills": {name: skill for name in icons if (skill := skill_icons.skill_name(skills, name))},
@@ -812,6 +817,13 @@ class CatalogApi:
                 "model": storage.ProjectStore(project.root).settings().get(alt_layout.MODEL_KEY),
             },
         }
+
+    def catalog_component_cover(self, kind: str, project_root: str | None = None) -> dict:
+        """A capa de um componente: a peça de perto (PNG 1280×768)."""
+        project = self._resolve_submit_project(project_root)
+        if project is None or kind not in components.available(project):
+            return {"error": "no_project"}
+        return {"image": "data:image/png;base64," + base64.b64encode(components.cover(project, kind)).decode("ascii")}
 
     def catalog_bottom_models(self, project_root: str | None = None) -> dict:
         """Modelos da versão com HP e MP embaixo, com miniatura nas cores do projeto."""
@@ -977,6 +989,8 @@ class CatalogApi:
         }
         if meta["type"] == "partial" and isinstance(form.get("files"), list):
             meta["files"] = [str(name) for name in form["files"]]
+        if meta["type"] == "component":
+            meta["component"] = form.get("component")
         shots = self._catalog_screens()
         images = [shots[token] for token in screenshots if token in shots]
         model = form.get("bottom_model") if meta["type"] == "ui" else None
@@ -1009,7 +1023,8 @@ class CatalogApi:
         self._published_expired()
         if cover_token is not None:
             self._catalog_covers().pop(cover_token, None)
-        if isinstance(result.get("package_id"), str) and result["package_id"]:
+        # Uma peça não é a UI do projeto: o vínculo do último envio da UI continua.
+        if isinstance(result.get("package_id"), str) and result["package_id"] and meta["type"] != "component":
             _save_published_meta(project.root, {
                 "package_id": result["package_id"],
                 "name": meta["name"],

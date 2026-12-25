@@ -36,6 +36,9 @@ XML = (
 ).encode("big5")
 
 
+PIECES = {"plate": "basicchar.xml", "target": "target.xml", "character": "selfequipment.xml"}
+
+
 def make_dds(width: int = 16, height: int = 16, color: bytes = b"\x80\x40\xc0\xff") -> bytes:
     """DDS RGBA 32 bits sem compressão (o formato mais simples que o editor lê)."""
     header = struct.pack(
@@ -136,7 +139,13 @@ class FakeCatalog:
             texts_counts = {name: len(records) for name, records in kit.get("files", {}).items()}
         variant_of = extra.pop("variant_of", None)
         parent = self.packages.get(variant_of) if variant_of else None
+        paths = {entry["path"].lower() for entry in files}
+        pieces = [kind for kind, window in PIECES.items() if f"ui/{window}" in paths]
+        if manifest["type"] not in ("ui", "partial", "component") or (manifest["type"] != "component" and not manifest.get("allows_derivatives", True)):
+            pieces = []
         package = {
+            "component": manifest.get("component"),
+            "pieces": pieces,
             "id": package_id,
             "slug": package_id,
             "family": (parent.get("family") or parent["id"]) if parent else package_id,
@@ -225,7 +234,7 @@ class FakeCatalog:
 
     def summary(self, package: dict) -> dict:
         keys = ("id", "slug", "name", "type", "badges", "author", "summary", "language", "version",
-                "cover_url", "changes", "stats", "updated_at", "family")
+                "cover_url", "changes", "stats", "updated_at", "family", "component", "pieces")
         item = {key: self._absolute(package[key]) if key == "cover_url" else package[key] for key in keys}
         item["variant_count"] = len(self.family(package))
         return item
@@ -336,6 +345,10 @@ class _Handler(BaseHTTPRequestHandler):
     def _packages(self, method: str, parts: list[str], query: dict) -> None:
         fake = self.server.fake
         items = [package for package in fake.packages.values() if package["id"] not in fake.removed and package["id"] not in fake.hidden]
+        if "components" not in self.headers.get("X-Package-Features", ""):
+            items = [package for package in items if package["type"] != "component"]
+        if query.get("component"):
+            items = [package for package in items if package["component"] == query["component"]]
         if query.get("type"):
             items = [package for package in items if package["type"] == query["type"]]
         lang = query.get("lang")
@@ -392,6 +405,13 @@ class _Handler(BaseHTTPRequestHandler):
                         package["stats"]["downloads"] += 1
                         package["stats"]["downloads_30d"] += 1
             return self._send(302, b"", "text/plain", {"Location": f"/blob/{package['_key']}"})
+        if method == "POST" and action == "use":
+            with fake.lock:
+                seen = fake.downloads.setdefault(package["id"], set())
+                if install_id not in seen:
+                    seen.add(install_id)
+                    package["stats"]["downloads"] += 1
+            return self._json(200, {"ok": True})
         user = self._user()
         if user is None:
             return self._error(401, "unauthorized")

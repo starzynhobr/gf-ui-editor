@@ -1,5 +1,6 @@
 // Chamadas das ferramentas do projeto ao Python (web_api/maintenance.py).
 import { call } from '../bridge'
+import type { CatalogError } from '../catalog/catalogApi'
 
 export interface VersionInfo {
   path: string
@@ -125,7 +126,17 @@ export interface ComponentSpec {
   source?: string
   /** Uma UI em .zip. */
   zip?: string
+  /** Um pacote do catálogo: componente, ou UI que empresta peças. */
+  package?: string
   recolor?: boolean
+}
+/** Um pacote do catálogo que tem a peça. */
+export interface CatalogPiece {
+  id: string
+  name: string
+  type: string
+  author: string
+  cover_url: string | null
 }
 export interface ComponentList {
   models: { place: string; items: { id: string; name: string; image: string }[] }[]
@@ -199,9 +210,10 @@ export const toolsApi = {
   officialFixAll: (files?: string[]) => call<OfficialFixAllResult>('official_fix_all', files ?? null),
   uiCheck: () => call<UiCheck | NoReference>('ui_check'),
   componentsList: (kind: ComponentKind) => call<ComponentList>('components_list', kind),
-  componentsPreview: (spec: ComponentSpec) => call<ComponentPreview>('components_preview', spec),
+  componentsCatalog: (kind: ComponentKind) => call<{ items: CatalogPiece[] } | CatalogError>('components_catalog', kind),
+  componentsPreview: (spec: ComponentSpec) => call<ComponentPreview | CatalogError>('components_preview', spec),
   componentsImport: (spec: ComponentSpec) =>
-    call<{ files: string[]; backup: string; path: string; everywhere: boolean; open_affected: boolean }>('components_import', spec),
+    call<{ files: string[]; backup: string; path: string; everywhere: boolean; open_affected: boolean } | CatalogError>('components_import', spec),
   /** O que dá para fazer com uma janela só: pintar nas cores da UI ou trazer com a arte da Violet. */
   windowRebuildOptions: (path: string) => call<{ paint: boolean; copy: boolean } | NoReference>('window_rebuild_options', path),
   windowRebuild: (path: string, mode: 'paint' | 'copy') =>

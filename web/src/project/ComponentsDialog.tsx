@@ -5,7 +5,10 @@ import { t, useT } from '../i18n'
 import { HudModelGrid } from '../themes/HudModels'
 import '../themes/themes.css'
 import { Modal, openDialog } from '../ui/dialogs'
-import { toolsApi, type ComponentKind, type ComponentList, type ComponentPreview, type ComponentSpec } from './toolsApi'
+import { useCatalog } from '../catalog'
+import { isError } from '../catalog/catalogApi'
+import { errorMessage, typeLabel } from '../catalog/labels'
+import { toolsApi, type CatalogPiece, type ComponentKind, type ComponentList, type ComponentPreview, type ComponentSpec } from './toolsApi'
 
 const KINDS: ComponentKind[] = ['plate', 'target', 'character']
 
@@ -20,19 +23,30 @@ function placeLabel(place: string): string {
   return place === 'bottom' ? t('Modelos embaixo') : t('Modelos prontos')
 }
 
-function Components({ onDone }: { onDone: (spec: ComponentSpec | null) => void }) {
+/** Pacote do catálogo já escolhido ao abrir ("Usar no meu projeto"). */
+export interface StartPiece {
+  id: string
+  name: string
+  type: string
+  author: string
+  kinds: ComponentKind[]
+}
+
+function Components({ start, onDone }: { start?: StartPiece; onDone: (spec: ComponentSpec | null) => void }) {
   useT()
-  const [kind, setKind] = useState<ComponentKind>('plate')
+  const [kind, setKind] = useState<ComponentKind>(start?.kinds[0] ?? 'plate')
   const [lists, setLists] = useState<Partial<Record<ComponentKind, ComponentList>>>({})
-  const [spec, setSpec] = useState<ComponentSpec | null>(null)
+  const [spec, setSpec] = useState<ComponentSpec | null>(start ? { kind: start.kinds[0], package: start.id } : null)
   const [recolor, setRecolor] = useState(true)
   const [view, setView] = useState<'detail' | 'screen'>('detail')
   const [preview, setPreview] = useState<{ key: string; images: ComponentPreview } | null>(null)
   const [error, setError] = useState<{ key: string; text: string } | null>(null)
   const [zip, setZip] = useState<{ path: string; name: string } | null>(null)
+  const [shelf, setShelf] = useState<Partial<Record<ComponentKind, CatalogPiece[] | string>>>({})
+  const catalogOn = useCatalog((state) => state.visible)
   const request = useRef(0)
   const list = lists[kind]
-  const chosen: ComponentSpec | null = spec && (spec.source || spec.zip) ? { ...spec, recolor } : spec
+  const chosen: ComponentSpec | null = spec && (spec.source || spec.zip || spec.package) ? { ...spec, recolor } : spec
   const key = chosen ? JSON.stringify(chosen) : ''
 
   useEffect(() => {
@@ -47,11 +61,33 @@ function Components({ onDone }: { onDone: (spec: ComponentSpec | null) => void }
     }
   }, [kind, lists])
 
+  const pieces = shelf[kind]
+  useEffect(() => {
+    if (!catalogOn || pieces !== undefined) return
+    let active = true
+    toolsApi.componentsCatalog(kind).then(
+      (result) => active && setShelf((current) => ({ ...current, [kind]: isError(result) ? errorMessage(result) : result.items })),
+      (reason) => active && setShelf((current) => ({ ...current, [kind]: errorText(reason) })),
+    )
+    return () => {
+      active = false
+    }
+  }, [kind, pieces, catalogOn])
+  // O que a pessoa abriu no catálogo aparece mesmo que a lista ainda não tenha chegado.
+  const fetched = Array.isArray(pieces) ? pieces : []
+  const catalogItems = start && start.kinds.includes(kind) && !fetched.some((item) => item.id === start.id)
+    ? [{ id: start.id, name: start.name, type: start.type, author: start.author, cover_url: null }, ...fetched]
+    : fetched
+
   useEffect(() => {
     if (!key) return
     const id = ++request.current
     toolsApi.componentsPreview(JSON.parse(key) as ComponentSpec).then(
-      (images) => id === request.current && setPreview({ key, images }),
+      (images) => {
+        if (id !== request.current) return
+        if (isError(images)) setError({ key, text: errorMessage(images) })
+        else setPreview({ key, images })
+      },
       (reason) => id === request.current && setError({ key, text: errorText(reason) }),
     )
   }, [key])
@@ -92,7 +128,7 @@ function Components({ onDone }: { onDone: (spec: ComponentSpec | null) => void }
                 className={`btn h-8 flex-1 px-2 ${kind === item ? 'border-accent-border bg-accent-soft text-accent-text' : ''}`}
                 onClick={() => {
                   setKind(item)
-                  setSpec(null)
+                  setSpec(start?.kinds.includes(item) ? { kind: item, package: start.id } : null)
                 }}
                 data-testid={`components-${item}`}
               >
@@ -101,6 +137,7 @@ function Components({ onDone }: { onDone: (spec: ComponentSpec | null) => void }
             ))}
           </div>
           <div className="gf-components-list min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+            {start && <CatalogShelf items={catalogItems} loading={catalogOn && pieces === undefined} error={typeof pieces === 'string' ? pieces : ''} value={spec?.package} onSelect={(id) => setSpec({ kind, package: id })} />}
             {!list && <p className="text-muted">{t('Carregando…')}</p>}
             {list?.models.map(({ place, items }) => (
               <HudModelGrid
@@ -111,6 +148,7 @@ function Components({ onDone }: { onDone: (spec: ComponentSpec | null) => void }
                 onSelect={(model) => setSpec({ kind, place, model })}
               />
             ))}
+            {!start && catalogOn && <CatalogShelf items={catalogItems} loading={pieces === undefined} error={typeof pieces === 'string' ? pieces : ''} value={spec?.package} onSelect={(id) => setSpec({ kind, package: id })} />}
             {list && (
               <section data-testid="components-sources">
                 <div className="font-semibold text-text">{t('De outra UI')}</div>
@@ -156,7 +194,7 @@ function Components({ onDone }: { onDone: (spec: ComponentSpec | null) => void }
                 {item === 'detail' ? t('De perto') : t('Na tela')}
               </button>
             ))}
-            {(spec?.source || spec?.zip) && (
+            {(spec?.source || spec?.zip || spec?.package) && (
               <label className="ml-auto flex items-center gap-2 text-[12.5px] text-text">
                 <input type="checkbox" checked={recolor} onChange={(event) => setRecolor(event.currentTarget.checked)} data-testid="components-recolor" />
                 {t('Usar as cores desta UI')}
@@ -178,10 +216,51 @@ function Components({ onDone }: { onDone: (spec: ComponentSpec | null) => void }
   )
 }
 
-export function openComponentsDialog(): Promise<ComponentSpec | null> {
+function CatalogShelf({ items, loading, error, value, onSelect }: {
+  items: CatalogPiece[]
+  loading: boolean
+  error: string
+  value?: string
+  onSelect: (id: string) => void
+}) {
+  useT()
+  return (
+    <section data-testid="components-catalog">
+      <div className="font-semibold text-text">{t('Do catálogo')}</div>
+      <p className="mb-2 text-[12px] leading-snug text-muted">{t('Componentes publicados e peças das UIs que o autor deixa usar.')}</p>
+      {loading && !items.length && <p className="text-[12.5px] text-muted">{t('Carregando…')}</p>}
+      {error && <p className="text-[12.5px] text-warning">{error}</p>}
+      {!loading && !error && !items.length && <p className="text-[12.5px] text-muted">{t('Nada no catálogo para esta peça ainda.')}</p>}
+      {items.length > 0 && (
+        <div className="rounded-md border border-border bg-card">
+          {items.map((item) => (
+            <button
+              key={item.id}
+              className={`flex w-full items-center gap-2 border-b border-border/60 px-2 py-1.5 text-left text-[12.5px] last:border-b-0 ${
+                value === item.id ? 'bg-selected font-semibold text-bright' : 'text-text hover:bg-hover'
+              }`}
+              aria-pressed={value === item.id}
+              onClick={() => onSelect(item.id)}
+              data-testid="components-catalog-item"
+            >
+              {item.cover_url && <img src={item.cover_url} alt="" referrerPolicy="no-referrer" draggable={false} className="h-9 w-15 shrink-0 rounded object-cover" />}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{item.name}</span>
+                <span className="block truncate text-[11.5px] font-normal text-muted">{item.author} · {typeLabel(item.type as 'component' | 'ui')}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function openComponentsDialog(start?: StartPiece): Promise<ComponentSpec | null> {
   return new Promise((resolve) =>
     openDialog((close) => (
       <Components
+        start={start}
         onDone={(spec) => {
           close()
           resolve(spec)

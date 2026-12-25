@@ -10,8 +10,11 @@ import {
   catalogApi, catalogImage, isError, type Badge, type PackageDetail, type PackageSummary, type PackageType, type Rarity, type Sort, type TextSample, type Variant,
 } from './catalogApi'
 import { closeCatalog, requestCloseCatalog, showDetail, showTab, useCatalog, useSubmitDraft } from './index'
-import { badgeLabel, errorMessage, rarityLabel, sortLabel, typeHelp, typeLabel } from './labels'
-import { installPackage, installVariant, languageBlocked, languageName, variantFor } from './actions'
+import type { ComponentKind } from '../project/toolsApi'
+import { openProject } from '../actions'
+import { useShell } from '../store'
+import { badgeLabel, errorMessage, pieceLabel, rarityLabel, sortLabel, typeHelp, typeLabel } from './labels'
+import { installPackage, updateInstalled, installVariant, usePiece as applyPiece, languageBlocked, languageName, variantFor } from './actions'
 import InstalledTab from './InstalledTab'
 import { IconChanges } from './IconGrid'
 import { cachedExplore, exploreGeneration, keepExplore, type ExplorePage } from './exploreCache'
@@ -23,7 +26,8 @@ import ModerationTab from './ModerationTab'
 import './catalog.css'
 
 const SORTS: Sort[] = ['recent', 'trending', 'downloads', 'likes']
-const TYPE_PILLS: Array<'' | PackageType> = ['', 'ui', 'partial', 'texts', 'icons']
+const TYPE_PILLS: Array<'' | PackageType> = ['', 'ui', 'partial', 'component', 'texts', 'icons']
+const PIECES: ComponentKind[] = ['plate', 'target', 'character']
 
 function formatDate(iso: string | undefined): string {
   if (!iso) return ''
@@ -83,7 +87,7 @@ function Card({ item, gameLanguage }: { item: PackageSummary; gameLanguage: stri
         {(item.badges.length > 0 || item.rarity) && <Badges badges={item.badges} rarity={item.rarity} />}
         <div className="gf-catalog-meta">
           {item.author.name} ·{' '}
-          <span className="gf-catalog-type" title={typeHelp(item.type)}>{typeLabel(item.type)}</span>
+          <span className="gf-catalog-type" title={typeHelp(item.type)}>{item.component ? pieceLabel(item.component) : typeLabel(item.type)}</span>
           {item.language ? ` · ${languageName(item.language)}` : ''}
           {(item.variant_count ?? 1) > 1 && (
             <span className="gf-catalog-more-languages" data-testid="catalog-card-variants">
@@ -115,6 +119,7 @@ function Explore() {
   const lang = allLanguages ? undefined : (gameLanguage ?? undefined)
   const [query, setQuery] = useState('')
   const [type, setType] = useState<'' | PackageType>('')
+  const [piece, setPiece] = useState<'' | ComponentKind>('')
   const [sort, setSort] = useState<Sort>('recent')
   // Quando a lista inteira cabe na primeira página (next === null), filtragem e ordenação
   // acontecem em memória (0 ms, sem recarregar do servidor).
@@ -168,7 +173,7 @@ function Explore() {
     const id = ++request.current
     setLoading(true)
     try {
-      const result = await catalogApi.list({ q: query.trim() || undefined, type: type || undefined, lang, sort, cursor })
+      const result = await catalogApi.list({ q: query.trim() || undefined, type: type || undefined, component: piece || undefined, lang, sort, cursor })
       if (id !== request.current) return
       if (isError(result)) {
         setError(errorMessage(result))
@@ -197,6 +202,7 @@ function Explore() {
     const needle = query.trim().toLowerCase()
     const filtered = fullList.filter((item) => {
       if (type && item.type !== type) return false
+      if (piece && item.component !== piece) return false
       if (!needle) return true
       return (
         item.name.toLowerCase().includes(needle)
@@ -210,11 +216,11 @@ function Explore() {
       if (sort === 'trending') return b.stats.downloads_30d - a.stats.downloads_30d
       return (b.updated_at || '').localeCompare(a.updated_at || '')
     })
-  }, [fullList, type, query, sort])
+  }, [fullList, type, piece, query, sort])
 
   const typeCounts = useMemo(() => {
     if (fullList === null) return null
-    const counts: Record<string, number> = { '': fullList.length, ui: 0, partial: 0, texts: 0, icons: 0 }
+    const counts: Record<string, number> = { '': fullList.length, ui: 0, partial: 0, component: 0, texts: 0, icons: 0 }
     for (const item of fullList) counts[item.type] = (counts[item.type] ?? 0) + 1
     return counts
   }, [fullList])
@@ -231,7 +237,7 @@ function Explore() {
     const id = ++request.current
     const timer = window.setTimeout(() => {
       setLoading(true)
-      void catalogApi.list({ q, type: type || undefined, lang, sort, cursor: null }).then((result) => {
+      void catalogApi.list({ q, type: type || undefined, component: piece || undefined, lang, sort, cursor: null }).then((result) => {
         if (id !== request.current) return
         setLoading(false)
         if (!isError(result)) setRemoteFallback(result.items)
@@ -239,7 +245,7 @@ function Explore() {
     }, 300)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, fullList, localItems?.length, query, type, lang, sort])
+  }, [ready, fullList, localItems?.length, query, type, piece, lang, sort])
 
   // Catálogo grande (> 1 página): filtra e ordena no servidor.
   const firstRun = useRef(true)
@@ -253,7 +259,7 @@ function Explore() {
     const timer = window.setTimeout(() => void loadServer(null), query ? 300 : 0)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, type, sort])
+  }, [query, type, piece, sort])
 
   const items = fullList !== null ? (remoteFallback ?? localItems) : serverItems
 
@@ -299,10 +305,13 @@ function Explore() {
               className={`gf-catalog-pill ${active ? 'is-active' : ''}`}
               aria-pressed={active}
               title={value ? typeHelp(value) : undefined}
-              onClick={() => setType(value)}
+              onClick={() => {
+                setType(value)
+                setPiece('')
+              }}
               data-testid={`catalog-pill-${value || 'all'}`}
             >
-              <span>{value ? typeLabel(value) : t('Todos')}</span>
+              <span>{value === 'component' ? t('Componentes') : value ? typeLabel(value) : t('Todos')}</span>
               {count !== null && <span className="gf-catalog-pill-count">{count}</span>}
             </button>
           )
@@ -312,6 +321,22 @@ function Explore() {
         <p className="gf-catalog-type-help" data-testid="catalog-type-help">
           <strong>{typeLabel(type)}:</strong> {typeHelp(type)}
         </p>
+      )}
+      {type === 'component' && (
+        <div className="gf-catalog-type-pills" role="group" aria-label={t('Peça')} data-testid="catalog-piece-pills">
+          {(['', ...PIECES] as const).map((value) => (
+            <button
+              key={value || 'all'}
+              type="button"
+              className={`gf-catalog-pill ${piece === value ? 'is-active' : ''}`}
+              aria-pressed={piece === value}
+              onClick={() => setPiece(value)}
+              data-testid={`catalog-piece-${value || 'all'}`}
+            >
+              {value ? pieceLabel(value) : t('Todas')}
+            </button>
+          ))}
+        </div>
       )}
       {error && <div className="hint-warning gf-catalog-error" role="alert">{error}</div>}
       {items && items.length === 0 && !error && !loading && <div className="gf-catalog-empty">{t('Nenhum pacote encontrado.')}</div>}
@@ -332,6 +357,7 @@ function Explore() {
 function Detail({ id }: { id: string }) {
   const t = useT()
   const state = useCatalog((store) => store.state)
+  const hasProject = useShell((store) => !!store.shell?.project)
   const [item, setItem] = useState<(PackageDetail & { installed: PackageSummary['installed'] }) | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [shot, setShot] = useState<string | null>(null)
@@ -357,13 +383,30 @@ function Detail({ id }: { id: string }) {
   const rightVariant = item && blocked ? variantFor(item.variants, gameLanguage) : null
   const layouts = item?.layouts ?? []
   const chosenLayout = layout ?? item?.layout ?? 'top'
+  const target = layouts.find((option) => option.layout === chosenLayout)
+  const version = target?.version ?? item?.version
+  // O projeto que já veio desta disposição do pacote: instalar de novo só criaria uma cópia.
+  const copies = (item?.installed ?? []).filter((row) => row.package_id === (target?.id ?? item?.id))
+  const copy = copies.find((row) => row.version === version) ?? copies[0]
+  const inPlace = item?.type === 'icons' || item?.type === 'texts' // sem projeto: instalar regrava no lugar
+  const project = copy && !inPlace ? copy : null
+  const installedNote = copy ?? item?.installed?.[0]
   const run = async (mode: 'install' | 'edit') => {
     if (!item) return
     setBusy(true)
     try {
       // Ícones não viram projeto: o catálogo fica aberto e o detalhe mostra "instalado".
-      const target = layouts.find((option) => option.layout === chosenLayout)
-      if ((await installPackage(target ? { ...item, id: target.id } : item, mode)) && (item.type === 'icons' || item.type === 'texts')) setReload((value) => value + 1)
+      if (await installPackage(target ? { ...item, id: target.id } : item, mode)) setReload((value) => value + 1)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const update = async () => {
+    if (!project || !version) return
+    setBusy(true)
+    try {
+      if (await updateInstalled(project.root, project.name ?? project.project ?? '', version)) setReload((value) => value + 1)
     } finally {
       setBusy(false)
     }
@@ -449,6 +492,7 @@ function Detail({ id }: { id: string }) {
             )}
             <div className="gf-catalog-facts">
               <span className="gf-catalog-type" title={typeHelp(item.type)}>{typeLabel(item.type)}</span>
+              {item.component && <span>{pieceLabel(item.component)}</span>}
               {item.language && <span>{languageName(item.language)}</span>}
               {item.type === 'icons' ? (
                 <span>{t('{count} ícones de skill', { count: item.changes.icons ?? item.files.icons?.length ?? 0 })}</span>
@@ -485,28 +529,67 @@ function Detail({ id }: { id: string }) {
                 )}
               </div>
             )}
-            {item.installed && item.installed.length > 0 && (
+            {installedNote && (
               <div className="gf-catalog-installed-note">
-                {item.installed[0].type === 'icons'
-                  ? t('Instalado {version} por cima da UI (pasta UI/skillicon).', { version: item.installed[0].version ?? '' })
-                  : item.installed[0].root.startsWith('texts:')
-                    ? t('Instalado {version} direto no jogo (data/Translate).', { version: item.installed[0].version ?? '' })
+                {installedNote.type === 'icons'
+                  ? t('Instalado {version} por cima da UI (pasta UI/skillicon).', { version: installedNote.version ?? '' })
+                  : installedNote.root.startsWith('texts:')
+                    ? t('Instalado {version} direto no jogo (data/Translate).', { version: installedNote.version ?? '' })
                     : t('Instalado {version} no projeto "{project}".', {
-                      version: item.installed[0].version ?? '',
-                      project: item.installed[0].project ?? '',
+                      version: installedNote.version ?? '',
+                      project: installedNote.project ?? '',
                     })}
               </div>
             )}
             {layouts.length > 1 && <LayoutPicker layouts={layouts} value={chosenLayout} onChange={setLayout} />}
             <div className="gf-catalog-actions">
-              <button className="btn btn-primary" disabled={busy || blocked || !state?.has_game} onClick={() => void run('install')} data-testid="catalog-install">
-                <Icon name="arrow-down" size={14} />
-                {t('Instalar')}
-              </button>
-              {item.type !== 'icons' && item.type !== 'texts' && (
+              {project && project.version !== version && (
+                <button className="btn btn-primary" disabled={busy} title={t('Atualizar para {version}', { version: version ?? '' })} onClick={() => void update()} data-testid="catalog-detail-update">
+                  <Icon name="arrow-down" size={14} />
+                  {t('Atualizar')}
+                </button>
+              )}
+              {project && (
+                <button
+                  className={`btn ${project.version === version ? 'btn-primary' : ''}`}
+                  disabled={busy}
+                  onClick={() => {
+                    closeCatalog()
+                    void openProject(project.root)
+                  }}
+                  data-testid="catalog-open-project"
+                >
+                  <Icon name="pencil" size={14} />
+                  {t('Abrir projeto')}
+                </button>
+              )}
+              {project && project.version === version && (
+                <button className="btn" disabled={busy || !state?.has_game} onClick={() => void run('install')} data-testid="catalog-install-copy">
+                  {t('Instalar outra cópia')}
+                </button>
+              )}
+              {item.type !== 'component' && !project && (
+                <button className="btn btn-primary" disabled={busy || blocked || !state?.has_game} onClick={() => void run('install')} data-testid="catalog-install">
+                  <Icon name="arrow-down" size={14} />
+                  {copy ? t('Reinstalar') : t('Instalar')}
+                </button>
+              )}
+              {!inPlace && item.type !== 'component' && !project && (
                 <button className="btn" disabled={busy || !state?.has_game} onClick={() => void run('edit')}>
                   <Icon name="pencil" size={14} />
                   {t('Abrir para editar')}
+                </button>
+              )}
+              {!!item.pieces?.length && (
+                <button
+                  className={`btn gf-catalog-wide ${item.type === 'component' ? 'btn-primary' : ''}`}
+                  disabled={busy || !hasProject}
+                  title={hasProject ? undefined : t('Abra o projeto que vai receber a peça.')}
+                  onClick={() => applyPiece(item, layouts.find((option) => option.layout === chosenLayout)?.id)}
+                  data-testid="catalog-use-piece"
+                >
+                  <Icon name="puzzle" size={14} />
+                  {item.type === 'component' ? t('Usar no meu projeto') : t('Usar só uma peça…')}
                 </button>
               )}
               {state?.logged_in && (
@@ -518,7 +601,8 @@ function Detail({ id }: { id: string }) {
               {state?.logged_in && <ReportButton id={item.id} />}
             </div>
             {state?.user?.role === 'moderator' && <ModeratorPackageBar id={item.id} name={item.name} rarity={item.rarity ?? null} onChanged={() => setReload((value) => value + 1)} />}
-            {!state?.has_game && <div className="hint-warning">{t('Escolha a pasta do jogo antes de instalar.')}</div>}
+            {item.type === 'component' && !hasProject && <div className="hint-warning">{t('Abra o projeto que vai receber a peça.')}</div>}
+            {!state?.has_game && item.type !== 'component' && <div className="hint-warning">{t('Escolha a pasta do jogo antes de instalar.')}</div>}
             <FileList title={t('Janelas (XML)')} names={item.files.xml} />
             <FileList title={t('Texturas')} names={item.files.dds} />
             {!!item.files.extras?.length && <FileList title={t('Imagens fora da UI')} names={item.files.extras.map((name) => name.slice(7))} />}

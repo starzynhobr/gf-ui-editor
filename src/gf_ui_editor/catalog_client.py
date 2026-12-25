@@ -136,7 +136,7 @@ class CatalogClient:
     def _headers(self, auth: bool) -> dict[str, str]:
         headers = {"User-Agent": USER_AGENT, "X-Install-Id": self.install_id, "Accept": "application/json"}
         # O servidor não entrega a um editor antigo o pacote que ele recusaria.
-        headers["X-Package-Features"] = "extras, folder, screens, large"
+        headers["X-Package-Features"] = "extras, folder, screens, large, components"
         if auth:
             token = self.tokens.get()
             if not token:
@@ -203,11 +203,11 @@ class CatalogClient:
 
     def list_packages(
         self, *, type: str | None = None, q: str | None = None, lang: str | None = None,
-        sort: str = "recent", cursor: str | None = None,
+        sort: str = "recent", cursor: str | None = None, component: str | None = None,
     ) -> dict:
         if sort not in SORTS:
             raise ValueError(f"Ordem inválida: {sort}")
-        payload = self.request("GET", "/v1/packages", query={"type": type, "q": q, "lang": lang, "sort": sort, "cursor": cursor})
+        payload = self.request("GET", "/v1/packages", query={"type": type, "q": q, "lang": lang, "sort": sort, "cursor": cursor, "component": component})
         if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
             raise CatalogError("bad_response", "lista")
         return payload
@@ -217,6 +217,10 @@ class CatalogClient:
         if not isinstance(payload, dict) or not isinstance(payload.get("download"), dict):
             raise CatalogError("bad_response", "detalhe")
         return payload
+
+    def record_use(self, package_id: str) -> None:
+        """Conta quem usou uma peça como um download (a prévia não conta)."""
+        self.request("POST", f"/v1/packages/{_segment(package_id)}/use", body={})
 
     def download(
         self, package_id: str, destination: Path, *, max_size: int = MAX_PACKAGE,

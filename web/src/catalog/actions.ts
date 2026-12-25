@@ -309,3 +309,12 @@ export async function updateAllInstalled(rows: { root: string; name: string; ver
 export function languageName(code: string | null | undefined): string {
   return code ? (LANGUAGE_NAMES[code] ?? code) : ''
 }
+
+/** Leva uma peça do catálogo ao projeto aberto, pela tela do Importar componentes. */
+export function usePiece(item: Pick<PackageSummary, 'id' | 'name' | 'type' | 'author' | 'pieces'>, packageId = item.id): void {
+  if (!item.pieces?.length) return
+  closeCatalog()
+  void import('../project/flows').then(({ openComponents }) =>
+    openComponents({ id: packageId, name: item.name, type: item.type, author: item.author.name, kinds: item.pieces ?? [] }),
+  )
+}
