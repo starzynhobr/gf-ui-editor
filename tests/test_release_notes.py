@@ -116,3 +116,19 @@ def test_spotlight_is_kept_for_the_release_and_its_history():
     assert notes.spotlight == ""
     assert notes.history[0].spotlight == "new_interface"
     assert release_notes.parse(json.dumps({"spotlight": 3, "notes": {"pt_BR": {"new": [["A.", "b"]]}}})).spotlight == ""
+
+
+def test_release_asset_fits_what_older_editors_read() -> None:
+    """Editores até a 0.9.9-beta.1 leem 200 mil bytes; passar disso quebra a verificação de atualizações neles."""
+    import importlib.util
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location("release_notes_asset", root / "packaging" / "release_notes_asset.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    data = json.loads(module.SOURCE.read_text(encoding="utf-8"))
+    raw = module.compact(data)
+    assert len(raw) < 200_000
+    assert json.loads(raw)["notes"] == data["notes"]
+    assert len(module.compact({**data, "history": data["history"] * 3})) <= module.LIMIT

@@ -31,7 +31,7 @@ RELEASES_API = f"https://api.github.com/repos/{REPOSITORY}/releases?per_page=30"
 LATEST_NOTES_DOWNLOAD = f"https://github.com/{REPOSITORY}/releases/latest/download/release-notes.json"
 TIMEOUT_SECONDS = 15
 NOTES_ASSET = "release-notes.json"
-NOTES_SIZE_LIMIT = 200_000
+NOTES_SIZE_LIMIT = 2_000_000  # até a 0.9.9-beta.1 eram 200 mil: ver packaging/release_notes_asset.py
 
 
 class UpdateError(Exception):

@@ -58,9 +58,13 @@ Detalhes que importam:
 
    SHA-256 do instalador: `HASH`
    ```
-8. **Publicar** (cria a tag `vX.Y.Z` no `main` e dispara o post no Discord):
+8. **Notas compactas** para anexar. Nunca anexe o arquivo de `assets`: os editores até a 0.9.9-beta.1 só leem 200 mil bytes e, com o GitHub limitando o IP, a verificação de atualizações falha.
    ```powershell
-   gh release create vX.Y.Z --target main --title "STZ GF UI X.Y.Z" --notes-file dist\installer\notes.md dist\installer\GF-UI-Editor-Setup-X.Y.Z.exe dist\installer\GF-UI-Editor-Setup.exe src\gf_ui_editor\assets\release-notes.json
+   .venv\Scripts\python.exe packaging\release_notes_asset.py dist\installer\release-notes.json
+   ```
+   **Publicar** (cria a tag `vX.Y.Z` no `main` e dispara o post no Discord):
+   ```powershell
+   gh release create vX.Y.Z --target main --title "STZ GF UI X.Y.Z" --notes-file dist\installer\notes.md dist\installer\GF-UI-Editor-Setup-X.Y.Z.exe dist\installer\GF-UI-Editor-Setup.exe dist\installer\release-notes.json
    ```
    Os três anexos são obrigatórios: o atualizador baixa o instalador com versão no nome e lê o `release-notes.json` (notas traduzidas e plano B quando a API do GitHub limita); o nome fixo serve aos links de download.
 9. **Conferir:** release no GitHub, card no #patch-notes, página do site e "Verificar atualizações…" numa instalação anterior.
@@ -80,7 +84,7 @@ Mesmo fluxo, com estas diferenças:
 - **Não** copiar para `GF-UI-Editor-Setup.exe`: o nome fixo é só da estável.
 - Publicar como **pre-release**:
   ```powershell
-  gh release create vX.Y.Z-beta.N --target main --prerelease --title "STZ GF UI X.Y.Z beta N" --notes-file dist\installer\notes.md dist\installer\GF-UI-Editor-Setup-X.Y.Z-beta.N.exe src\gf_ui_editor\assets\release-notes.json
+  gh release create vX.Y.Z-beta.N --target main --prerelease --title "STZ GF UI X.Y.Z beta N" --notes-file dist\installer\notes.md dist\installer\GF-UI-Editor-Setup-X.Y.Z-beta.N.exe dist\installer\release-notes.json
   ```
 - Não vai para o Discord nem para o site. Avisar os testadores à mão, se quiser.
 - Só recebe quem marcou **Ajuda → Receber versões beta** (a partir da 0.6.0) ou instalou uma beta.
