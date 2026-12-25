@@ -2,59 +2,306 @@
   {
     "name": "Rosthy",
     "color": "#B45309",
-    "tags": ["ideas", "qa"],
+    "tags": [
+      "ideas",
+      "qa"
+    ],
     "text": {
-      "pt_BR": ["Estados dos botões (hover, pressionado, desativado)", "Abrir o .dds no editor de imagem", "Muitos bugs encontrados nos testes"],
-      "en_US": ["Button states (hover, pressed, disabled)", "Opening the .dds in the image editor", "Many bugs found while testing"],
-      "es_ES": ["Estados de los botones (hover, pulsado, desactivado)", "Abrir el .dds en el editor de imágenes", "Muchos bugs encontrados en las pruebas"],
-      "fr_FR": ["États des boutons (survol, appuyé, désactivé)", "Ouvrir le .dds dans l'éditeur d'images", "De nombreux bugs trouvés pendant les tests"]
+      "pt_BR": [
+        "Estados dos botões (hover, pressionado, desativado)",
+        "Abrir o .dds no editor de imagem",
+        "Muitos bugs encontrados nos testes"
+      ],
+      "en_US": [
+        "Button states (hover, pressed, disabled)",
+        "Opening the .dds in the image editor",
+        "Many bugs found while testing"
+      ],
+      "es_ES": [
+        "Estados de los botones (hover, pulsado, desactivado)",
+        "Abrir el .dds en el editor de imágenes",
+        "Muchos bugs encontrados en las pruebas"
+      ],
+      "fr_FR": [
+        "États des boutons (survol, appuyé, désactivé)",
+        "Ouvrir le .dds dans l'éditeur d'images",
+        "De nombreux bugs trouvés pendant les tests"
+      ]
     }
   },
   {
     "name": "Wisin",
     "color": "#0E7490",
-    "tags": ["ideas", "qa", "navigation"],
+    "tags": [
+      "ideas",
+      "qa",
+      "navigation"
+    ],
     "items": [
-      {"version": "0.9.1", "text": {"pt_BR": "UIs Noir, Fade, Allegiance e Emilia para testar o Consertar UI", "en_US": "Noir, Fade, Allegiance and Emilia UIs to test Repair UI", "es_ES": "UIs Noir, Fade, Allegiance y Emilia para probar Reparar UI", "fr_FR": "UI Noir, Fade, Allegiance et Emilia pour tester Réparer l'UI"}},
-      {"version": "0.3.0", "text": {"pt_BR": "Navegação do canvas no estilo Paint.NET e Photoshop", "en_US": "Paint.NET and Photoshop style canvas navigation", "es_ES": "Navegación del lienzo al estilo Paint.NET y Photoshop", "fr_FR": "Navigation du canevas façon Paint.NET et Photoshop"}},
-      {"version": "0.9.1", "text": {"pt_BR": "Erro ao apertar Enter nos campos do painel", "en_US": "Error when pressing Enter in the panel fields", "es_ES": "Error al pulsar Enter en los campos del panel", "fr_FR": "Erreur en appuyant sur Entrée dans les champs du panneau"}},
-      {"version": "0.9.1", "text": {"pt_BR": "UI Black como base do conserto", "en_US": "UI Black as a repair base", "es_ES": "UI Black como base de la reparación", "fr_FR": "UI Black comme base de réparation"}},
-      {"version": "0.9.1", "text": {"pt_BR": "Grupo Pendentes no topo da lista", "en_US": "Pending group at the top of the list", "es_ES": "Grupo Pendientes al inicio de la lista", "fr_FR": "Groupe En attente en haut de la liste"}},
-      {"version": "0.9.5", "text": {"pt_BR": "Ouro de 6 dígitos nas UIs antigas", "en_US": "6-digit gold in old UIs", "es_ES": "Oro de 6 dígitos en las UIs antiguas", "fr_FR": "Or à 6 chiffres dans les anciennes UI"}},
-      {"version": "0.9.1", "text": {"pt_BR": "Excluir o projeto sem apagar a UI do jogo", "en_US": "Deleting a project without removing the UI from the game", "es_ES": "Eliminar el proyecto sin borrar la UI del juego", "fr_FR": "Supprimer le projet sans effacer l'UI du jeu"}},
-      {"version": "0.9.6", "text": {"pt_BR": "Lista Para conferir no lugar de Pendentes", "en_US": "To review list instead of Pending", "es_ES": "Lista Para revisar en lugar de Pendientes", "fr_FR": "Liste À vérifier au lieu de En attente"}},
-      {"version": "0.9.6", "text": {"pt_BR": "Erro da tela de vídeo nas UIs antigas", "en_US": "Video settings error in old UIs", "es_ES": "Error de la ventana de vídeo en las UIs antiguas", "fr_FR": "Erreur de la fenêtre vidéo dans les anciennes UI"}},
-      {"version": "0.9.6", "text": {"pt_BR": "Controles novos fora da janela", "en_US": "New controls outside the window", "es_ES": "Controles nuevos fuera de la ventana", "fr_FR": "Nouveaux contrôles hors de la fenêtre"}}
+      {
+        "version": "0.9.1",
+        "text": {
+          "pt_BR": "UIs Noir, Fade, Allegiance, Emilia e SKT T1 para testar o Consertar UI",
+          "en_US": "Noir, Fade, Allegiance, Emilia and SKT T1 UIs to test Repair UI",
+          "es_ES": "UIs Noir, Fade, Allegiance, Emilia y SKT T1 para probar Reparar UI",
+          "fr_FR": "UI Noir, Fade, Allegiance, Emilia et SKT T1 pour tester Réparer l'UI"
+        }
+      },
+      {
+        "version": "0.3.0",
+        "text": {
+          "pt_BR": "Navegação do canvas no estilo Paint.NET e Photoshop",
+          "en_US": "Paint.NET and Photoshop style canvas navigation",
+          "es_ES": "Navegación del lienzo al estilo Paint.NET y Photoshop",
+          "fr_FR": "Navigation du canevas façon Paint.NET et Photoshop"
+        }
+      },
+      {
+        "version": "0.9.1",
+        "text": {
+          "pt_BR": "Erro ao apertar Enter nos campos do painel",
+          "en_US": "Error when pressing Enter in the panel fields",
+          "es_ES": "Error al pulsar Enter en los campos del panel",
+          "fr_FR": "Erreur en appuyant sur Entrée dans les champs du panneau"
+        }
+      },
+      {
+        "version": "0.9.1",
+        "text": {
+          "pt_BR": "UI Black como base do conserto",
+          "en_US": "UI Black as a repair base",
+          "es_ES": "UI Black como base de la reparación",
+          "fr_FR": "UI Black comme base de réparation"
+        }
+      },
+      {
+        "version": "0.9.5",
+        "text": {
+          "pt_BR": "Ouro de 6 dígitos nas UIs antigas",
+          "en_US": "6-digit gold in old UIs",
+          "es_ES": "Oro de 6 dígitos en las UIs antiguas",
+          "fr_FR": "Or à 6 chiffres dans les anciennes UI"
+        }
+      },
+      {
+        "version": "0.9.1",
+        "text": {
+          "pt_BR": "Excluir o projeto sem apagar a UI do jogo",
+          "en_US": "Deleting a project without removing the UI from the game",
+          "es_ES": "Eliminar el proyecto sin borrar la UI del juego",
+          "fr_FR": "Supprimer le projet sans effacer l'UI du jeu"
+        }
+      },
+      {
+        "version": "0.9.6",
+        "text": {
+          "pt_BR": "Lista Para conferir, no topo e no lugar de Pendentes",
+          "en_US": "To review list, at the top and instead of Pending",
+          "es_ES": "Lista Para revisar, arriba y en lugar de Pendientes",
+          "fr_FR": "Liste À vérifier, en haut et au lieu de En attente"
+        }
+      },
+      {
+        "version": "0.9.6",
+        "text": {
+          "pt_BR": "Tela de vídeo e controles fora da janela nas UIs antigas",
+          "en_US": "Video settings and controls outside the window in old UIs",
+          "es_ES": "Ventana de vídeo y controles fuera de la ventana en las UIs antiguas",
+          "fr_FR": "Fenêtre vidéo et contrôles hors de la fenêtre dans les anciennes UI"
+        }
+      },
+      {
+        "version": "0.9.9",
+        "text": {
+          "pt_BR": "HP e MP embaixo e Importar componentes",
+          "en_US": "HP and MP at the bottom and Import components",
+          "es_ES": "HP y MP abajo e Importar componentes",
+          "fr_FR": "HP et MP en bas et Importer des composants"
+        }
+      },
+      {
+        "version": "0.9.9",
+        "text": {
+          "pt_BR": "Catálogo no centro da barra de baixo",
+          "en_US": "Catalog in the middle of the bottom bar",
+          "es_ES": "Catálogo en el centro de la barra inferior",
+          "fr_FR": "Catalogue au centre de la barre du bas"
+        }
+      }
     ]
   },
   {
     "name": "Harlem",
     "color": "#7C3AED",
-    "tags": ["ideas", "qa", "navigation"],
+    "tags": [
+      "ideas",
+      "qa",
+      "navigation"
+    ],
     "items": [
-      {"version": "0.7.0", "text": {"pt_BR": "Navegar entre XMLs pelas setas, sem sair da lista", "en_US": "Browsing XMLs with the arrow keys without leaving the list", "es_ES": "Navegar entre XML con las flechas, sin salir de la lista", "fr_FR": "Parcourir les XML avec les flèches, sans quitter la liste"}},
-      {"version": "0.7.0", "text": {"pt_BR": "Atalhos Ctrl+1..4 para as seções", "en_US": "Ctrl+1..4 shortcuts for the sections", "es_ES": "Atajos Ctrl+1..4 para las secciones", "fr_FR": "Raccourcis Ctrl+1..4 pour les sections"}},
-      {"version": "0.7.0", "text": {"pt_BR": "Recarregar o XML editado fora do editor", "en_US": "Reloading XML edited outside the editor", "es_ES": "Recargar el XML editado fuera del editor", "fr_FR": "Recharger le XML modifié hors de l'éditeur"}},
-      {"version": "0.7.0", "text": {"pt_BR": "\"Abrir com\" no Explorer", "en_US": "\"Open with\" in Explorer", "es_ES": "\"Abrir con\" en el Explorador", "fr_FR": "« Ouvrir avec » dans l'Explorateur"}},
-      {"version": "0.7.0", "text": {"pt_BR": "Botão da tela inicial", "en_US": "Home button", "es_ES": "Botón de inicio", "fr_FR": "Bouton d'accueil"}},
-      {"version": "0.7.0", "text": {"pt_BR": "Voltar a 100% clicando no zoom", "en_US": "Back to 100% by clicking the zoom", "es_ES": "Volver al 100% haciendo clic en el zoom", "fr_FR": "Revenir à 100 % en cliquant sur le zoom"}},
-      {"version": "0.7.0", "text": {"pt_BR": "Limpar projeto (histórico, ícones e sobras da cópia no jogo)", "en_US": "Clean up project (history, icons and leftovers in the game copy)", "es_ES": "Limpiar proyecto (historial, iconos y sobras de la copia en el juego)", "fr_FR": "Nettoyer le projet (historique, icônes et restes de la copie dans le jeu)"}},
-      {"version": "0.7.0", "text": {"pt_BR": "Excluir e gerenciar projetos pela tela inicial", "en_US": "Deleting and managing projects from the home screen", "es_ES": "Eliminar y gestionar proyectos desde la pantalla de inicio", "fr_FR": "Supprimer et gérer les projets depuis l'écran d'accueil"}},
-      {"version": "0.7.0", "text": {"pt_BR": "Puxar arquivos da pasta do jogo para o projeto", "en_US": "Pulling files from the game folder into the project", "es_ES": "Traer archivos de la carpeta del juego al proyecto", "fr_FR": "Récupérer des fichiers du dossier du jeu dans le projet"}},
-      {"version": "0.7.0", "text": {"pt_BR": "Seções da lista com rolagem própria e ordem ajustável", "en_US": "List sections with their own scroll and adjustable order", "es_ES": "Secciones de la lista con desplazamiento propio y orden ajustable", "fr_FR": "Sections de la liste avec défilement propre et ordre modifiable"}},
-      {"version": "0.7.0", "text": {"pt_BR": "Editar cor, contorno e alinhamento do texto", "en_US": "Editing text color, outline and alignment", "es_ES": "Editar color, contorno y alineación del texto", "fr_FR": "Modifier la couleur, le contour et l'alignement du texte"}}
+      {
+        "version": "0.7.0",
+        "text": {
+          "pt_BR": "Navegar entre XMLs pelas setas, sem sair da lista",
+          "en_US": "Browsing XMLs with the arrow keys without leaving the list",
+          "es_ES": "Navegar entre XML con las flechas, sin salir de la lista",
+          "fr_FR": "Parcourir les XML avec les flèches, sans quitter la liste"
+        }
+      },
+      {
+        "version": "0.7.0",
+        "text": {
+          "pt_BR": "Atalhos Ctrl+1..4 para as seções",
+          "en_US": "Ctrl+1..4 shortcuts for the sections",
+          "es_ES": "Atajos Ctrl+1..4 para las secciones",
+          "fr_FR": "Raccourcis Ctrl+1..4 pour les sections"
+        }
+      },
+      {
+        "version": "0.7.0",
+        "text": {
+          "pt_BR": "Recarregar o XML editado fora do editor",
+          "en_US": "Reloading XML edited outside the editor",
+          "es_ES": "Recargar el XML editado fuera del editor",
+          "fr_FR": "Recharger le XML modifié hors de l'éditeur"
+        }
+      },
+      {
+        "version": "0.7.0",
+        "text": {
+          "pt_BR": "\"Abrir com\" no Explorer",
+          "en_US": "\"Open with\" in Explorer",
+          "es_ES": "\"Abrir con\" en el Explorador",
+          "fr_FR": "« Ouvrir avec » dans l'Explorateur"
+        }
+      },
+      {
+        "version": "0.7.0",
+        "text": {
+          "pt_BR": "Botão da tela inicial",
+          "en_US": "Home button",
+          "es_ES": "Botón de inicio",
+          "fr_FR": "Bouton d'accueil"
+        }
+      },
+      {
+        "version": "0.7.0",
+        "text": {
+          "pt_BR": "Voltar a 100% clicando no zoom",
+          "en_US": "Back to 100% by clicking the zoom",
+          "es_ES": "Volver al 100% haciendo clic en el zoom",
+          "fr_FR": "Revenir à 100 % en cliquant sur le zoom"
+        }
+      },
+      {
+        "version": "0.7.0",
+        "text": {
+          "pt_BR": "Limpar projeto (histórico, ícones e sobras da cópia no jogo)",
+          "en_US": "Clean up project (history, icons and leftovers in the game copy)",
+          "es_ES": "Limpiar proyecto (historial, iconos y sobras de la copia en el juego)",
+          "fr_FR": "Nettoyer le projet (historique, icônes et restes de la copie dans le jeu)"
+        }
+      },
+      {
+        "version": "0.7.0",
+        "text": {
+          "pt_BR": "Excluir e gerenciar projetos pela tela inicial",
+          "en_US": "Deleting and managing projects from the home screen",
+          "es_ES": "Eliminar y gestionar proyectos desde la pantalla de inicio",
+          "fr_FR": "Supprimer et gérer les projets depuis l'écran d'accueil"
+        }
+      },
+      {
+        "version": "0.7.0",
+        "text": {
+          "pt_BR": "Puxar arquivos da pasta do jogo para o projeto",
+          "en_US": "Pulling files from the game folder into the project",
+          "es_ES": "Traer archivos de la carpeta del juego al proyecto",
+          "fr_FR": "Récupérer des fichiers du dossier du jeu dans le projet"
+        }
+      },
+      {
+        "version": "0.7.0",
+        "text": {
+          "pt_BR": "Seções da lista com rolagem própria e ordem ajustável",
+          "en_US": "List sections with their own scroll and adjustable order",
+          "es_ES": "Secciones de la lista con desplazamiento propio y orden ajustable",
+          "fr_FR": "Sections de la liste avec défilement propre et ordre modifiable"
+        }
+      },
+      {
+        "version": "0.7.0",
+        "text": {
+          "pt_BR": "Editar cor, contorno e alinhamento do texto",
+          "en_US": "Editing text color, outline and alignment",
+          "es_ES": "Editar color, contorno y alineación del texto",
+          "fr_FR": "Modifier la couleur, le contour et l'alignement du texte"
+        }
+      },
+      {
+        "version": "0.9.9",
+        "text": {
+          "pt_BR": "Ajuda com as versões por resolução",
+          "en_US": "Help with the versions per resolution",
+          "es_ES": "Ayuda con las versiones por resolución",
+          "fr_FR": "Aide pour les versions par résolution"
+        }
+      }
     ]
   },
   {
     "name": "Mahito",
     "color": "#1D4ED8",
-    "tags": ["qa", "ideas"],
+    "tags": [
+      "qa",
+      "ideas"
+    ],
     "items": [
-      {"version": "0.9.1", "text": {"pt_BR": "UI azul que deu origem ao Consertar UI", "en_US": "Blue UI that gave rise to Repair UI", "es_ES": "UI azul que dio origen a Reparar UI", "fr_FR": "UI bleue à l'origine de Réparer l'UI"}},
-      {"version": "0.9.1", "text": {"pt_BR": "Um botão só para consertar a UI", "en_US": "A single button to repair the UI", "es_ES": "Un solo botón para reparar la UI", "fr_FR": "Un seul bouton pour réparer l'UI"}},
-      {"version": "0.9.1", "text": {"pt_BR": "UI oficial baixada sozinha", "en_US": "Official UI downloaded automatically", "es_ES": "UI oficial descargada automáticamente", "fr_FR": "UI officielle téléchargée automatiquement"}},
-      {"version": "0.9.1", "text": {"pt_BR": "Dígitos que cabem nos campos de ouro", "en_US": "Digits that fit in the gold fields", "es_ES": "Dígitos que caben en los campos de oro", "fr_FR": "Chiffres qui tiennent dans les champs d'or"}},
-      {"version": "0.9.5", "text": {"pt_BR": "Ouro de 6 dígitos nas UIs antigas", "en_US": "6-digit gold in old UIs", "es_ES": "Oro de 6 dígitos en las UIs antiguas", "fr_FR": "Or à 6 chiffres dans les anciennes UI"}}
+      {
+        "version": "0.9.1",
+        "text": {
+          "pt_BR": "UI azul que deu origem ao Consertar UI",
+          "en_US": "Blue UI that gave rise to Repair UI",
+          "es_ES": "UI azul que dio origen a Reparar UI",
+          "fr_FR": "UI bleue à l'origine de Réparer l'UI"
+        }
+      },
+      {
+        "version": "0.9.1",
+        "text": {
+          "pt_BR": "Um botão só para consertar a UI",
+          "en_US": "A single button to repair the UI",
+          "es_ES": "Un solo botón para reparar la UI",
+          "fr_FR": "Un seul bouton pour réparer l'UI"
+        }
+      },
+      {
+        "version": "0.9.1",
+        "text": {
+          "pt_BR": "UI oficial baixada sozinha",
+          "en_US": "Official UI downloaded automatically",
+          "es_ES": "UI oficial descargada automáticamente",
+          "fr_FR": "UI officielle téléchargée automatiquement"
+        }
+      },
+      {
+        "version": "0.9.1",
+        "text": {
+          "pt_BR": "Dígitos que cabem nos campos de ouro",
+          "en_US": "Digits that fit in the gold fields",
+          "es_ES": "Dígitos que caben en los campos de oro",
+          "fr_FR": "Chiffres qui tiennent dans les champs d'or"
+        }
+      },
+      {
+        "version": "0.9.5",
+        "text": {
+          "pt_BR": "Ouro de 6 dígitos nas UIs antigas",
+          "en_US": "6-digit gold in old UIs",
+          "es_ES": "Oro de 6 dígitos en las UIs antiguas",
+          "fr_FR": "Or à 6 chiffres dans les anciennes UI"
+        }
+      }
     ]
   }
 ]

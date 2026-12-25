@@ -35,8 +35,8 @@ Wisin e Mahito também ajudaram muito com Testes/QA e com UIs próprias. No `con
 | Wisin | ideia | A lista Pendentes parecia lista de erros depois do conserto; virou Para conferir | 0.9.6 | 23/12/2026 |
 | Wisin | bug | Erro VideoSetWnd ID=39/42 na UI do LoL: a tela de vídeo antiga era pulada na comparação | 0.9.6 | 23/12/2026 |
 | Wisin | teste | Cedeu a UI do LoL, que trazia programas junto; o editor passou a aceitar só arquivos de UI | 0.9.6 | 23/12/2026 |
-| Harlem | ideia | Explicou como funcionam as pastas de resolução dentro da UI e quais janelas mudam de uma tela para outra | próxima | |
-| Wisin | bug | O Consertar UI falhava na UI SKT T1 no PC dele por falta da UI de referência; ela passou a vir com o editor | próxima | |
-| Wisin | ideia | Queria HP e MP embaixo da tela; o Estúdio de Temas ganhou modelos de placa para cima e para baixo | próxima | |
-| Wisin | teste | Não achava o catálogo no editor; ele foi para o centro da barra de baixo, com o nome escrito | próxima | |
-| Wisin | ideia | Tentou levar a barra de HP e MP da SKT para outra UI; o editor ganhou o Importar componentes | próxima | |
+| Harlem | ideia | Explicou como funcionam as pastas de resolução dentro da UI e quais janelas mudam de uma tela para outra | 0.9.9 | 25/12/2026 |
+| Wisin | bug | O Consertar UI falhava na UI SKT T1 no PC dele por falta da UI de referência; ela passou a vir com o editor | 0.9.9 | 25/12/2026 |
+| Wisin | ideia | Queria HP e MP embaixo da tela; o Estúdio de Temas ganhou modelos de placa para cima e para baixo | 0.9.9 | 25/12/2026 |
+| Wisin | teste | Não achava o catálogo no editor; ele foi para o centro da barra de baixo, com o nome escrito | 0.9.9 | 25/12/2026 |
+| Wisin | ideia | Tentou levar a barra de HP e MP da SKT para outra UI; o editor ganhou o Importar componentes | 0.9.9 | 25/12/2026 |
