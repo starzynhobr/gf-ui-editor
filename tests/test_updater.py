@@ -200,3 +200,61 @@ def test_rate_limited_api_still_finds_betas(monkeypatch) -> None:
     assert updater.check_for_update("0.5.0").version == "0.6.0"  # sem o canal beta, só a estável
     attached[0] = None  # release ainda sendo montada: fica com a estável
     assert updater.check_for_update("0.5.0", include_prereleases=True).version == "0.6.0"
+
+
+def _refused_certificate(monkeypatch) -> None:
+    import ssl
+    import urllib.error
+
+    def refuse(*_args, **_kwargs):
+        raise urllib.error.URLError(ssl.SSLCertVerificationError(1, "certificate has expired"))
+
+    monkeypatch.setattr(updater.urllib.request, "urlopen", refuse)
+
+
+def _fake_curl(monkeypatch, headers: str, body: bytes, code: int = 0) -> list:
+    """Troca o curl por um Python que escreve os cabeçalhos e o corpo pedidos."""
+    import subprocess
+    import sys
+
+    calls, real = [], subprocess.Popen
+    script = (
+        "import sys; open(sys.argv[1], 'wb').write(%r); sys.stdout.buffer.write(%r); sys.exit(%d)" % (headers.encode(), body, code)
+    )
+
+    def popen(command, **kwargs):
+        calls.append(command)
+        return real([sys.executable, "-c", script, command[command.index("--dump-header") + 1]], **kwargs)
+
+    monkeypatch.setattr(updater.subprocess, "Popen", popen)
+    monkeypatch.setattr(updater.Path, "is_file", lambda self: self.exists() or self.name == "curl.exe")
+    return calls
+
+
+def test_refused_certificate_uses_the_system_curl(monkeypatch, tmp_path: Path) -> None:
+    _refused_certificate(monkeypatch)
+    calls = _fake_curl(
+        monkeypatch, "HTTP/1.1 302 Found\r\nContent-Length: 0\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\n", b"installer",
+    )
+    seen = []
+    path = updater.download_installer(updater.release_from_json(RELEASE), tmp_path, lambda *step: seen.append(step))
+    assert path.read_bytes() == b"installer"
+    assert seen[-1] == (9, 9)
+    assert not {"-k", "--insecure"} & set(calls[0])
+
+
+def test_curl_download_cut_in_the_middle_is_an_error(monkeypatch, tmp_path: Path) -> None:
+    _refused_certificate(monkeypatch)
+    _fake_curl(monkeypatch, "HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\n", b"inst", 18)
+    with pytest.raises(updater.UpdateError):
+        updater.download_installer(updater.release_from_json(RELEASE), tmp_path)
+
+
+def test_curl_keeps_the_http_status(monkeypatch) -> None:
+    import urllib.error
+
+    _refused_certificate(monkeypatch)
+    _fake_curl(monkeypatch, "HTTP/1.1 403 Forbidden\r\n\r\n", b"", 22)
+    with pytest.raises(urllib.error.HTTPError) as error:
+        updater._request(updater.LATEST_RELEASE_API)
+    assert error.value.code == 403  # é o que aciona o plano B sem a API

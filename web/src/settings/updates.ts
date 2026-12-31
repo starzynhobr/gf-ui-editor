@@ -9,7 +9,23 @@ import { ask, confirm, message } from '../ui/dialogs'
 import { openUpdateDialog } from './UpdateDialog'
 import { settingsApi, type UpdateCheck, type UpdateOffer } from './settingsApi'
 
+const RELEASES = 'https://github.com/starzynhobr/gf-ui-editor/releases'
+
 let checking = false
+
+/** Falha com saída: quem não consegue atualizar por aqui baixa o instalador pelo navegador. */
+async function failed(tone: 'warning' | 'error', title: string, text: string, url: string): Promise<void> {
+  const { choice } = await ask({
+    tone,
+    title,
+    text,
+    choices: [
+      { id: 'browser', label: t('Baixar pelo navegador') },
+      { id: 'ok', label: t('OK'), kind: 'primary' },
+    ],
+  })
+  if (choice === 'browser') void api.openUrl(url)
+}
 
 /** Verificar atualizações… (manual = avisa também quando não há nada ou deu erro). */
 export async function checkForUpdates(manual: boolean): Promise<void> {
@@ -41,7 +57,12 @@ export async function automaticUpdateCheck(): Promise<void> {
 async function handleCheck(result: UpdateCheck, manual: boolean): Promise<void> {
   if (result.status === 'error') {
     if (manual)
-      await message('warning', t('Atualizações'), t('Não foi possível verificar atualizações.\n\n{error}', { error: result.error }))
+      await failed(
+        'warning',
+        t('Atualizações'),
+        t('Não foi possível verificar atualizações.\n\n{error}', { error: result.error }),
+        `${RELEASES}/latest/download/GF-UI-Editor-Setup.exe`,
+      )
     return
   }
   if (result.status === 'latest') {
@@ -78,7 +99,12 @@ async function installUpdate(offer: UpdateOffer): Promise<void> {
       : await run()
     if (result.installing) showStatus(t('Baixando a versão {version}…', { version: offer.version }), 4)
   } catch (error) {
-    await message('error', t('Falha na atualização'), t('A atualização foi cancelada.\n\n{error}', { error: errorText(error) }))
+    await failed(
+      'error',
+      t('Falha na atualização'),
+      t('A atualização foi cancelada.\n\n{error}', { error: errorText(error) }),
+      `${RELEASES}/tag/v${offer.version}`,
+    )
   }
 }
 

@@ -9,10 +9,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+import email.message
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -110,7 +113,89 @@ def _request(url: str):
         url,
         headers={"User-Agent": f"gf-ui-editor/{__version__}", "Accept": "application/vnd.github+json"},
     )
-    return urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS)  # noqa: S310 - URL fixa em https
+    try:
+        return urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS)  # noqa: S310 - URL fixa em https
+    except urllib.error.HTTPError:
+        raise
+    except urllib.error.URLError as error:
+        # O Python só conhece os certificados que o Windows já guardou, e um vencido ali derruba a
+        # conexão; o curl do sistema também confere o certificado, mas como o navegador.
+        curl = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "curl.exe"
+        if not isinstance(error.reason, ssl.SSLError) or not curl.is_file():
+            raise
+        try:
+            return _CurlResponse(curl, url)
+        except urllib.error.HTTPError:
+            raise
+        except OSError as second:
+            raise urllib.error.URLError(f"{error.reason} / {getattr(second, 'reason', second)}") from error
+
+
+class _CurlResponse:
+    """Resposta lida do curl do Windows, com o que o atualizador usa da do urllib."""
+
+    def __init__(self, curl: Path, url: str) -> None:
+        self._folder = tempfile.TemporaryDirectory(prefix="gf-ui-editor-curl-", ignore_cleanup_errors=True)
+        dump = Path(self._folder.name) / "headers"
+        self._process = None
+        try:
+            self._process = subprocess.Popen(  # noqa: S603 - programa do Windows e URL fixa em https
+                [
+                    str(curl), "--disable", "--fail", "--silent", "--show-error", "--location", "--max-redirs", "5",
+                    "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", str(TIMEOUT_SECONDS),
+                    "--speed-limit", "1", "--speed-time", str(TIMEOUT_SECONDS),
+                    "--user-agent", f"gf-ui-editor/{__version__}", "--header", "Accept: application/vnd.github+json",
+                    "--dump-header", str(dump), url,
+                ],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            self._start = self._process.stdout.read(1)  # só depois do primeiro byte os cabeçalhos estão completos
+            text = dump.read_text("latin-1") if dump.is_file() else ""
+            # Cada redirecionamento deixa o próprio bloco; vale o último.
+            lines = re.split(r"\r?\n\r?\n", text.strip())[-1].splitlines()
+            self.headers = email.message.Message()
+            for line in lines[1:]:
+                name, _, value = line.partition(":")
+                self.headers[name.strip()] = value.strip()
+            status = re.match(r"HTTP/\S+ (\d+)", lines[0]) if lines else None
+            if status is not None and int(status[1]) >= 400:
+                raise urllib.error.HTTPError(url, int(status[1]), "curl", self.headers, None)
+            if not self._start:
+                self._finish()
+        except BaseException:
+            self.close()
+            raise
+
+    def _finish(self) -> None:
+        """No fim da leitura: um download cortado não pode passar por completo."""
+        problem = self._process.stderr.read().decode("utf-8", "replace").strip()
+        if self._process.wait() != 0:
+            raise urllib.error.URLError(problem or f"curl {self._process.returncode}")
+
+    def read(self, size: int = -1) -> bytes:
+        if size == 0:
+            return b""
+        start, self._start = self._start, b""
+        data = start + self._process.stdout.read(size - len(start) if size > 0 else -1)
+        if size < 0 or len(data) < size:
+            self._finish()
+        return data
+
+    def close(self) -> None:
+        if self._process is not None:
+            if self._process.poll() is None:
+                self._process.kill()
+            self._process.wait()
+            self._process.stdout.close()
+            self._process.stderr.close()
+        self._folder.cleanup()
+
+    def __enter__(self) -> _CurlResponse:
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
 
 
 def release_from_json(data: dict) -> UpdateInfo | None:

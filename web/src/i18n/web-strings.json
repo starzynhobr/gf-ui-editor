@@ -3094,6 +3094,11 @@
     "es_ES": "Atlas completo",
     "fr_FR": "Atlas entier"
   },
+  "Baixar pelo navegador": {
+    "en_US": "Download in browser",
+    "es_ES": "Descargar en el navegador",
+    "fr_FR": "Télécharger dans le navigateur"
+  },
   "Precisamos da base UI Violet uma vez": {
     "en_US": "We need the UI Violet base once",
     "es_ES": "Necesitamos la base UI Violet una vez",

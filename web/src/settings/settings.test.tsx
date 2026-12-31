@@ -350,6 +350,8 @@ describe('atualizador', () => {
     render(<DialogHost />)
     void checkForUpdates(true)
     await waitFor(() => expect(screen.getByText(/Não foi possível verificar atualizações\.[\s\S]*offline/)).toBeTruthy())
+    fireEvent.click(screen.getByText('Baixar pelo navegador'))
+    await waitFor(() => expect(shellApi.openUrl).toHaveBeenCalledWith(expect.stringContaining('/releases/latest/download/')))
   })
 })
 

@@ -1,97 +1,151 @@
 {
-  "version": "0.9.11",
-  "date": "2026-12-25",
+  "version": "0.9.12",
+  "date": "2026-12-31",
   "notes": {
     "pt_BR": {
-      "new": [
+      "fixed": [
         [
-          "Uma UI, um projeto.",
-          "HP e MP em cima ou embaixo agora é só uma troca de placa no mesmo projeto."
+          "Atualização com erro de certificado.",
+          "Se o Windows recusa o certificado, o editor tenta por outro caminho seguro."
         ],
         [
-          "As duas placas guardadas.",
-          "Troque quando quiser, sem perder o que editou em cada uma."
-        ]
-      ],
-      "improved": [
-        [
-          "Enviar UI manda as duas.",
-          "Se o projeto tem as duas placas, elas vão juntas, numa UI só."
-        ],
-        [
-          "Suas UIs reconhecidas.",
-          "Um projeto baixado de volta já vem marcado como atualização da sua UI."
+          "Saída quando a atualização falha.",
+          "A mensagem de erro agora tem o botão Baixar pelo navegador."
         ]
       ]
     },
     "en_US": {
-      "new": [
+      "fixed": [
         [
-          "One UI, one project.",
-          "HP and MP at the top or bottom is now just a plate switch in the same project."
+          "Updates with a certificate error.",
+          "If Windows refuses the certificate, the editor tries another secure route."
         ],
         [
-          "Both plates kept.",
-          "Switch whenever you want, without losing your edits in either one."
-        ]
-      ],
-      "improved": [
-        [
-          "Submit UI sends both.",
-          "If the project has both plates, they go together, as a single UI."
-        ],
-        [
-          "Your UIs recognized.",
-          "A project you download again is already marked as an update of your UI."
+          "A way out when updating fails.",
+          "The error message now has a Download in browser button."
         ]
       ]
     },
     "es_ES": {
-      "new": [
+      "fixed": [
         [
-          "Una UI, un proyecto.",
-          "HP y MP arriba o abajo ahora es solo un cambio de placa en el mismo proyecto."
+          "Actualización con error de certificado.",
+          "Si Windows rechaza el certificado, el editor prueba otra vía segura."
         ],
         [
-          "Las dos placas guardadas.",
-          "Cambia cuando quieras, sin perder lo que editaste en cada una."
-        ]
-      ],
-      "improved": [
-        [
-          "Enviar UI manda las dos.",
-          "Si el proyecto tiene las dos placas, van juntas, en una sola UI."
-        ],
-        [
-          "Tus UIs reconocidas.",
-          "Un proyecto descargado de nuevo ya viene marcado como actualización de tu UI."
+          "Una salida cuando la actualización falla.",
+          "El mensaje de error ahora tiene el botón Descargar en el navegador."
         ]
       ]
     },
     "fr_FR": {
-      "new": [
+      "fixed": [
         [
-          "Une UI, un projet.",
-          "HP et MP en haut ou en bas : un simple changement de plaque dans le même projet."
+          "Mise à jour avec erreur de certificat.",
+          "Si Windows refuse le certificat, l'éditeur essaie une autre voie sûre."
         ],
         [
-          "Les deux plaques gardées.",
-          "Changez quand vous voulez, sans perdre vos modifications."
-        ]
-      ],
-      "improved": [
-        [
-          "Envoyer une UI envoie les deux.",
-          "Si le projet a les deux plaques, elles partent ensemble, en une seule UI."
-        ],
-        [
-          "Vos UI reconnues.",
-          "Un projet téléchargé à nouveau est déjà marqué comme mise à jour de votre UI."
+          "Une issue quand la mise à jour échoue.",
+          "Le message d'erreur a maintenant un bouton Télécharger dans le navigateur."
         ]
       ]
     }
   },
   "history": [
+    {
+      "version": "0.9.11",
+      "date": "2026-12-25",
+      "notes": {
+        "pt_BR": {
+          "new": [
+            [
+              "Uma UI, um projeto.",
+              "HP e MP em cima ou embaixo agora é só uma troca de placa no mesmo projeto."
+            ],
+            [
+              "As duas placas guardadas.",
+              "Troque quando quiser, sem perder o que editou em cada uma."
+            ]
+          ],
+          "improved": [
+            [
+              "Enviar UI manda as duas.",
+              "Se o projeto tem as duas placas, elas vão juntas, numa UI só."
+            ],
+            [
+              "Suas UIs reconhecidas.",
+              "Um projeto baixado de volta já vem marcado como atualização da sua UI."
+            ]
+          ]
+        },
+        "en_US": {
+          "new": [
+            [
+              "One UI, one project.",
+              "HP and MP at the top or bottom is now just a plate switch in the same project."
+            ],
+            [
+              "Both plates kept.",
+              "Switch whenever you want, without losing your edits in either one."
+            ]
+          ],
+          "improved": [
+            [
+              "Submit UI sends both.",
+              "If the project has both plates, they go together, as a single UI."
+            ],
+            [
+              "Your UIs recognized.",
+              "A project you download again is already marked as an update of your UI."
+            ]
+          ]
+        },
+        "es_ES": {
+          "new": [
+            [
+              "Una UI, un proyecto.",
+              "HP y MP arriba o abajo ahora es solo un cambio de placa en el mismo proyecto."
+            ],
+            [
+              "Las dos placas guardadas.",
+              "Cambia cuando quieras, sin perder lo que editaste en cada una."
+            ]
+          ],
+          "improved": [
+            [
+              "Enviar UI manda las dos.",
+              "Si el proyecto tiene las dos placas, van juntas, en una sola UI."
+            ],
+            [
+              "Tus UIs reconocidas.",
+              "Un proyecto descargado de nuevo ya viene marcado como actualización de tu UI."
+            ]
+          ]
+        },
+        "fr_FR": {
+          "new": [
+            [
+              "Une UI, un projet.",
+              "HP et MP en haut ou en bas : un simple changement de plaque dans le même projet."
+            ],
+            [
+              "Les deux plaques gardées.",
+              "Changez quand vous voulez, sans perdre vos modifications."
+            ]
+          ],
+          "improved": [
+            [
+              "Envoyer une UI envoie les deux.",
+              "Si le projet a les deux plaques, elles partent ensemble, en une seule UI."
+            ],
+            [
+              "Vos UI reconnues.",
+              "Un projet téléchargé à nouveau est déjà marqué comme mise à jour de votre UI."
+            ]
+          ]
+        }
+      }
+    },
     {
       "version": "0.9.10",
       "date": "2026-12-25",
